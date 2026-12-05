@@ -173,5 +173,5 @@
     }
 
     window._globalSearch = { open: open, close: close };
-    console.log('✅ GlobalSearch cargado (Ctrl+F)');
+    console.debug('✅ GlobalSearch cargado (Ctrl+F)');
 })();

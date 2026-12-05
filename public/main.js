@@ -180,12 +180,12 @@ async function loadTab(tabId) {
         // Cambiar contenido mientras está oculto
         tabContent.innerHTML = html;
 
-        console.log(`📄 Pestaña cargada: ${tabId}`);
+        console.debug(`📄 Pestaña cargada: ${tabId}`);
 
         // ✅ APLICAR TRADUCCIONES DESPUÉS DE CARGAR EL HTML
         if (typeof gestorIdiomas !== 'undefined') {
             gestorIdiomas.actualizarTraduccionesHTML();
-            console.log(`✅ Traducciones aplicadas a: ${tabId}`);
+            console.debug(`✅ Traducciones aplicadas a: ${tabId}`);
         }
 
         // Inicializar la lógica específica de cada pestaña

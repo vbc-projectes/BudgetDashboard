@@ -428,7 +428,7 @@ class GestorTemas {
 
         this.themeSelect.value = this.temaActual;
         this.themeSelect.addEventListener('change', (e) => this.cambiarTema(e.target.value));
-        console.log('✅ GestorTemas inicializado correctamente');
+        console.debug('✅ GestorTemas inicializado correctamente');
     }
 
     /**
@@ -451,7 +451,7 @@ class GestorTemas {
         // Actualizar fondo del body
         document.body.style.background = `linear-gradient(135deg, ${tema.bgPrimary} 0%, ${tema.bgPrimaryDark} 100%)`;
 
-        console.log(`🎨 Tema "${tema.nombre}" aplicado exitosamente`);
+        console.debug(`🎨 Tema "${tema.nombre}" aplicado exitosamente`);
     }
 
     /**

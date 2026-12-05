@@ -187,7 +187,7 @@ function manejarClickPeriodo(e) {
     document.querySelectorAll('.quick-period-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
 
-    console.log(`📅 Período rápido: últimos ${days} días`);
+    console.debug(`📅 Período rápido: últimos ${days} días`);
 
     // Cargar datos
     if (dashboardFeatures.useCategorias) {
@@ -224,7 +224,7 @@ function manejarEnterHasta(e) {
 
 function manejarCambioCategoria() {
     if (!dashboardFeatures.useCategorias || !dashboardFeatures.showGastosMes) return;
-    console.log('📁 Categoría seleccionada:', filtroGastoCategoria.value);
+    console.debug('📁 Categoría seleccionada:', filtroGastoCategoria.value);
     guardarPreferenciasDashboard({ categoriaGasto: filtroGastoCategoria.value || '' });
     actualizarGraficoGastosMes();
 }
@@ -325,7 +325,7 @@ const setupQuickPeriodListener = () => {
                     filtroGastoCategoria.value = uiPrefs.categoriaGasto;
                 }
 
-                console.log('✅ Categorías cargadas:', gastosCategorias);
+                console.debug('✅ Categorías cargadas:', gastosCategorias);
             } else {
                 console.warn('⚠️ No hay categorías de gastos');
             }
@@ -344,7 +344,7 @@ const setupQuickPeriodListener = () => {
         if (canvas) {
             const existingChart = Chart.getChart(canvas);
             if (existingChart) {
-                console.log(`🗑️ Destruyendo gráfico anterior: ${canvasId}`);
+                console.debug(`🗑️ Destruyendo gráfico anterior: ${canvasId}`);
                 existingChart.destroy();
             }
         }
@@ -870,7 +870,7 @@ function obtenerLabelsTraducidos() {
             return;
         }
 
-        console.log(`📊 Actualizando dashboard de ${desde} a ${hasta}`);
+        console.debug(`📊 Actualizando dashboard de ${desde} a ${hasta}`);
         setDashboardLoadingState(true);
 
         try {
@@ -1393,7 +1393,7 @@ function obtenerLabelsTraducidos() {
 
             crearGraficoGastosMes(labelsMeses, datasetsMesCat, optComun, labelsTraducidos);
 
-            console.log('✅ Dashboard actualizado correctamente');
+            console.debug('✅ Dashboard actualizado correctamente');
             window._dashCharts = charts;
             window._dashData = { meses: labelsMeses, gastosMes: gastosConImpuestosMes, ingresosMes: ingresosTotalesMes, ahorrosMes };
             window.dispatchEvent(new CustomEvent('dashboardUpdated', { detail: { desde, hasta } }));
@@ -1426,7 +1426,7 @@ function obtenerLabelsTraducidos() {
 
     initDateRangeSlider();
 
-    console.log('📅 Fechas iniciales:', {
+    console.debug('📅 Fechas iniciales:', {
         desde: document.getElementById('dashDesde').value || window.Fechas.fechaLocal(unAnioAtras),
         hasta: document.getElementById('dashHasta').value || window.Fechas.fechaLocal(hoy)
     });
@@ -1465,14 +1465,14 @@ function obtenerLabelsTraducidos() {
                 }
             }
             crearGraficoGastosMes(labelsMeses, datasetsMesCat, crearOpcionesComunesGraficos(), labelsTraducidos);
-            console.log('✅ Gráfico de gastos actualizado');
+            console.debug('✅ Gráfico de gastos actualizado');
         } catch (error) {
             console.error('❌ Error actualizando gráfico de gastos:', error);
         }
     }
 
     // Cargar inicial - con pequeño delay para asegurar que el DOM esté listo
-    console.log('⏳ Iniciando carga del dashboard...');
+    console.debug('⏳ Iniciando carga del dashboard...');
     setTimeout(() => {
         cargarCategorias().then(() => {
             actualizarDashboard();

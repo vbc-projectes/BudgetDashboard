@@ -179,7 +179,7 @@ function persistirBorradorImportacion() {
     capturarFiltroAnalisisEnEstado();
 
     window.estadoImportacion = estadoImportacion;
-    console.log('💾 Borrador importación persistido:', {
+    console.debug('💾 Borrador importación persistido:', {
         seccion: estadoImportacion.seccionActual,
         datosRaw: estadoImportacion.datosRaw.length,
         datosMapados: estadoImportacion.datosMapados.length
@@ -491,8 +491,8 @@ async function eliminarPresetSeleccionado() {
 }
 
 function cargarImportacionBancaria() {
-    console.log('📊 Cargando pestaña de Importación Bancaria');
-    console.log('📊 Estado guardado:', {
+    console.debug('📊 Cargando pestaña de Importación Bancaria');
+    console.debug('📊 Estado guardado:', {
         datosRaw: estadoImportacion.datosRaw.length,
         datosMapados: estadoImportacion.datosMapados.length,
         seccion: estadoImportacion.seccionActual || 'archivos'
@@ -508,7 +508,7 @@ function cargarImportacionBancaria() {
     const seccionGuardada = estadoImportacion.seccionActual || 'archivos';
 
     if (estadoImportacion.datosMapados.length > 0) {
-        console.log('🔄 Restaurando pestaña anterior con datos mapeados...');
+        console.debug('🔄 Restaurando pestaña anterior con datos mapeados...');
         aplicarRangoFechasAnalisisPorDatos(false);
 
         if (seccionGuardada === 'mapeo') {
@@ -536,14 +536,14 @@ function cargarImportacionBancaria() {
             mostrarSeccion(seccionGuardada);
         }
     } else if (estadoImportacion.datosRaw.length > 0) {
-        console.log('🔄 Restaurando vista de mapeo con datos sin mapear...');
+        console.debug('🔄 Restaurando vista de mapeo con datos sin mapear...');
         if (tieneMapeoBorrador()) {
             restaurarMapeoColumnas();
         } else {
             mostrarMapeoColumnas();
         }
     } else {
-        console.log('📤 Mostrando sección de archivos');
+        console.debug('📤 Mostrando sección de archivos');
         mostrarSeccion('archivos');
     }
 
@@ -815,7 +815,7 @@ function setupEventListeners() {
 }
 
 function handleFileSelect(file) {
-    console.log('📄 Archivo seleccionado:', file.name);
+    console.debug('📄 Archivo seleccionado:', file.name);
     
     estadoImportacion.archivoActual = file;
     estadoImportacion.nombreArchivoOrigen = file.name;
@@ -864,7 +864,7 @@ function leerExcel(file) {
             estadoImportacion.columnas = limpieza.columnas;
             actualizarProgreso(85, 'Preparando mapeo');
 
-            console.log('✅ Excel procesado. Columnas encontradas:', estadoImportacion.columnas);
+            console.debug('✅ Excel procesado. Columnas encontradas:', estadoImportacion.columnas);
             mostrarMapeoColumnas();
         } catch (error) {
             console.error('Error al leer Excel:', error);
@@ -950,7 +950,7 @@ function leerCSV(file) {
             estadoImportacion.columnas = limpieza.columnas;
             actualizarProgreso(85, 'Preparando mapeo');
 
-            console.log('✅ CSV procesado. Columnas encontradas:', estadoImportacion.columnas);
+            console.debug('✅ CSV procesado. Columnas encontradas:', estadoImportacion.columnas);
             mostrarMapeoColumnas();
         } catch (error) {
             console.error('❌ Error al leer CSV:', error);
@@ -985,7 +985,7 @@ function mostrarMapeoColumnas() {
 }
 
 function restaurarMapeoColumnas() {
-    console.log('🔄 Restaurando mapeo anterior...');
+    console.debug('🔄 Restaurando mapeo anterior...');
     
     // Llenar selects - validar que existan
     const selects = ['selectFecha', 'selectConcepto', 'selectImporte', 'selectTipo', 'selectSaldo'];
@@ -1048,7 +1048,7 @@ function restaurarMapeoColumnas() {
 
     mostrarSeccion('mapeo');
     
-    console.log('✅ Mapeo anterior restaurado', estadoImportacion.mapeo);
+    console.debug('✅ Mapeo anterior restaurado', estadoImportacion.mapeo);
 }
 
 function autoDetectarColumnas() {
@@ -1102,7 +1102,7 @@ function parseDate(dateStr, formato) {
 function mostrarSeleccionConceptos() {
     renderListaConceptos(false);
     mostrarSeccion('seleccionConceptos');
-    console.log('✅ Selección de conceptos mostrada');
+    console.debug('✅ Selección de conceptos mostrada');
 }
 
 function actualizarConceptosSeleccionadosDesdeUI() {
@@ -1206,7 +1206,7 @@ function renderListaConceptos(forzarTodosSeleccionados = false) {
 
 function aplicarSeleccionConceptos() {
     actualizarConceptosSeleccionadosDesdeUI();
-    console.log('✅ Conceptos seleccionados:', estadoImportacion.conceptosSeleccionados.length);
+    console.debug('✅ Conceptos seleccionados:', estadoImportacion.conceptosSeleccionados.length);
 }
 
 function obtenerConceptosObjetivoImportacion() {
@@ -1290,9 +1290,9 @@ function actualizarAnalisis() {
     const hasta = new Date(hastaInput);
     hasta.setHours(23, 59, 59, 999); // Incluir todo el último día
 
-    console.log('📊 Filtrando desde', desde, 'hasta', hasta);
-    console.log('📊 Datos totales disponibles:', estadoImportacion.datosMapados.length);
-    console.log('📊 Muestra de datos:', estadoImportacion.datosMapados.slice(0, 3));
+    console.debug('📊 Filtrando desde', desde, 'hasta', hasta);
+    console.debug('📊 Datos totales disponibles:', estadoImportacion.datosMapados.length);
+    console.debug('📊 Muestra de datos:', estadoImportacion.datosMapados.slice(0, 3));
 
     let datosFilterados = estadoImportacion.datosMapados.filter(d => {
         if (!d.fecha) return false;
@@ -1305,11 +1305,11 @@ function actualizarAnalisis() {
         datosFilterados = datosFilterados.filter(d => 
             estadoImportacion.conceptosSeleccionados.includes(d.concepto || traducir('importacion.sinConcepto', 'Sin concepto'))
         );
-        console.log('📊 Filtrado por conceptos seleccionados:', datosFilterados.length, 'registros');
+        console.debug('📊 Filtrado por conceptos seleccionados:', datosFilterados.length, 'registros');
     }
 
-    console.log('📊 Generando gráficos con', datosFilterados.length, 'registros filtrados');
-    console.log('📊 Muestra filtrada:', datosFilterados.slice(0, 3));
+    console.debug('📊 Generando gráficos con', datosFilterados.length, 'registros filtrados');
+    console.debug('📊 Muestra filtrada:', datosFilterados.slice(0, 3));
 
     if (datosFilterados.length === 0) {
         showAlert(traducir('importacion.errorSinDatosRango'), 'info');
@@ -1332,12 +1332,12 @@ function actualizarAnalisis() {
     // Guardar archivo automáticamente SOLO si es nuevo y no ha sido guardado aún
     // Si es un archivo cargado (archivoNuevo=false), no guardar para evitar duplicados
     if (estadoImportacion.archivoNuevo && !estadoImportacion.archivoGuardado) {
-        console.log('💾 Auto-guardando archivo nuevo...');
+        console.debug('💾 Auto-guardando archivo nuevo...');
         const nombre = estadoImportacion.archivoActual?.name || `importacion_${new Date().toLocaleDateString('es-ES')}`;
         guardarDatosEnServidor(nombre);
     } else {
         if (!estadoImportacion.archivoNuevo) {
-            console.log('⏭️ Archivo cargado desde servidor, NO se guarda automáticamente para evitar duplicados');
+            console.debug('⏭️ Archivo cargado desde servidor, NO se guarda automáticamente para evitar duplicados');
         }
     }
 
@@ -1374,7 +1374,7 @@ function generarGraficoMovimientosPorMes(datos) {
 }
 
 function exportarDatos() {
-    console.log('💾 Exportando datos...');
+    console.debug('💾 Exportando datos...');
     const dataset = (estadoImportacion.datosAnalisisActual && estadoImportacion.datosAnalisisActual.length > 0)
         ? estadoImportacion.datosAnalisisActual
         : estadoImportacion.datosMapados;
@@ -1576,7 +1576,7 @@ async function mostrarSeleccionCategorias() {
                     const origen = (select.options.length === 2)
                         ? 'categoria_unica'
                         : (sugerencia?.origen || 'manual');
-                    console.log(`🧠 Categoría sugerida para "${datos.concepto}" por ${origen}`);
+                    console.debug(`🧠 Categoría sugerida para "${datos.concepto}" por ${origen}`);
                 }
             }
 
@@ -1598,7 +1598,7 @@ async function mostrarSeleccionCategorias() {
         });
 
         mostrarSeccion('seleccionCategorias');
-        console.log('✅ Selección de categorías mostrada:', Object.keys(conceptosMap).length, 'conceptos únicos');
+        console.debug('✅ Selección de categorías mostrada:', Object.keys(conceptosMap).length, 'conceptos únicos');
     } catch (error) {
         console.error('❌ Error cargando categorías:', error);
         showAlert(`Error al cargar categorías: ${error.message}`, 'error');
@@ -1733,7 +1733,7 @@ async function guardarEnBaseDatos() {
         }
     });
 
-    console.log(`📊 Guardando ${datosGastos.length} gastos y ${datosIngresos.length} ingresos`);
+    console.debug(`📊 Guardando ${datosGastos.length} gastos y ${datosIngresos.length} ingresos`);
 
     try {
         const promesas = [];
@@ -1792,7 +1792,7 @@ async function guardarEnBaseDatos() {
             showAlert(mensaje, 'success');
         }
 
-        console.log(`✅ Importación completada: ${exitosos} exitosos, ${fallidos} fallidos`);
+        console.debug(`✅ Importación completada: ${exitosos} exitosos, ${fallidos} fallidos`);
 
         // Actualizar el resumen después de guardar
         if (typeof cargarResumenPeriodos === 'function') {
@@ -1850,7 +1850,7 @@ function mostrarSeccion(seccion) {
     // Guardar la sección actual para cuando se vuelva a abrir la pestaña
     estadoImportacion.seccionActual = seccion;
     actualizarWizard(seccion);
-    console.log('📍 Sección guardada:', seccion);
+    console.debug('📍 Sección guardada:', seccion);
 }
 
 /**
@@ -1868,7 +1868,7 @@ function resetEstadoImportacion() {
 }
 
 function resetearImportacion() {
-    console.log('🔄 Reseteando importación...');
+    console.debug('🔄 Reseteando importación...');
     
     resetEstadoImportacion();
     estadoImportacion.seccionActual = 'upload';
@@ -1877,7 +1877,7 @@ function resetearImportacion() {
     const validacion = document.getElementById('validacionMapeo');
     if (validacion) validacion.style.display = 'none';
     actualizarWizard('upload');
-    console.log('✅ Importación reseteada');
+    console.debug('✅ Importación reseteada');
 }
 
 /**
@@ -1963,4 +1963,4 @@ window.persistirBorradorImportacion = persistirBorradorImportacion;
 window.addEventListener('dbe:user-changed', resetEstadoImportacion);
 
 // Asegurarse de que se llama cuando se carga la pestaña
-console.log('✅ Script importacionBancaria.js cargado');
+console.debug('✅ Script importacionBancaria.js cargado');

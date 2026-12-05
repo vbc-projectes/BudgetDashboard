@@ -190,4 +190,4 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-console.log('✅ Sistema de modales personalizados cargado');
+console.debug('✅ Sistema de modales personalizados cargado');

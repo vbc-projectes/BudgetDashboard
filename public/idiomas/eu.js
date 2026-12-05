@@ -540,4 +540,4 @@ TRADUCCIONES.eu = {
         // ===== BOLSA =====
     };
 
-console.log(' Traducciones en euskera cargadas');
+console.debug(' Traducciones en euskera cargadas');

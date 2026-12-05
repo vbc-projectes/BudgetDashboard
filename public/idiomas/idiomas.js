@@ -6,7 +6,7 @@ class GestorIdiomas {
     }
 
     inicializar() {
-        console.log('🌐 Inicializando gestor de idiomas');
+        console.debug('🌐 Inicializando gestor de idiomas');
         this.aplicarIdioma(this.idiomaActual);
         this.setupSelectores();
     }
@@ -21,7 +21,7 @@ class GestorIdiomas {
         document.documentElement.lang = idioma;
         localStorage.setItem('idioma', idioma);
 
-        console.log(`📝 Aplicando idioma: ${idioma}`);
+        console.debug(`📝 Aplicando idioma: ${idioma}`);
 
         // Actualizar todos los elementos con data-i18n
         this.actualizarTraduccionesHTML();
@@ -78,7 +78,7 @@ class GestorIdiomas {
             elemento.placeholder = this.obtenerTexto(clave);
         });
 
-        console.log('✅ Traducciones aplicadas al HTML');
+        console.debug('✅ Traducciones aplicadas al HTML');
     }
 
     /** Valor de `clave` (con puntos) en `idioma`, o undefined si no existe. */
@@ -109,7 +109,7 @@ class GestorIdiomas {
     }
 
     cambiarIdioma(idioma) {
-        console.log(`🔄 Cambiando idioma a: ${idioma}`);
+        console.debug(`🔄 Cambiando idioma a: ${idioma}`);
         this.aplicarIdioma(idioma);
     }
 
@@ -120,9 +120,9 @@ class GestorIdiomas {
             languageSelect.value = this.idiomaActual;
             languageSelect.addEventListener('change', (e) => {
                 this.cambiarIdioma(e.target.value);
-                console.log(`✅ Idioma cambiado a: ${e.target.value}`);
+                console.debug(`✅ Idioma cambiado a: ${e.target.value}`);
             });
-            console.log('✅ Selector de idiomas vinculado');
+            console.debug('✅ Selector de idiomas vinculado');
         }
     }
 

@@ -20,7 +20,7 @@ if (typeof window.electronAPI === 'undefined') {
         }
     };
     window.fetch = window.API.fetch.bind(window.API);
-    console.log('✅ API Adapter cargado — modo web (fetch nativo)');
+    console.debug('✅ API Adapter cargado — modo web (fetch nativo)');
 } else {
 // ── Electron mode: route API calls through IPC ────────────────────────
 
@@ -276,6 +276,6 @@ window.API = {
 // Reemplazar fetch global con nuestro adaptador
 window.fetch = window.API.fetch.bind(window.API);
 
-console.log('✅ API Adapter cargado - fetch redirigido a IPC');
+console.debug('✅ API Adapter cargado - fetch redirigido a IPC');
 
 } // end Electron mode

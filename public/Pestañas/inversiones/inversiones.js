@@ -1140,7 +1140,7 @@ async function loadCuentaRemuneradaTab() {
     try { _renderCRChart(data); } catch(e) { console.error('Error rendering CR chart:', e); }
 
     // Debug: log what was received
-    console.log('[CuentaRemunerada] data:', data ? `cuenta=${data.cuenta?.descripcion}, series=${data.saldoSeries?.length}` : 'null');
+    console.debug('[CuentaRemunerada] data:', data ? `cuenta=${data.cuenta?.descripcion}, series=${data.saldoSeries?.length}` : 'null');
 }
 
 function _renderCRChart(data) {

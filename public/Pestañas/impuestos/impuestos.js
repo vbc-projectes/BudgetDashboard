@@ -31,7 +31,7 @@ async function inicializarTaxes() {
     // Inicializar manager (esperar a cargar datos y categorías)
     try {
         await impuestosManager.init();
-        console.log('✅ TransactionManager inicializado para impuestos');
+        console.debug('✅ TransactionManager inicializado para impuestos');
     } catch (err) {
         console.error('❌ Error inicializando TransactionManager:', err);
         return;

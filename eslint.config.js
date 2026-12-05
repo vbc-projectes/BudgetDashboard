@@ -88,7 +88,10 @@ module.exports = [
         rules: {
             // Las declaraciones de nivel superior también figuran como globales.
             'no-redeclare': ['error', { builtinGlobals: false }],
-            'no-unused-vars': ['error', { vars: 'local', args: 'none', caughtErrors: 'none' }]
+            'no-unused-vars': ['error', { vars: 'local', args: 'none', caughtErrors: 'none' }],
+            // CAL-07: las trazas van a console.debug (DevTools las oculta salvo con el
+            // nivel "Verbose"); warn/error son para fallos reales.
+            'no-console': ['error', { allow: ['debug', 'info', 'warn', 'error'] }]
         }
     },
     // Módulos UMD compartidos con el backend (require en Node, window.X en el navegador).

@@ -201,7 +201,7 @@ async function cargarResumenPeriodos() {
                     periodoActual = btn.dataset.periodo;
                     actualizarResumen(periodoActual);
                     renderInicioInsights();
-                    console.log(`📊 Período actualizado a: ${periodoActual}`);
+                    console.debug(`📊 Período actualizado a: ${periodoActual}`);
                 });
                 btn.dataset.listenerAdded = 'true';
             });
@@ -246,7 +246,7 @@ async function cargarResumenPeriodos() {
         // Cargar con el período sincronizado
         actualizarResumen(periodoActual);
         renderInicioInsights();
-        console.log('✅ Resumen de períodos cargado con período:', periodoActual);
+        console.debug('✅ Resumen de períodos cargado con período:', periodoActual);
 
     } catch (error) {
 
