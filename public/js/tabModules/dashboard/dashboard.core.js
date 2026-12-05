@@ -285,7 +285,7 @@ const setupQuickPeriodListener = () => {
         const hasta = document.getElementById('dashHasta').value;
 
         if (!desde || !hasta) {
-            const mensaje = typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.seleccionaRango') : 'Por favor selecciona un rango de fechas';
+            const mensaje = traducir('dashboard.seleccionaRango', 'Por favor selecciona un rango de fechas');
             console.warn('⚠️ ' + mensaje);
             return;
         }
@@ -305,7 +305,7 @@ const setupQuickPeriodListener = () => {
                 }
             }
 
-            const textoTodas = typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.todasCategorias') : 'Todas las categorías';
+            const textoTodas = traducir('dashboard.todasCategorias', 'Todas las categorías');
             filtroGastoCategoria.innerHTML = `<option value="">${textoTodas}</option>`;
 
             const gastosCategorias = Array.isArray(dataCat?.gastos)
@@ -515,13 +515,13 @@ function actualizarResumenKpis({ totalIngresos = 0, totalGastosConImpuestos = 0,
     const hastaDate = parsearFechaInput(hasta);
     const periodoTexto = (desdeDate && hastaDate)
         ? `${formatearFechaDisplay(desdeDate)} - ${formatearFechaDisplay(hastaDate)}`
-        : (typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.periodoActivo') : 'Periodo activo');
+        : (traducir('dashboard.periodoActivo', 'Periodo activo'));
 
     if (kpiIngresos) kpiIngresos.textContent = formatearEuro(totalIngresos);
     if (kpiGastos) kpiGastos.textContent = formatearEuro(totalGastosConImpuestos);
     if (kpiAhorros) kpiAhorros.textContent = formatearEuro(totalAhorros);
     if (kpiNeto) kpiNeto.textContent = formatearEuro(ingresoNeto);
-    if (kpiRatio) kpiRatio.textContent = `${typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.ratioAhorro') : 'Ratio ahorro'} ${ratioAhorro.toFixed(1)}%`;
+    if (kpiRatio) kpiRatio.textContent = `${traducir('dashboard.ratioAhorro', 'Ratio ahorro')} ${ratioAhorro.toFixed(1)}%`;
     if (kpiPeriodoIngresos) kpiPeriodoIngresos.textContent = periodoTexto;
     if (kpiPeriodoGastos) kpiPeriodoGastos.textContent = periodoTexto;
     if (kpiPeriodoNeto) kpiPeriodoNeto.textContent = periodoTexto;
@@ -542,9 +542,7 @@ function actualizarResumenKpis({ totalIngresos = 0, totalGastosConImpuestos = 0,
     };
 
     if (comparativa && typeof comparativa === 'object') {
-        const labelVs = typeof gestorIdiomas !== 'undefined'
-            ? (gestorIdiomas.obtenerTexto('dashboard.vsPeriodoAnterior') || 'vs periodo anterior')
-            : 'vs periodo anterior';
+        const labelVs = traducir('dashboard.vsPeriodoAnterior', 'vs periodo anterior');
 
         const deltaIngresos = (Number(totalIngresos) || 0) - (Number(comparativa.totalIngresos) || 0);
         const deltaGastos = (Number(totalGastosConImpuestos) || 0) - (Number(comparativa.totalGastosConImpuestos) || 0);
@@ -556,9 +554,7 @@ function actualizarResumenKpis({ totalIngresos = 0, totalGastosConImpuestos = 0,
         applyDelta(kpiDeltaAhorros, `${labelVs}: ${formatDeltaEuro(totalAhorros, comparativa.totalAhorros)}`, deltaAhorros);
         applyDelta(kpiDeltaNeto, `${labelVs}: ${formatDeltaEuro(ingresoNeto, comparativa.ingresoNeto)}`, deltaNeto);
     } else {
-        const textoBase = typeof gestorIdiomas !== 'undefined'
-            ? (gestorIdiomas.obtenerTexto('dashboard.sinComparativa') || 'Sin comparativa')
-            : 'Sin comparativa';
+        const textoBase = traducir('dashboard.sinComparativa', 'Sin comparativa');
         applyDelta(kpiDeltaIngresos, textoBase, 0);
         applyDelta(kpiDeltaGastos, textoBase, 0);
         applyDelta(kpiDeltaAhorros, textoBase, 0);
@@ -581,24 +577,24 @@ function setDashboardLoadingState(isLoading) {
 // ===== Función para obtener labels traducidos =====
 function obtenerLabelsTraducidos() {
     const textos = {
-        ingresos: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.totalIngresos') : 'Total Ingreso',
-        gastos: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.gastos') : 'Gastos',
-        ahorros: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.ahorros') : 'Ahorros',
-        impuestosTotales: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('resumen.totalImpuestos') : 'Total Impuestos',
-        impuestosCategoria: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.impuestosCategoria') : 'Impuestos',
-        ingresosPorCategoria: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.ingresosPorCategoria') : 'Ingresos por Categoría',
-        gastosPorCategoria: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.gastosPorCategoria') : 'Gastos por Categoría',
-        media: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.media') : 'Media',
-        varianza: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.varianza') : 'Varianza',
-        desviacion: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.desviacion') : 'Desviación',
-        desviacionAbrev: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.desviacionAbrev') : 'Desv',
-        mediaTotal: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.mediaTotal') : 'Media Total',
-        mediaMensualTotal: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.mediaMensualTotal') : 'Media mensual total',
-        cuentasRemuneradas: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.cuentasRemuneradas') : 'Cuentas Remuneradas',
-        cuentasRemuneradasNeto: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.cuentasRemuneradasNeto') : 'Ctas. Rem. (neto)',
-        retencionCR: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.retencionCR') : 'Retención CR',
-        impuestosIngresos: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.impuestosIngresos') : 'Impuesto Renta',
-        impuestosOtros: typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.impuestosOtros') : 'Impuesto Otros'
+        ingresos: traducir('dashboard.totalIngresos', 'Total Ingreso'),
+        gastos: traducir('dashboard.gastos', 'Gastos'),
+        ahorros: traducir('dashboard.ahorros', 'Ahorros'),
+        impuestosTotales: traducir('resumen.totalImpuestos', 'Total Impuestos'),
+        impuestosCategoria: traducir('dashboard.impuestosCategoria', 'Impuestos'),
+        ingresosPorCategoria: traducir('dashboard.ingresosPorCategoria', 'Ingresos por Categoría'),
+        gastosPorCategoria: traducir('dashboard.gastosPorCategoria', 'Gastos por Categoría'),
+        media: traducir('dashboard.media', 'Media'),
+        varianza: traducir('dashboard.varianza', 'Varianza'),
+        desviacion: traducir('dashboard.desviacion', 'Desviación'),
+        desviacionAbrev: traducir('dashboard.desviacionAbrev', 'Desv'),
+        mediaTotal: traducir('dashboard.mediaTotal', 'Media Total'),
+        mediaMensualTotal: traducir('dashboard.mediaMensualTotal', 'Media mensual total'),
+        cuentasRemuneradas: traducir('dashboard.cuentasRemuneradas', 'Cuentas Remuneradas'),
+        cuentasRemuneradasNeto: traducir('dashboard.cuentasRemuneradasNeto', 'Ctas. Rem. (neto)'),
+        retencionCR: traducir('dashboard.retencionCR', 'Retención CR'),
+        impuestosIngresos: traducir('dashboard.impuestosIngresos', 'Impuesto Renta'),
+        impuestosOtros: traducir('dashboard.impuestosOtros', 'Impuesto Otros')
     };
     return textos;
 }
@@ -615,16 +611,14 @@ function obtenerLabelsTraducidos() {
         }
 
         if (!desde || !hasta) {
-            const mensaje = typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.seleccionaRango') : 'Por favor selecciona un rango de fechas';
+            const mensaje = traducir('dashboard.seleccionaRango', 'Por favor selecciona un rango de fechas');
             console.warn('⚠️ ' + mensaje);
             return;
         }
 
         // Control: hasta no puede ser menor que desde
         if (hasta < desde) {
-            const mensajeError = typeof gestorIdiomas !== 'undefined' && gestorIdiomas 
-                ? gestorIdiomas.obtenerTexto('dashboard.errorHastaMenorDesde')
-                : 'La fecha "hasta" no puede ser menor que "desde"';
+            const mensajeError = traducir('dashboard.errorHastaMenorDesde', 'La fecha "hasta" no puede ser menor que "desde"');
             console.warn('⚠️ ' + mensajeError);
             showAlert(mensajeError);
             return;
@@ -730,9 +724,7 @@ function obtenerLabelsTraducidos() {
             let datasetsMesCat = [];
 
             if (filtroGastoCategoria) {
-                const textoTodas = typeof gestorIdiomas !== 'undefined'
-                    ? gestorIdiomas.obtenerTexto('dashboard.todasCategorias')
-                    : 'Todas las categorías';
+                const textoTodas = traducir('dashboard.todasCategorias', 'Todas las categorías');
                 const categoriasConDatos = new Set();
 
                 labelsMeses.forEach((mes) => {
@@ -761,7 +753,7 @@ function obtenerLabelsTraducidos() {
                     const opt = document.createElement('option');
                     opt.value = categoria;
                     opt.textContent = categoria === 'taxes'
-                        ? (typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.impuestosCategoria') : 'Impuestos')
+                        ? (traducir('dashboard.impuestosCategoria', 'Impuestos'))
                         : categoria;
                     filtroGastoCategoria.appendChild(opt);
 
@@ -787,7 +779,7 @@ function obtenerLabelsTraducidos() {
                 if(!taxesOption) {
                     const opt = document.createElement('option');
                     opt.value = 'taxes';
-                    const textoImpuestos = typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.impuestosCategoria') : 'Impuestos';
+                    const textoImpuestos = traducir('dashboard.impuestosCategoria', 'Impuestos');
                     opt.textContent = textoImpuestos;
                     filtroGastoCategoria.appendChild(opt);
                     obtenerColorCategoria('taxes', coloresCategorias.size || 0);
@@ -798,7 +790,7 @@ function obtenerLabelsTraducidos() {
             if(catSel){ 
                 const data = labelsMeses.map(m => dataGastoMes[m]?.[catSel] || 0);
                 const labelCategoria = catSel === 'taxes'
-                    ? (typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.impuestosCategoria') : 'Impuestos')
+                    ? (traducir('dashboard.impuestosCategoria', 'Impuestos'))
                     : catSel;
                 datasetsMesCat.push({ 
                     label: labelCategoria, 
@@ -830,7 +822,7 @@ function obtenerLabelsTraducidos() {
                         }
                     }
                     const labelCategoria = c === 'taxes'
-                        ? (typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.impuestosCategoria') : 'Impuestos')
+                        ? (traducir('dashboard.impuestosCategoria', 'Impuestos'))
                         : c;
                     datasetsMesCat.push({ 
                         label: labelCategoria, 
@@ -846,9 +838,7 @@ function obtenerLabelsTraducidos() {
             }
 
             if (showReales && catSel !== 'taxes') {
-                const sufijoReal = typeof gestorIdiomas !== 'undefined'
-                    ? gestorIdiomas.obtenerTexto('dashboard.realesSuffix')
-                    : 'Real';
+                const sufijoReal = traducir('dashboard.realesSuffix', 'Real');
 
                 if (catSel) {
                     const realData = labelsMeses.map(m => dataGastosMesReal?.[m]?.[catSel] || 0);
@@ -1169,9 +1159,7 @@ function obtenerLabelsTraducidos() {
 
             if (showReales) {
                 const realColor = temasGraficos.primaryDark || '#475569';
-                const labelIngresosRealesTop = typeof gestorIdiomas !== 'undefined'
-                    ? gestorIdiomas.obtenerTexto('dashboard.ingresosReales')
-                    : 'Ingresos Reales';
+                const labelIngresosRealesTop = traducir('dashboard.ingresosReales', 'Ingresos Reales');
                 charts.totales.data.datasets.push({
                     label: labelIngresosRealesTop,
                     data: ingresosRealesMes,
@@ -1184,9 +1172,7 @@ function obtenerLabelsTraducidos() {
                     borderDash: [7, 4]
                 });
 
-                const labelAhorrosRealesTop = typeof gestorIdiomas !== 'undefined'
-                    ? gestorIdiomas.obtenerTexto('dashboard.ahorrosReales')
-                    : 'Ahorros Reales';
+                const labelAhorrosRealesTop = traducir('dashboard.ahorrosReales', 'Ahorros Reales');
                 charts.totales.data.datasets.push({
                     label: labelAhorrosRealesTop,
                     data: ahorrosRealesMes,
@@ -1213,16 +1199,14 @@ function obtenerLabelsTraducidos() {
             const porcentajeAhorroNeto = incomeNeto > 0 ? (totalAhorros / incomeNeto * 100) : 0;
             const porcentajeGastosNeto = incomeNeto > 0 ? (totalGastos / incomeNeto * 100) : 0;
 
-            const labelIngresoBruto = typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.ingresoBruto') : 'Ingreso Bruto';
-            const labelIngresoNeto = typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.ingresoNeto') : 'Ingresos Netos';
-            const labelAhorro = typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.ahorros') : 'Ahorro';
-            const labelGastos = typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.gastos') : 'Gastos';
-            const labelImpRetenciones = typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.impuestosIngresos') : 'Impuesto Renta';
-            const labelImpOtros = typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.impuestosOtros') : 'Impuesto Otros';
-            const labelRetencionCR = typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.retencionCR') : 'Retención CR';
-            const tituloPorcentajes = typeof gestorIdiomas !== 'undefined'
-                ? gestorIdiomas.obtenerTexto('dashboard.porcentajes')
-                : 'Análisis de Porcentajes';
+            const labelIngresoBruto = traducir('dashboard.ingresoBruto', 'Ingreso Bruto');
+            const labelIngresoNeto = traducir('dashboard.ingresoNeto', 'Ingresos Netos');
+            const labelAhorro = traducir('dashboard.ahorros', 'Ahorro');
+            const labelGastos = traducir('dashboard.gastos', 'Gastos');
+            const labelImpRetenciones = traducir('dashboard.impuestosIngresos', 'Impuesto Renta');
+            const labelImpOtros = traducir('dashboard.impuestosOtros', 'Impuesto Otros');
+            const labelRetencionCR = traducir('dashboard.retencionCR', 'Retención CR');
+            const tituloPorcentajes = traducir('dashboard.porcentajes', 'Análisis de Porcentajes');
 
             charts.porcentajes = renderCilindrosPorcentajes('chartPorcentajes', {
                 title: tituloPorcentajes,
@@ -1340,9 +1324,7 @@ function obtenerLabelsTraducidos() {
                 order: 2
             }));
 
-            const textoTotalMes = typeof gestorIdiomas !== 'undefined'
-                ? gestorIdiomas.obtenerTexto('dashboard.totalMes')
-                : '';
+            const textoTotalMes = traducir('dashboard.totalMes', '');
             const labelTotalMesLinea = (textoTotalMes && textoTotalMes !== 'dashboard.totalMes')
                 ? textoTotalMes
                 : 'Total mes';
@@ -1456,7 +1438,7 @@ charts.gastosMes.updateChartStats = function() {
                 const data = labelsMeses.map(m => dataGastoMes[m]?.[catSel] || 0);
                 datasetsMesCat.push({ 
                     label: catSel === 'taxes'
-                        ? (typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.impuestosCategoria') : 'Impuestos')
+                        ? (traducir('dashboard.impuestosCategoria', 'Impuestos'))
                         : catSel, 
                     data, 
                     backgroundColor: aclararColor(coloresCategorias[catSel], 0.7),
@@ -1486,7 +1468,7 @@ charts.gastosMes.updateChartStats = function() {
                         }
                     }
                     const labelCategoria = c === 'taxes'
-                        ? (typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('dashboard.impuestosCategoria') : 'Impuestos')
+                        ? (traducir('dashboard.impuestosCategoria', 'Impuestos'))
                         : c;
                     datasetsMesCat.push({ 
                         label: labelCategoria, 
@@ -1502,9 +1484,7 @@ charts.gastosMes.updateChartStats = function() {
             }
 
             if (showReales && catSel !== 'taxes') {
-                const sufijoReal = typeof gestorIdiomas !== 'undefined'
-                    ? gestorIdiomas.obtenerTexto('dashboard.realesSuffix')
-                    : 'Real';
+                const sufijoReal = traducir('dashboard.realesSuffix', 'Real');
 
                 if (catSel) {
                     const realData = labelsMeses.map(m => dataGastoMesReal?.[m]?.[catSel] || 0);
@@ -1577,9 +1557,7 @@ charts.gastosMes.updateChartStats = function() {
                 order: 2
             }));
 
-            const textoTotalMes = typeof gestorIdiomas !== 'undefined'
-                ? gestorIdiomas.obtenerTexto('dashboard.totalMes')
-                : '';
+            const textoTotalMes = traducir('dashboard.totalMes', '');
             const labelTotalMesLinea = (textoTotalMes && textoTotalMes !== 'dashboard.totalMes')
                 ? textoTotalMes
                 : 'Total mes';

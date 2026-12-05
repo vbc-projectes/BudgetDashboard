@@ -95,7 +95,7 @@ class GestorIdiomas {
      * Texto de `clave` en el idioma activo; si falta, en español; si tampoco
      * existe, `fallback` (o la propia clave).
      */
-    tr(clave, fallback) {
+    traducir(clave, fallback) {
         if (typeof TRADUCCIONES === 'undefined') return fallback ?? clave;
         const valor = this.buscar(this.idiomaActual, clave) ?? this.buscar('es', clave);
         if (valor !== undefined) return valor;
@@ -103,9 +103,9 @@ class GestorIdiomas {
         return fallback ?? clave;
     }
 
-    /** Como tr() sin respaldo: devuelve la clave si no hay traducción. */
+    /** Como traducir() sin respaldo: devuelve la clave si no hay traducción. */
     obtenerTexto(clave) {
-        return this.tr(clave);
+        return this.traducir(clave);
     }
 
     cambiarIdioma(idioma) {
@@ -143,8 +143,8 @@ var gestorIdiomas;
  * Traducción con respaldo, usable desde cualquier módulo aunque el gestor aún
  * no exista: idioma activo → español → `fallback` → clave.
  */
-function tr(clave, fallback) {
-    return gestorIdiomas ? gestorIdiomas.tr(clave, fallback) : (fallback ?? clave);
+function traducir(clave, fallback) {
+    return gestorIdiomas ? gestorIdiomas.traducir(clave, fallback) : (fallback ?? clave);
 }
 
 // Inicializar cuando esté listo

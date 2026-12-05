@@ -149,9 +149,7 @@ async function cargarResumenPeriodos() {
                 const portfolio = document.getElementById('portfolio-rendimiento');
                 const portfolioTotalValue = document.getElementById('portfolio-valor-total');
                 if (portfolio) {
-                    const portfolioTotalLabel = (typeof gestorIdiomas !== 'undefined')
-                        ? gestorIdiomas.obtenerTexto('resumen.portfolioValorTotal')
-                        : 'Valor total';
+                    const portfolioTotalLabel = traducir('resumen.portfolioValorTotal', 'Valor total');
 
                     const updatePortfolioCard = (textContent, color = '', totalValue = 0) => {
                         portfolio.textContent = textContent;

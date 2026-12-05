@@ -80,8 +80,9 @@ describe('importacion bancaria full flow', () => {
                 .replace(/'/g, '&#39;')
         };
 
+        window.traducir = (clave, fallback) => fallback ?? clave;
+
         window.ImportacionCoreUtils = {
-            obtenerTraduccion: (clave) => clave,
             parseImporte: (valor) => Number(valor),
             inferirTipo: (normalizar, valorTipo, importe) => {
                 const tipo = normalizar(valorTipo || '');

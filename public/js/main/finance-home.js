@@ -118,10 +118,7 @@ function getPeriodLabel(periodo) {
         'proximos6meses': { key: 'periodos.label_proximos_6_meses', fallback: 'Próximos 6 meses' }
     };
     const selected = labels[periodo] || { key: 'periodos.label_periodo_seleccionado', fallback: 'Período seleccionado' };
-    if (typeof gestorIdiomas !== 'undefined') {
-        return gestorIdiomas.obtenerTexto(selected.key);
-    }
-    return selected.fallback;
+    return traducir(selected.key, selected.fallback);
 }
 
 function getMonthCountForPeriod(periodo) {
@@ -221,9 +218,7 @@ function renderInicioCategorias(gastosPorCategoria = {}) {
 
     const total = entries.reduce((acc, item) => acc + item.total, 0);
     if (entries.length === 0 || total <= 0) {
-        const emptyText = typeof gestorIdiomas !== 'undefined'
-            ? gestorIdiomas.obtenerTexto('inicio.sinDatosPeriodo')
-            : 'Sin datos para este período';
+        const emptyText = traducir('inicio.sinDatosPeriodo', 'Sin datos para este período');
         container.innerHTML = `<p class="inicio-empty">${emptyText}</p>`;
         return;
     }
@@ -316,7 +311,7 @@ function renderInicioEvolucion(ahorrosMes = [], ahorrosPrev = []) {
             labels,
             datasets: [
                 {
-                    label: (typeof gestorIdiomas !== 'undefined') ? gestorIdiomas.obtenerTexto('inicio.graficoIngresosBrutos') : 'Ingresos brutos',
+                    label: traducir('inicio.graficoIngresosBrutos', 'Ingresos brutos'),
                     data: ingresos,
                     borderColor: successColor,
                     backgroundColor: ingresosGradient,
@@ -330,7 +325,7 @@ function renderInicioEvolucion(ahorrosMes = [], ahorrosPrev = []) {
                     fill: true
                 },
                 {
-                    label: (typeof gestorIdiomas !== 'undefined') ? gestorIdiomas.obtenerTexto('dashboard.gastos') : 'Gastos',
+                    label: traducir('dashboard.gastos', 'Gastos'),
                     data: gastos,
                     borderColor: dangerColor,
                     backgroundColor: gastosGradient,
@@ -344,7 +339,7 @@ function renderInicioEvolucion(ahorrosMes = [], ahorrosPrev = []) {
                     fill: true
                 },
                 {
-                    label: (typeof gestorIdiomas !== 'undefined') ? gestorIdiomas.obtenerTexto('dashboard.ahorros') : 'Ahorros',
+                    label: traducir('dashboard.ahorros', 'Ahorros'),
                     data: ahorros,
                     borderColor: primaryColor,
                     backgroundColor: ahorrosGradient,
@@ -656,10 +651,6 @@ async function renderInicioInsights() {
 }
 
 // Helper i18n para finance-home
-function _tFH(key, fallback) {
-    try { return gestorIdiomas.obtenerTexto(key) || fallback; } catch (_) { return fallback; }
-}
-
 // ===== PRESUPUESTOS EN INICIO =====
 async function renderInicioPresupuestos(desde, hasta) {
     const container = document.getElementById('inicio-presupuestos-table');
@@ -674,7 +665,7 @@ async function renderInicioPresupuestos(desde, hasta) {
         gBtn.dataset.listenerAdded = '1';
         if (gBtn.querySelector('span[data-text]') || !gBtn.querySelector('i+span')) {
             const span = gBtn.querySelector('span');
-            if (span) span.textContent = _tFH('presupuestos.gestionarLimites', 'Gestionar límites');
+            if (span) span.textContent = traducir('presupuestos.gestionarLimites', 'Gestionar límites');
         }
         gBtn.addEventListener('click', function () {
             if (window._dashExt && window._dashExt.openPresupuestosEditor) {
@@ -684,7 +675,7 @@ async function renderInicioPresupuestos(desde, hasta) {
     }
 
     if (!desde || !hasta) {
-        container.innerHTML = '<p style="color:var(--text-secondary);font-size:0.85rem;margin:0;">' + _tFH('presupuestos.sinRango','Sin rango de fechas.') + '</p>';
+        container.innerHTML = '<p style="color:var(--text-secondary);font-size:0.85rem;margin:0;">' + traducir('presupuestos.sinRango','Sin rango de fechas.') + '</p>';
         return;
     }
 
@@ -695,7 +686,7 @@ async function renderInicioPresupuestos(desde, hasta) {
         if (!data.length) {
             container.innerHTML =
                 '<p style="color:var(--text-secondary);font-size:0.85rem;margin:0;">' +
-                _tFH('presupuestos.sinPresupuestos','Sin presupuestos configurados.') + '</p>';
+                traducir('presupuestos.sinPresupuestos','Sin presupuestos configurados.') + '</p>';
             return;
         }
 
@@ -749,15 +740,15 @@ async function renderInicioPresupuestos(desde, hasta) {
         container.innerHTML =
             '<table style="width:100%;border-collapse:collapse;font-size:0.87rem;">' +
             '<thead><tr style="border-bottom:2px solid var(--border-light,#e2e8f0);">' +
-            '<th style="text-align:left;' + thStyle + '">' + _tFH('presupuestos.categoria','Categoría') + '</th>' +
-            '<th style="text-align:right;' + thStyle + '">' + _tFH('presupuestos.limite','Límite') + '</th>' +
-            '<th style="text-align:right;' + thStyle + '">' + _tFH('presupuestos.gastado','Gastado') + '</th>' +
-            '<th style="text-align:right;' + thStyle + '">' + _tFH('presupuestos.restante','Restante') + '</th>' +
-            '<th style="' + thStyle + '">' + _tFH('presupuestos.progreso','Progreso') + '</th>' +
-            '<th style="' + thStyle + '">' + _tFH('presupuestos.estado','Estado') + '</th>' +
+            '<th style="text-align:left;' + thStyle + '">' + traducir('presupuestos.categoria','Categoría') + '</th>' +
+            '<th style="text-align:right;' + thStyle + '">' + traducir('presupuestos.limite','Límite') + '</th>' +
+            '<th style="text-align:right;' + thStyle + '">' + traducir('presupuestos.gastado','Gastado') + '</th>' +
+            '<th style="text-align:right;' + thStyle + '">' + traducir('presupuestos.restante','Restante') + '</th>' +
+            '<th style="' + thStyle + '">' + traducir('presupuestos.progreso','Progreso') + '</th>' +
+            '<th style="' + thStyle + '">' + traducir('presupuestos.estado','Estado') + '</th>' +
             '</tr></thead><tbody>' + rows + '</tbody></table>';
     } catch (_) {
-        container.innerHTML = '<p style="color:var(--text-secondary);font-size:0.85rem;margin:0;">' + _tFH('presupuestos.errorCargando','Error cargando presupuestos.') + '</p>';
+        container.innerHTML = '<p style="color:var(--text-secondary);font-size:0.85rem;margin:0;">' + traducir('presupuestos.errorCargando','Error cargando presupuestos.') + '</p>';
     }
 }
 

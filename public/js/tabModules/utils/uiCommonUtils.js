@@ -2,11 +2,7 @@
     if (global.TabUiCommonUtils) return;
 
     function getText(key, fallback) {
-        if (typeof global.gestorIdiomas !== 'undefined') {
-            const text = global.gestorIdiomas.obtenerTexto(key);
-            if (text !== key) return text;
-        }
-        return fallback || key;
+        return typeof global.traducir === 'function' ? global.traducir(key, fallback || key) : (fallback || key);
     }
 
     function formatCurrencyNoConvert(monto) {

@@ -50,8 +50,8 @@ function initCategorias() {
     // ===== Crear fila de categoría con botones =====
     function crearFilaCategoria(cat, tipo, tbody) {
         const tr = document.createElement('tr');
-        const tituloEditar = typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('formularios.editar') : 'Editar';
-        const tituloEliminar = typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('formularios.eliminar') : 'Eliminar';
+        const tituloEditar = traducir('formularios.editar', 'Editar');
+        const tituloEliminar = traducir('formularios.eliminar', 'Eliminar');
         tr.dataset.id = cat.id;
         tr.dataset.tipo = tipo;
         tr.innerHTML = `
@@ -110,7 +110,7 @@ function initCategorias() {
                     if (res.ok) {
                         tdNombre.textContent = nuevoNombre;
                     } else {
-                        showAlert(typeof gestorIdiomas !== 'undefined' ? gestorIdiomas.obtenerTexto('categorias.errorActualizar') : 'Error al actualizar la categoría');
+                        showAlert(traducir('categorias.errorActualizar', 'Error al actualizar la categoría'));
                         tdNombre.textContent = nombreActual;
                     }
                 };
@@ -136,9 +136,7 @@ function initCategorias() {
                 const tr = btn.closest('tr');
                 const nombre = tr.querySelector('.nombre-categoria').textContent;
                 
-                const textoConfirmar = typeof gestorIdiomas !== 'undefined'
-                    ? gestorIdiomas.obtenerTexto('categorias.confirmarEliminar').replace('{nombre}', nombre)
-                    : `¿Eliminar categoría "${nombre}"?`;
+                const textoConfirmar = traducir('categorias.confirmarEliminar', '¿Eliminar categoría "{nombre}"?').replace('{nombre}', nombre);
                 const confirmed = await showConfirm(textoConfirmar);
                 if (!confirmed) {
                     return;
@@ -157,9 +155,7 @@ function initCategorias() {
                 } else {
                     const errorData = await res.json().catch(() => ({ error: 'Error desconocido' }));
                     const mensaje = errorData.error || 'Error al eliminar la categoría';
-                    showAlert(typeof gestorIdiomas !== 'undefined' 
-                        ? gestorIdiomas.obtenerTexto('categorias.errorEliminar') + ': ' + mensaje
-                        : mensaje);
+                    showAlert(traducir('categorias.errorEliminar', 'Error al eliminar') + ': ' + mensaje);
                 }
             });
         });

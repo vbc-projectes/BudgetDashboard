@@ -28,7 +28,7 @@
     }
 
     function generarGraficoCategoria(datos, ctx) {
-        const { estadoImportacion, showAlert, t } = ctx;
+        const { estadoImportacion, showAlert } = ctx;
         try {
             const chartCtx = document.getElementById('chartCategoria')?.getContext('2d');
             if (!chartCtx) return;
@@ -66,12 +66,12 @@
                 }
             });
         } catch (error) {
-            showAlert(t('importacion.errorGraficoCategoria') + ': ' + error.message);
+            showAlert(traducir('importacion.errorGraficoCategoria') + ': ' + error.message);
         }
     }
 
     function generarGraficoIngresoVsGasto(datos, ctx) {
-        const { estadoImportacion, showAlert, t, tt } = ctx;
+        const { estadoImportacion, showAlert } = ctx;
         try {
             if (estadoImportacion.charts.ingresoVsGasto) {
                 estadoImportacion.charts.ingresoVsGasto.destroy();
@@ -86,7 +86,7 @@
 
             const conceptosMap = new Map();
             datosFiltrados.forEach(item => {
-                const concepto = item.concepto || tt('importacion.sinConcepto', 'Sin concepto');
+                const concepto = item.concepto || traducir('importacion.sinConcepto', 'Sin concepto');
                 const entry = conceptosMap.get(concepto) || { total: 0, count: 0 };
                 entry.total += item.importe || 0;
                 entry.count += 1;
@@ -116,12 +116,12 @@
                 tbody.appendChild(tr);
             });
         } catch (error) {
-            showAlert(t('importacion.errorGraficoIngresoVsGasto') + ': ' + error.message);
+            showAlert(traducir('importacion.errorGraficoIngresoVsGasto') + ': ' + error.message);
         }
     }
 
     function generarGraficoEvolucionSaldo(datos, datosRaw, columnasSaldo, ctx) {
-        const { estadoImportacion, parseDate, parseImporte, showAlert, t } = ctx;
+        const { estadoImportacion, parseDate, parseImporte, showAlert } = ctx;
         try {
             const chartBox = document.querySelector('[data-i18n="importacion.evolucionSaldo"]')?.closest('.chart-box');
             if (!columnasSaldo) {
@@ -171,12 +171,12 @@
                 }
             });
         } catch (error) {
-            showAlert(t('importacion.errorGraficoEvolucionSaldo') + ': ' + error.message);
+            showAlert(traducir('importacion.errorGraficoEvolucionSaldo') + ': ' + error.message);
         }
     }
 
     function generarGraficoMovimientosPorMes(datos, ctx) {
-        const { estadoImportacion, showAlert, t } = ctx;
+        const { estadoImportacion, showAlert } = ctx;
         try {
             const chartCtx = document.getElementById('chartMovimientosPorMes')?.getContext('2d');
             if (!chartCtx) return;
@@ -216,7 +216,7 @@
                 }
             });
         } catch (error) {
-            showAlert(t('importacion.errorGraficoMovimientosPorMes') + ': ' + error.message);
+            showAlert(traducir('importacion.errorGraficoMovimientosPorMes') + ': ' + error.message);
         }
     }
 

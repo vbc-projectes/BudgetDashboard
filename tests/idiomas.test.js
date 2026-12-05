@@ -34,9 +34,9 @@ test('BUG-29: una clave que falta en el idioma activo cae al español', async ()
     expect(w.gestorIdiomas.obtenerTexto('__test.soloEs')).toBe('Sólo en español');
 });
 
-test('BUG-29: tr() usa el texto de respaldo si la clave no existe en ningún idioma', async () => {
+test('BUG-29: traducir() usa el texto de respaldo si la clave no existe en ningún idioma', async () => {
     const w = await cargar('en');
-    expect(w.tr('no.existe', 'Respaldo')).toBe('Respaldo');
-    expect(w.tr('no.existe')).toBe('no.existe');
-    expect(w.tr('app.titulo', 'x')).toBe('Economic Dashboard');
+    expect(w.traducir('no.existe', 'Respaldo')).toBe('Respaldo');
+    expect(w.traducir('no.existe')).toBe('no.existe');
+    expect(w.traducir('app.titulo', 'x')).toBe('Economic Dashboard');
 });

@@ -53,22 +53,6 @@ const showErrorToast = (mensaje) => {
     showAlert(mensaje, 'error');
 };
 
-function obtenerTraduccion(clave) {
-    if (typeof importacionCoreUtils.obtenerTraduccion === 'function') {
-        return importacionCoreUtils.obtenerTraduccion(clave);
-    }
-    return clave;
-}
-
-// Función para aplicar traducciones con emojis
-function t(clave) {
-    return obtenerTraduccion(clave);
-}
-
-function tt(clave, fallback) {
-    const value = t(clave);
-    return value && value !== clave ? value : fallback;
-}
 
 const tabTextUtils = window.TabTextUtils || {};
 const importacionCategoriaUtils = window.ImportacionCategoriaUtils || {};
@@ -255,7 +239,7 @@ function actualizarPanelValidacion() {
     bodyErrores.innerHTML = '';
     if (invalidas === 0) {
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td colspan="4">${tt('importacion.sinErroresValidacion', 'Sin errores de validacion')}</td>`;
+        tr.innerHTML = `<td colspan="4">${traducir('importacion.sinErroresValidacion', 'Sin errores de validacion')}</td>`;
         bodyErrores.appendChild(tr);
     } else {
         estadoImportacion.datosMapadosInvalidos.slice(0, 100).forEach((item) => {
@@ -403,7 +387,7 @@ function poblarSelectPresets() {
     const presets = obtenerPresetsMapeo();
     const fingerprint = obtenerFingerprintColumnas(estadoImportacion.columnas);
 
-    const opcionSinPreset = tt('importacion.opcionSinPreset', '-- Sin preset --');
+    const opcionSinPreset = traducir('importacion.opcionSinPreset', '-- Sin preset --');
     select.innerHTML = `<option value="">${opcionSinPreset}</option>`;
     presets
         .filter((p) => p && p.fingerprint === fingerprint)
@@ -444,11 +428,11 @@ function aplicarPresetMapeo(presetId) {
 
 async function guardarPresetActual() {
     if (!validarMapeo()) {
-        showAlert(tt('importacion.errorPresetMapeoVacio', 'Debes completar un mapeo válido antes de guardar preset'), 'warning');
+        showAlert(traducir('importacion.errorPresetMapeoVacio', 'Debes completar un mapeo válido antes de guardar preset'), 'warning');
         return;
     }
 
-    const nombre = window.prompt(tt('importacion.nombrePresetMapeo', 'Nombre del preset de mapeo:'), estadoImportacion.presetSeleccionado || tt('importacion.presetBancoDefault', 'Preset banco'));
+    const nombre = window.prompt(traducir('importacion.nombrePresetMapeo', 'Nombre del preset de mapeo:'), estadoImportacion.presetSeleccionado || traducir('importacion.presetBancoDefault', 'Preset banco'));
     if (!nombre) return;
 
     const presets = obtenerPresetsMapeo();
@@ -486,7 +470,7 @@ async function eliminarPresetSeleccionado() {
     if (!select || !select.value) return;
 
     const confirmed = typeof window.showConfirm === 'function'
-        ? await window.showConfirm(tt('importacion.confirmarEliminarPreset', '¿Eliminar este preset de mapeo?'), 'Confirmar')
+        ? await window.showConfirm(traducir('importacion.confirmarEliminarPreset', '¿Eliminar este preset de mapeo?'), 'Confirmar')
         : window.confirm('¿Eliminar este preset de mapeo?');
     if (!confirmed) return;
 
@@ -623,7 +607,7 @@ function setupEventListeners() {
                 if (hayValidos) {
                     mostrarSeleccionConceptos();
                 } else {
-                    showAlert(tt('importacion.errorNoFilasValidas', 'No hay filas validas para continuar. Revisa el panel de validacion.'), 'warning');
+                    showAlert(traducir('importacion.errorNoFilasValidas', 'No hay filas validas para continuar. Revisa el panel de validacion.'), 'warning');
                 }
             }
         });
@@ -840,7 +824,7 @@ function handleFileSelect(file) {
     const esCSV = file.name.endsWith('.csv');
 
     if (!esExcel && !esCSV) {
-        showAlert(t('importacion.errorArchivoFormato'), 'error');
+        showAlert(traducir('importacion.errorArchivoFormato'), 'error');
         document.getElementById('fileProgress').style.display = 'none';
         return;
     }
@@ -861,7 +845,7 @@ function leerExcel(file) {
             const data = e.target.result;
             // Usamos XLSX que debe estar cargado globalmente
             if (typeof XLSX === 'undefined') {
-                showAlert(t('importacion.errorXlsxNoEstaCargado'));
+                showAlert(traducir('importacion.errorXlsxNoEstaCargado'));
                 return;
             }
             const workbook = XLSX.read(data, { type: 'array' });
@@ -877,7 +861,7 @@ function leerExcel(file) {
             mostrarMapeoColumnas();
         } catch (error) {
             console.error('Error al leer Excel:', error);
-            showAlert(t('importacion.errorExcelInvalido'));
+            showAlert(traducir('importacion.errorExcelInvalido'));
             document.getElementById('fileProgress').style.display = 'none';
         }
     };
@@ -893,7 +877,7 @@ function leerCSV(file) {
             const lineas = csv.trim().split('\n').filter(l => l.trim());
             
             if (lineas.length < 2) {
-                showAlert(tt('importacion.errorCSVInvalido', 'El archivo CSV no tiene datos válidos.'));
+                showAlert(traducir('importacion.errorCSVInvalido', 'El archivo CSV no tiene datos válidos.'));
                 document.getElementById('fileProgress').style.display = 'none';
                 return;
             }
@@ -949,7 +933,7 @@ function leerCSV(file) {
             }
 
             if (jsonData.length === 0) {
-                showAlert(tt('importacion.errorCSVSinDatos', 'El archivo CSV no contiene datos válidos.'));
+                showAlert(traducir('importacion.errorCSVSinDatos', 'El archivo CSV no contiene datos válidos.'));
                 document.getElementById('fileProgress').style.display = 'none';
                 return;
             }
@@ -963,7 +947,7 @@ function leerCSV(file) {
             mostrarMapeoColumnas();
         } catch (error) {
             console.error('❌ Error al leer CSV:', error);
-            showAlert(tt('importacion.errorCSVProcesar', 'Error al procesar el archivo CSV') + ': ' + error.message);
+            showAlert(traducir('importacion.errorCSVProcesar', 'Error al procesar el archivo CSV') + ': ' + error.message);
             document.getElementById('fileProgress').style.display = 'none';
         }
     };
@@ -985,7 +969,6 @@ function mostrarMapeoColumnas() {
         importacionMapping.mostrarMapeoColumnas({
             estadoImportacion,
             actualizarProgreso,
-            tt,
             poblarSelectPresets,
             aplicarPresetMapeo,
             mostrarPreview,
@@ -1007,7 +990,7 @@ function restaurarMapeoColumnas() {
         }
         
         // Limpiar opciones anteriores
-        const opcionSelecciona = tt('importacion.opcionSelecciona', '-- Selecciona --');
+        const opcionSelecciona = traducir('importacion.opcionSelecciona', '-- Selecciona --');
         select.innerHTML = `<option value="">${opcionSelecciona}</option>`;
         
         // Agregar nuevas opciones
@@ -1073,7 +1056,6 @@ function mostrarPreview() {
             estadoImportacion,
             normalizarTexto,
             parseImporte,
-            tt,
             obtenerRangoFechasDesdeRaw,
             aplicarRangoFechasAnalisis,
             parseDate
@@ -1083,7 +1065,7 @@ function mostrarPreview() {
 
 function validarMapeo() {
     if (typeof importacionMapping.validarMapeo === 'function') {
-        return importacionMapping.validarMapeo({ showAlert, t });
+        return importacionMapping.validarMapeo({ showAlert });
     }
     return false;
 }
@@ -1140,7 +1122,7 @@ function renderListaConceptos(forzarTodosSeleccionados = false) {
 
     const conceptosMap = {};
     estadoImportacion.datosMapados.forEach((d) => {
-        const concepto = d.concepto || tt('importacion.sinConcepto', 'Sin concepto');
+        const concepto = d.concepto || traducir('importacion.sinConcepto', 'Sin concepto');
         if (!conceptosMap[concepto]) {
             conceptosMap[concepto] = {
                 nombre: concepto,
@@ -1180,7 +1162,7 @@ function renderListaConceptos(forzarTodosSeleccionados = false) {
     if (conceptos.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'color-secondary';
-        empty.textContent = tt('importacion.sinConceptosFiltro', 'Sin conceptos que coincidan con el filtro');
+        empty.textContent = traducir('importacion.sinConceptosFiltro', 'Sin conceptos que coincidan con el filtro');
         listaConceptos.appendChild(empty);
         return;
     }
@@ -1191,9 +1173,9 @@ function renderListaConceptos(forzarTodosSeleccionados = false) {
 
         const tipo = concepto.totalIngreso > concepto.totalGasto ? 'ingreso' : 'gasto';
         const tipoTexto = tipo === 'ingreso'
-            ? tt('dashboard.ingresos', 'Ingresos')
-            : tt('dashboard.gastos', 'Gastos');
-        const movimientosTexto = tt('importacion.movimientos', 'Movimientos').toLowerCase();
+            ? traducir('dashboard.ingresos', 'Ingresos')
+            : traducir('dashboard.gastos', 'Gastos');
+        const movimientosTexto = traducir('importacion.movimientos', 'Movimientos').toLowerCase();
         const total = Math.max(concepto.totalIngreso, concepto.totalGasto);
         const checked = selectedSet.has(concepto.nombre);
         const conceptoEscapado = escapeHtml(concepto.nombre);
@@ -1222,12 +1204,12 @@ function aplicarSeleccionConceptos() {
 
 function obtenerConceptosObjetivoImportacion() {
     const conceptosFiltrados = (estadoImportacion.conceptosSeleccionados && estadoImportacion.conceptosSeleccionados.length > 0)
-        ? estadoImportacion.datosMapados.filter(d => estadoImportacion.conceptosSeleccionados.includes(d.concepto || tt('importacion.sinConcepto', 'Sin concepto')))
+        ? estadoImportacion.datosMapados.filter(d => estadoImportacion.conceptosSeleccionados.includes(d.concepto || traducir('importacion.sinConcepto', 'Sin concepto')))
         : estadoImportacion.datosMapados;
 
     const keys = new Set();
     conceptosFiltrados.forEach((d) => {
-        const concepto = d.concepto || tt('importacion.sinConcepto', 'Sin concepto');
+        const concepto = d.concepto || traducir('importacion.sinConcepto', 'Sin concepto');
         keys.add(normalizarTexto(concepto) || 'sin-concepto');
     });
 
@@ -1292,7 +1274,7 @@ function actualizarAnalisis() {
 
     if (!desdeInput || !hastaInput) {
         console.warn('Rango de fechas no establecido');
-        showAlert(t('importacion.errorRangoFechas'), 'info');
+        showAlert(traducir('importacion.errorRangoFechas'), 'info');
         alternarLoadingAnalisis(false);
         return;
     }
@@ -1314,7 +1296,7 @@ function actualizarAnalisis() {
     // Filtrar por conceptos seleccionados si hay alguno
     if (estadoImportacion.conceptosSeleccionados && estadoImportacion.conceptosSeleccionados.length > 0) {
         datosFilterados = datosFilterados.filter(d => 
-            estadoImportacion.conceptosSeleccionados.includes(d.concepto || tt('importacion.sinConcepto', 'Sin concepto'))
+            estadoImportacion.conceptosSeleccionados.includes(d.concepto || traducir('importacion.sinConcepto', 'Sin concepto'))
         );
         console.log('📊 Filtrado por conceptos seleccionados:', datosFilterados.length, 'registros');
     }
@@ -1323,7 +1305,7 @@ function actualizarAnalisis() {
     console.log('📊 Muestra filtrada:', datosFilterados.slice(0, 3));
 
     if (datosFilterados.length === 0) {
-        showAlert(t('importacion.errorSinDatosRango'), 'info');
+        showAlert(traducir('importacion.errorSinDatosRango'), 'info');
         estadoImportacion.datosAnalisisActual = [];
         actualizarKpisAnalisis([]);
         alternarLoadingAnalisis(false);
@@ -1357,13 +1339,13 @@ function actualizarAnalisis() {
 
 function generarGraficoCategoria(datos) {
     if (typeof importacionCharts.generarGraficoCategoria === 'function') {
-        importacionCharts.generarGraficoCategoria(datos, { estadoImportacion, showAlert, t });
+        importacionCharts.generarGraficoCategoria(datos, { estadoImportacion, showAlert });
     }
 }
 
 function generarGraficoIngresoVsGasto(datos) {
     if (typeof importacionCharts.generarGraficoIngresoVsGasto === 'function') {
-        importacionCharts.generarGraficoIngresoVsGasto(datos, { estadoImportacion, showAlert, t, tt });
+        importacionCharts.generarGraficoIngresoVsGasto(datos, { estadoImportacion, showAlert });
     }
 }
 
@@ -1381,7 +1363,7 @@ function generarGraficoEvolucionSaldo(datos, datosRaw, columnasSaldo) {
 
 function generarGraficoMovimientosPorMes(datos) {
     if (typeof importacionCharts.generarGraficoMovimientosPorMes === 'function') {
-        importacionCharts.generarGraficoMovimientosPorMes(datos, { estadoImportacion, showAlert, t });
+        importacionCharts.generarGraficoMovimientosPorMes(datos, { estadoImportacion, showAlert });
     }
 }
 
@@ -1472,7 +1454,7 @@ async function mostrarSeleccionCategorias() {
 
     try {
         const conceptosFiltrados = (estadoImportacion.conceptosSeleccionados && estadoImportacion.conceptosSeleccionados.length > 0)
-            ? estadoImportacion.datosMapados.filter(d => estadoImportacion.conceptosSeleccionados.includes(d.concepto || tt('importacion.sinConcepto', 'Sin concepto')))
+            ? estadoImportacion.datosMapados.filter(d => estadoImportacion.conceptosSeleccionados.includes(d.concepto || traducir('importacion.sinConcepto', 'Sin concepto')))
             : estadoImportacion.datosMapados;
 
         // Cargar categorías
@@ -1488,10 +1470,10 @@ async function mostrarSeleccionCategorias() {
 
         const categoriaMasivaSelect = document.getElementById('categoriaMasivaSelect');
         if (categoriaMasivaSelect) {
-            const opcionSelecciona = tt('importacion.opcionSelecciona', '-- Selecciona --');
+            const opcionSelecciona = traducir('importacion.opcionSelecciona', '-- Selecciona --');
             categoriaMasivaSelect.innerHTML = `<option value="">${opcionSelecciona}</option>`;
-            const labelTipoGasto = tt('dashboard.gastos', 'Gastos');
-            const labelTipoIngreso = tt('dashboard.ingresos', 'Ingresos');
+            const labelTipoGasto = traducir('dashboard.gastos', 'Gastos');
+            const labelTipoIngreso = traducir('dashboard.ingresos', 'Ingresos');
             const categoriasMasivas = [
                 ...(Array.isArray(categorias.gastos) ? categorias.gastos.map((c) => ({ ...c, tipo: labelTipoGasto })) : []),
                 ...(Array.isArray(categorias.ingresos) ? categorias.ingresos.map((c) => ({ ...c, tipo: labelTipoIngreso })) : [])
@@ -1519,7 +1501,7 @@ async function mostrarSeleccionCategorias() {
         const conceptosMap = {};
         estadoImportacion.metaConceptosCategorias = {};
         conceptosFiltrados.forEach((d, idx) => {
-            const conceptoRaw = d.concepto || tt('importacion.sinConcepto', 'Sin concepto');
+            const conceptoRaw = d.concepto || traducir('importacion.sinConcepto', 'Sin concepto');
             const conceptoKey = normalizarTexto(conceptoRaw) || 'sin-concepto';
             if (!conceptosMap[conceptoKey]) {
                 conceptosMap[conceptoKey] = {
@@ -1548,8 +1530,8 @@ async function mostrarSeleccionCategorias() {
             const tdTipo = document.createElement('td');
             const icon = datos.tipo === 'ingreso' ? '📈' : '📉';
             const label = datos.tipo === 'ingreso'
-                ? tt('dashboard.ingresos', 'Ingresos')
-                : tt('dashboard.gastos', 'Gastos');
+                ? traducir('dashboard.ingresos', 'Ingresos')
+                : traducir('dashboard.gastos', 'Gastos');
             tdTipo.innerHTML = `<span class="badge badge-${datos.tipo}">${icon} ${label}</span>`;
             tr.appendChild(tdTipo);
 
@@ -1574,7 +1556,7 @@ async function mostrarSeleccionCategorias() {
             // Opción por defecto
             const optDefault = document.createElement('option');
             optDefault.value = '';
-            optDefault.textContent = tt('importacion.opcionSelecciona', '-- Selecciona --');
+            optDefault.textContent = traducir('importacion.opcionSelecciona', '-- Selecciona --');
             select.appendChild(optDefault);
 
             // Agregar categorías apropiadas
@@ -1746,11 +1728,11 @@ async function guardarEnBaseDatos() {
         || 'importacion_bancaria';
 
     const conceptosFiltrados = (estadoImportacion.conceptosSeleccionados && estadoImportacion.conceptosSeleccionados.length > 0)
-        ? estadoImportacion.datosMapados.filter(d => estadoImportacion.conceptosSeleccionados.includes(d.concepto || tt('importacion.sinConcepto', 'Sin concepto')))
+        ? estadoImportacion.datosMapados.filter(d => estadoImportacion.conceptosSeleccionados.includes(d.concepto || traducir('importacion.sinConcepto', 'Sin concepto')))
         : estadoImportacion.datosMapados;
 
     conceptosFiltrados.forEach(d => {
-        const concepto = d.concepto || tt('importacion.sinConcepto', 'Sin concepto');
+        const concepto = d.concepto || traducir('importacion.sinConcepto', 'Sin concepto');
         const conceptoKey = normalizarTexto(concepto) || 'sin-concepto';
         const categoriaId = categoriasSeleccionadas[conceptoKey];
 
@@ -1951,7 +1933,6 @@ async function cargarListadoArchivos() {
     if (typeof importacionSavedFiles.cargarListadoArchivos === 'function') {
         await importacionSavedFiles.cargarListadoArchivos({
             showAlert,
-            t,
             escapeHtml,
             crearElementoArchivo
         });
@@ -1960,7 +1941,7 @@ async function cargarListadoArchivos() {
 
 function crearElementoArchivo(archivo) {
     if (typeof importacionSavedFiles.crearElementoArchivo === 'function') {
-        return importacionSavedFiles.crearElementoArchivo(archivo, { t, escapeHtml });
+        return importacionSavedFiles.crearElementoArchivo(archivo, { escapeHtml });
     }
     return document.createElement('div');
 }
@@ -1971,7 +1952,6 @@ async function cargarArchivoGuardado(archivoId) {
             estadoImportacion,
             showInfoToast,
             showErrorToast,
-            t,
             leerCSV,
             leerExcel
         });
@@ -1980,15 +1960,13 @@ async function cargarArchivoGuardado(archivoId) {
 
 async function descargarArchivo(archivoId) {
     if (typeof importacionSavedFiles.descargarArchivo === 'function') {
-        await importacionSavedFiles.descargarArchivo(archivoId, { showAlert, t });
+        await importacionSavedFiles.descargarArchivo(archivoId, { showAlert });
     }
 }
 
 async function eliminarArchivo(archivoId, nombreArchivo) {
     if (typeof importacionSavedFiles.eliminarArchivo === 'function') {
         await importacionSavedFiles.eliminarArchivo(archivoId, nombreArchivo, {
-            t,
-            tt,
             showInfoToast,
             showSuccessToast,
             showErrorToast,
@@ -2002,7 +1980,6 @@ async function guardarDatosEnServidor(nombre) {
         await importacionSavedFiles.guardarDatosEnServidor(nombre, {
             estadoImportacion,
             showInfoToast,
-            t,
             cargarListadoArchivos
         });
     }
@@ -2015,7 +1992,6 @@ async function guardarArchivoActual(nombre) {
             showAlert,
             showInfoToast,
             showErrorToast,
-            t,
             cargarListadoArchivos
         });
     }

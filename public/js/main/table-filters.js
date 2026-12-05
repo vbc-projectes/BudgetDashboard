@@ -71,50 +71,31 @@ function normalizarTextoBusqueda(value) {
 }
 
 function obtenerPlaceholderBuscadorTabla() {
-    if (typeof gestorIdiomas !== 'undefined') {
-        const texto = gestorIdiomas.obtenerTexto('tablas.buscar');
-        if (texto && texto !== 'tablas.buscar') return texto;
-    }
-    return 'Buscar en tabla...';
+    return traducir('tablas.buscar', 'Buscar en tabla...');
 }
 
 function obtenerTextoTodosFiltro() {
-    if (typeof gestorIdiomas !== 'undefined') {
-        const keys = ['dashboard.todasCategorias', 'importacion.seleccionarTodos', 'categorias.todas'];
-        for (const key of keys) {
-            const text = gestorIdiomas.obtenerTexto(key);
-            if (text && text !== key) return text;
-        }
-    }
-    return 'Todos';
-}
-
-function obtenerTextoInterfaz(key, fallback) {
-    if (typeof gestorIdiomas !== 'undefined') {
-        const text = gestorIdiomas.obtenerTexto(key);
-        if (text && text !== key) return text;
-    }
-    return fallback;
+    return traducir('dashboard.todasCategorias', 'Todos');
 }
 
 function obtenerTextoLimpiarFiltros() {
-    return obtenerTextoInterfaz('formularios.limpiar', 'Limpiar filtros');
+    return traducir('formularios.limpiar', 'Limpiar filtros');
 }
 
 function obtenerTextoAjustaFiltros() {
-    return obtenerTextoInterfaz('tablas.ajustaFiltros', 'Ajusta o limpia filtros');
+    return traducir('tablas.ajustaFiltros', 'Ajusta o limpia filtros');
 }
 
 function obtenerTextoSinDatosTabla() {
-    return obtenerTextoInterfaz('mensajes.noHayDatos', 'No hay datos disponibles');
+    return traducir('mensajes.noHayDatos', 'No hay datos disponibles');
 }
 
 function obtenerTextoExportarTabla() {
-    return obtenerTextoInterfaz('tablas.exportar', 'Exportar CSV');
+    return traducir('tablas.exportar', 'Exportar CSV');
 }
 
 function obtenerTextoAnadir() {
-    return obtenerTextoInterfaz('formularios.agregar', 'Añadir');
+    return traducir('formularios.agregar', 'Añadir');
 }
 
 /**
@@ -164,11 +145,11 @@ function configurarFilaDeAlta(table, toolbar) {
 }
 
 function obtenerTextoSinFilasExportables() {
-    return obtenerTextoInterfaz('tablas.sinFilasExportables', 'No hay filas visibles para exportar');
+    return traducir('tablas.sinFilasExportables', 'No hay filas visibles para exportar');
 }
 
 function obtenerTextoExportacionOk() {
-    return obtenerTextoInterfaz('tablas.exportacionOk', 'Archivo CSV exportado');
+    return traducir('tablas.exportacionOk', 'Archivo CSV exportado');
 }
 
 function obtenerOCrearToolbarFiltros(table) {
@@ -230,14 +211,14 @@ function actualizarResumenFiltrosTabla(table, filterControls) {
     if (totalRows === 0) {
         statusEl.innerHTML = `<i class="fas fa-inbox" aria-hidden="true"></i>`
             + `<span>${obtenerTextoSinDatosTabla()}. `
-            + `${obtenerTextoInterfaz('tablas.agregaPrimero', 'Pulsa «Añadir» para crear el primero.')}</span>`;
+            + `${traducir('tablas.agregaPrimero', 'Pulsa «Añadir» para crear el primero.')}</span>`;
         statusEl.classList.add('is-empty');
         statusEl.classList.remove('is-no-results');
         return;
     }
 
     if (visibleRows === 0) {
-        const sinResultados = obtenerTextoInterfaz('tablas.sinResultados', 'Sin resultados');
+        const sinResultados = traducir('tablas.sinResultados', 'Sin resultados');
         statusEl.innerHTML = `<i class="fas fa-filter-circle-xmark" aria-hidden="true"></i>`
             + `<span>${sinResultados}. ${obtenerTextoAjustaFiltros()}.</span>`;
         statusEl.classList.add('is-no-results');
@@ -245,7 +226,7 @@ function actualizarResumenFiltrosTabla(table, filterControls) {
         return;
     }
 
-    const template = obtenerTextoInterfaz('tablas.mostrandoRegistros', 'Mostrando {0} de {1} registros');
+    const template = traducir('tablas.mostrandoRegistros', 'Mostrando {0} de {1} registros');
     statusEl.textContent = template.replace('{0}', visibleRows).replace('{1}', totalRows);
     statusEl.classList.remove('is-empty', 'is-no-results');
 }
@@ -521,7 +502,7 @@ function attachTableSearch(table) {
 
         // El title deja leer la columna completa cuando el placeholder se
         // corta en tablas anchas ("Interés Ge...", "Reten...").
-        const tituloFiltro = `${obtenerTextoInterfaz('tablas.filtrarPor', 'Filtrar por')}: ${label}`;
+        const tituloFiltro = `${traducir('tablas.filtrarPor', 'Filtrar por')}: ${label}`;
 
         let control;
         if (usarSelect) {

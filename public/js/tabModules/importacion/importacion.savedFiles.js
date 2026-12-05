@@ -2,7 +2,7 @@
     if (global.ImportacionSavedFiles) return;
 
     async function cargarListadoArchivos(ctx) {
-        const { showAlert, t, escapeHtml, crearElementoArchivo } = ctx;
+        const { showAlert, escapeHtml, crearElementoArchivo } = ctx;
         try {
             let data;
             if (window.electronAPI?.importList) {
@@ -13,7 +13,7 @@
             }
 
             if (!data.success) {
-                showAlert(t('importacion.errorCargandoArchivos') + ': ' + data.error, 'error');
+                showAlert(traducir('importacion.errorCargandoArchivos') + ': ' + data.error, 'error');
                 return;
             }
 
@@ -21,21 +21,21 @@
             if (!listadoArchivos) return;
 
             if (!data.archivos || data.archivos.length === 0) {
-                listadoArchivos.innerHTML = `<p style="text-align: center; color: var(--text-secondary);">${t('importacion.noArchivos')}</p>`;
+                listadoArchivos.innerHTML = `<p style="text-align: center; color: var(--text-secondary);">${traducir('importacion.noArchivos')}</p>`;
                 return;
             }
 
             listadoArchivos.innerHTML = '';
             data.archivos.forEach((archivo) => {
-                listadoArchivos.appendChild(crearElementoArchivo(archivo, { t, escapeHtml }));
+                listadoArchivos.appendChild(crearElementoArchivo(archivo, { escapeHtml }));
             });
         } catch (error) {
-            showAlert(t('importacion.errorCargandoArchivos') + ': ' + error.message, 'error');
+            showAlert(traducir('importacion.errorCargandoArchivos') + ': ' + error.message, 'error');
         }
     }
 
     function crearElementoArchivo(archivo, ctx) {
-        const { t, escapeHtml } = ctx;
+        const { escapeHtml } = ctx;
         const div = document.createElement('div');
         div.className = 'archivo-item';
 
@@ -65,13 +65,13 @@
             </div>
             <div class="archivo-acciones">
                 <button class="btn-archivo btn-cargar" data-action="cargar" data-id="${escapeHtml(archivo.id)}" data-nombre="${escapeHtml(archivo.nombre)}">
-                    <i class="fas fa-upload"></i> ${t('importacion.btnCargar')}
+                    <i class="fas fa-upload"></i> ${traducir('importacion.btnCargar')}
                 </button>
                 <button class="btn-archivo btn-descargar" data-action="descargar" data-id="${escapeHtml(archivo.id)}" data-nombre="${escapeHtml(archivo.nombre)}">
-                    <i class="fas fa-download"></i> ${t('importacion.btnDescargar')}
+                    <i class="fas fa-download"></i> ${traducir('importacion.btnDescargar')}
                 </button>
                 <button class="btn-archivo btn-eliminar" data-action="eliminar" data-id="${escapeHtml(archivo.id)}" data-nombre="${escapeHtml(archivo.nombre)}">
-                    <i class="fas fa-trash"></i> ${t('importacion.btnEliminar')}
+                    <i class="fas fa-trash"></i> ${traducir('importacion.btnEliminar')}
                 </button>
             </div>
         `;
@@ -80,9 +80,9 @@
     }
 
     async function cargarArchivoGuardado(archivoId, ctx) {
-        const { estadoImportacion, showInfoToast, showErrorToast, t, leerCSV, leerExcel } = ctx;
+        const { estadoImportacion, showInfoToast, showErrorToast, leerCSV, leerExcel } = ctx;
         try {
-            showInfoToast('⏳ ' + t('importacion.cargandoArchivo'));
+            showInfoToast('⏳ ' + traducir('importacion.cargandoArchivo'));
             let data;
             if (window.electronAPI?.importContent) {
                 data = await window.electronAPI.importContent(archivoId);
@@ -92,7 +92,7 @@
             }
 
             if (!data.success) {
-                showErrorToast('❌ ' + t('importacion.errorCargandoArchivo') + ': ' + data.error);
+                showErrorToast('❌ ' + traducir('importacion.errorCargandoArchivo') + ': ' + data.error);
                 return;
             }
 
@@ -113,12 +113,12 @@
             if (extension === 'csv' || data.tipo === '.csv') leerCSV(file);
             else leerExcel(file);
         } catch (error) {
-            showErrorToast('❌ ' + t('importacion.errorCargandoArchivo') + ': ' + error.message);
+            showErrorToast('❌ ' + traducir('importacion.errorCargandoArchivo') + ': ' + error.message);
         }
     }
 
     async function descargarArchivo(archivoId, ctx) {
-        const { showAlert, t } = ctx;
+        const { showAlert } = ctx;
         try {
             let nombre, contenido;
             if (window.electronAPI?.importContent) {
@@ -145,19 +145,19 @@
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
         } catch (error) {
-            showAlert(t('importacion.errorDescargandoArchivo') + ': ' + error.message, 'error');
+            showAlert(traducir('importacion.errorDescargandoArchivo') + ': ' + error.message, 'error');
         }
     }
 
     async function eliminarArchivo(archivoId, nombreArchivo, ctx) {
-        const { t, tt, showInfoToast, showSuccessToast, showErrorToast, cargarListadoArchivos } = ctx;
+        const { showInfoToast, showSuccessToast, showErrorToast, cargarListadoArchivos } = ctx;
         const confirmar = (typeof window.showConfirm === 'function')
-            ? await window.showConfirm(`${t('importacion.confirmEliminar')} "${nombreArchivo}"?`, 'Confirmar')
-            : confirm(`${t('importacion.confirmEliminar')} "${nombreArchivo}"?`);
+            ? await window.showConfirm(`${traducir('importacion.confirmEliminar')} "${nombreArchivo}"?`, 'Confirmar')
+            : confirm(`${traducir('importacion.confirmEliminar')} "${nombreArchivo}"?`);
         if (!confirmar) return;
 
         try {
-            showInfoToast('⏳ ' + t('importacion.eliminandoArchivo'));
+            showInfoToast('⏳ ' + traducir('importacion.eliminandoArchivo'));
             let data;
             if (window.electronAPI?.importDelete) {
                 data = await window.electronAPI.importDelete(archivoId);
@@ -167,14 +167,14 @@
             }
 
             if (!data.success) {
-                showErrorToast('❌ ' + t('importacion.errorEliminandoArchivo') + ': ' + data.error);
+                showErrorToast('❌ ' + traducir('importacion.errorEliminandoArchivo') + ': ' + data.error);
                 return;
             }
 
-            showSuccessToast('✅ ' + tt('importacion.archivoEliminado', 'Archivo eliminado'));
+            showSuccessToast('✅ ' + traducir('importacion.archivoEliminado', 'Archivo eliminado'));
             await cargarListadoArchivos();
         } catch (error) {
-            showErrorToast('❌ ' + t('importacion.errorEliminandoArchivo') + ': ' + error.message);
+            showErrorToast('❌ ' + traducir('importacion.errorEliminandoArchivo') + ': ' + error.message);
         }
     }
 
@@ -196,11 +196,11 @@
     }
 
     async function guardarDatosEnServidor(nombre, ctx) {
-        const { estadoImportacion, showInfoToast, t, cargarListadoArchivos } = ctx;
+        const { estadoImportacion, showInfoToast, cargarListadoArchivos } = ctx;
         if (!estadoImportacion.datosRaw || estadoImportacion.datosRaw.length === 0) return;
 
         try {
-            showInfoToast('⏳ ' + t('importacion.guardandoArchivo'));
+            showInfoToast('⏳ ' + traducir('importacion.guardandoArchivo'));
 
             const csv = convertirDatosACSV(estadoImportacion.datosRaw);
             const nombreArchivo = nombre.replace(/\.[^/.]+$/, '') + '.csv';
@@ -226,14 +226,14 @@
     }
 
     async function guardarArchivoActual(nombre, ctx) {
-        const { estadoImportacion, showAlert, showInfoToast, showErrorToast, t, cargarListadoArchivos } = ctx;
+        const { estadoImportacion, showAlert, showInfoToast, showErrorToast, cargarListadoArchivos } = ctx;
         if (!estadoImportacion.datosRaw || estadoImportacion.datosRaw.length === 0) {
-            showAlert(t('importacion.errorSinDatos'), 'info');
+            showAlert(traducir('importacion.errorSinDatos'), 'info');
             return;
         }
 
         try {
-            showInfoToast('⏳ ' + t('importacion.guardandoArchivo'));
+            showInfoToast('⏳ ' + traducir('importacion.guardandoArchivo'));
             const csv = convertirDatosACSV(estadoImportacion.datosRaw);
             const nombreArchivo = nombre.replace(/\.[^/.]+$/, '') + '.csv';
             let data;
@@ -249,13 +249,13 @@
                 data = await response.json();
             }
             if (!data.success) {
-                showErrorToast('❌ ' + t('importacion.errorGuardandoArchivo') + ': ' + data.error);
+                showErrorToast('❌ ' + traducir('importacion.errorGuardandoArchivo') + ': ' + data.error);
                 return;
             }
 
             await cargarListadoArchivos();
         } catch (error) {
-            showErrorToast('❌ ' + t('importacion.errorGuardandoArchivo') + ': ' + error.message);
+            showErrorToast('❌ ' + traducir('importacion.errorGuardandoArchivo') + ': ' + error.message);
         }
     }
 

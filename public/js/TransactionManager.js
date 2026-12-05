@@ -534,11 +534,7 @@ class TransactionManager {
 
     // ===== TRADUCCIONES =====
     t(key, fallback = '') {
-        if (typeof gestorIdiomas !== 'undefined') {
-            const text = gestorIdiomas.obtenerTexto(key);
-            if (text !== key) return text;
-        }
-        return fallback || key;
+        return traducir(key, fallback || key);
     }
 
     // ===== INIT =====

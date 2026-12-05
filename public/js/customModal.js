@@ -97,22 +97,18 @@ window.showAlert = function(message, title = 'Información') {
     return new Promise((resolve) => {
         modalResolve = resolve;
         
-        // Traducir título si es posible
-        if (typeof gestorIdiomas !== 'undefined') {
-            if (title === 'Información') {
-                title = gestorIdiomas.obtenerTexto('modal.informacion') || 'Información';
-            } else if (title === 'Error') {
-                title = gestorIdiomas.obtenerTexto('modal.error') || 'Error';
-            } else if (title === 'Advertencia') {
-                title = gestorIdiomas.obtenerTexto('modal.advertencia') || 'Advertencia';
-            }
+        // Traducir los títulos por defecto
+        if (title === 'Información') {
+            title = traducir('modal.informacion', 'Información');
+        } else if (title === 'Error') {
+            title = traducir('modal.error', 'Error');
+        } else if (title === 'Advertencia') {
+            title = traducir('modal.advertencia', 'Advertencia');
         }
         
         modalTitle.textContent = title;
         modalMessage.textContent = message;
-        modalConfirm.textContent = typeof gestorIdiomas !== 'undefined' 
-            ? gestorIdiomas.obtenerTexto('formularios.aceptar') || 'Aceptar'
-            : 'Aceptar';
+        modalConfirm.textContent = traducir('formularios.aceptar', 'Aceptar');
         modalCancel.style.display = 'none';
         
         modal.classList.add('show');
@@ -130,21 +126,14 @@ window.showConfirm = function(message, title = 'Confirmar') {
     return new Promise((resolve) => {
         modalResolve = resolve;
         
-        // Traducir título si es posible
-        if (typeof gestorIdiomas !== 'undefined') {
-            if (title === 'Confirmar') {
-                title = gestorIdiomas.obtenerTexto('modal.confirmar') || 'Confirmar';
-            }
+        if (title === 'Confirmar') {
+            title = traducir('modal.confirmar', 'Confirmar');
         }
         
         modalTitle.textContent = title;
         modalMessage.textContent = message;
-        modalConfirm.textContent = typeof gestorIdiomas !== 'undefined'
-            ? gestorIdiomas.obtenerTexto('formularios.si') || 'Sí'
-            : 'Sí';
-        modalCancel.textContent = typeof gestorIdiomas !== 'undefined'
-            ? gestorIdiomas.obtenerTexto('formularios.no') || 'No'
-            : 'No';
+        modalConfirm.textContent = traducir('formularios.si', 'Sí');
+        modalCancel.textContent = traducir('formularios.no', 'No');
         modalCancel.style.display = 'inline-block';
         
         modal.classList.add('show');

@@ -92,16 +92,12 @@ describe('tabModules shared utils', () => {
     });
 
     test('TabUiCommonUtils getText usa fallback y parsea importes locales', () => {
-        global.gestorIdiomas = {
-            obtenerTexto: (key) => {
-                if (key === 'ok') return 'texto-ok';
-                return key;
-            }
-        };
+        global.traducir = (key, fallback) => (key === 'ok' ? 'texto-ok' : (fallback ?? key));
 
         expect(global.TabUiCommonUtils.getText('ok', 'fallback')).toBe('texto-ok');
         expect(global.TabUiCommonUtils.getText('missing.key', 'fallback')).toBe('fallback');
         expect(global.TabUiCommonUtils.parseLocaleAmount('€ 9.876,50')).toBeCloseTo(9876.5, 2);
+        delete global.traducir;
     });
 });
 

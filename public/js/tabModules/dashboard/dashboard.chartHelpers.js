@@ -254,9 +254,7 @@
 
         const total = entries.reduce((acc, item) => acc + item.total, 0);
         if (entries.length === 0 || total <= 0) {
-            const emptyText = typeof gestorIdiomas !== 'undefined'
-                ? gestorIdiomas.obtenerTexto('inicio.sinDatosPeriodo')
-                : 'Sin datos para este período';
+            const emptyText = traducir('inicio.sinDatosPeriodo', 'Sin datos para este período');
             container.innerHTML = `<p class="inicio-empty">${escaparHtml(emptyText)}</p>`;
             return {
                 destroy() {

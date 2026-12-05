@@ -1,24 +1,6 @@
 (function initImportacionCoreUtils(global) {
     if (global.ImportacionCoreUtils) return;
 
-    function obtenerTraduccion(clave) {
-        try {
-            const idioma = global.idiomaActual || 'es';
-            const partes = String(clave || '').split('.');
-            let valor = global.traducciones && global.traducciones[idioma] ? global.traducciones[idioma] : {};
-
-            for (const parte of partes) {
-                valor = valor ? valor[parte] : null;
-                if (!valor) break;
-            }
-
-            return typeof valor === 'string' ? valor : clave;
-        } catch (error) {
-            console.error('Error obteniendo traducción:', clave, error);
-            return clave;
-        }
-    }
-
     function parseImporte(valor) {
         if (valor == null || valor === '') return NaN;
         if (typeof valor === 'number') return Number.isFinite(valor) ? valor : NaN;
@@ -97,7 +79,6 @@
     }
 
     global.ImportacionCoreUtils = {
-        obtenerTraduccion,
         parseImporte,
         inferirTipo,
         obtenerFingerprintColumnas,

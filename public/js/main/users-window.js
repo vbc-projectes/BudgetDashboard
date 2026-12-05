@@ -112,10 +112,6 @@ const AVATAR_COLORS = [
 ];
 
 // Helper i18n para users-window (gestorIdiomas puede no estar disponible en unit tests)
-function _t(key, fallback) {
-    try { return gestorIdiomas.obtenerTexto(key) || fallback; } catch (_) { return fallback; }
-}
-
 // Renderiza el interior de un avatar: emoji o icono FA legacy
 function _renderAvatarInner(icon, size) {
     if (!icon) icon = DEFAULT_USER_ICON;
@@ -216,13 +212,7 @@ async function initWindowControls() {
 function setUserLabel(name) {
     const label = document.getElementById('currentUserLabel');
     if (label) {
-        if (name) {
-            label.textContent = name;
-        } else if (typeof gestorIdiomas !== 'undefined') {
-            label.textContent = gestorIdiomas.obtenerTexto('usuarios.sinUsuario');
-        } else {
-            label.textContent = 'Sin usuario';
-        }
+        label.textContent = name || traducir('usuarios.sinUsuario', 'Sin usuario');
     }
 }
 
@@ -266,7 +256,7 @@ function _nfShowScreen(id) {
 async function _nfRenderPicker() {
     const grid = document.getElementById('nfProfilesGrid');
     if (!grid) return;
-    grid.innerHTML = '<p style="color:#666;font-size:0.9rem;">' + _t('usuarios.cargandoUsuarios', 'Cargando...') + '</p>';
+    grid.innerHTML = '<p style="color:#666;font-size:0.9rem;">' + traducir('usuarios.cargandoUsuarios', 'Cargando...') + '</p>';
     try {
         const result = await getUserAPI().listUsers();
         const users  = result?.users || [];
@@ -294,7 +284,7 @@ async function _nfRenderPicker() {
                 '</div>' +
                 '<span class="nf-profile-name">' + name + '</span>' +
                 '</button>';
-        }).join('') || '<p style="color:#666;font-size:0.9rem;">' + _t('usuarios.sinUsuarios', 'No hay usuarios. Crea uno desde "Gestionar perfiles".') + '</p>';
+        }).join('') || '<p style="color:#666;font-size:0.9rem;">' + traducir('usuarios.sinUsuarios', 'No hay usuarios. Crea uno desde "Gestionar perfiles".') + '</p>';
 
         grid.querySelectorAll('.nf-profile-card').forEach(function (card) {
             card.addEventListener('click', function () { _nfOnCardClick(card.dataset.user); });
@@ -389,9 +379,9 @@ async function _nfRenderManage() {
                 '<span class="nf-manage-item-name">' + name + '</span>' +
                 '<div class="nf-manage-item-actions">' +
                 '<button class="nf-pin-btn' + (p.hasPin ? ' has-pin' : '') + '" data-manage-user="' + name + '">' +
-                (p.hasPin ? _t('usuarios.quitarPIN','🔒 Quitar PIN') : _t('usuarios.anadirPIN','+ PIN')) + '</button>' +
+                (p.hasPin ? traducir('usuarios.quitarPIN','🔒 Quitar PIN') : traducir('usuarios.anadirPIN','+ PIN')) + '</button>' +
                 '</div></div>';
-        }).join('') || '<p style="color:#666;font-size:0.9rem;">' + _t('usuarios.sinUsuarios','Sin usuarios.') + '</p>';
+        }).join('') || '<p style="color:#666;font-size:0.9rem;">' + traducir('usuarios.sinUsuarios','Sin usuarios.') + '</p>';
 
         // Avatar clickable → abre selector de icono
         listEl.querySelectorAll('.nf-av-pick').forEach(function (av) {
@@ -444,7 +434,7 @@ function _nfShowIconPicker(userName, triggerEl) {
         'border-radius:0 0 8px 8px;';
 
     var label = document.createElement('p');
-    label.textContent = _t('usuarios.eligeAvatar', 'Elige un avatar');
+    label.textContent = traducir('usuarios.eligeAvatar', 'Elige un avatar');
     label.style.cssText =
         'margin:0 0 8px;font-size:0.7rem;font-weight:700;text-transform:uppercase;' +
         'letter-spacing:.06em;color:rgba(255,255,255,0.4);';
@@ -488,8 +478,8 @@ function _nfShowIconPicker(userName, triggerEl) {
                         'opacity:0;transition:opacity 0.12s;font-size:1rem;pointer-events:none;">✏️</div>';
                 }
                 picker.remove();
-                if (typeof notifySuccess === 'function') notifySuccess(_t('usuarios.avatarActualizado','Avatar actualizado'));
-            } catch (err) { showUserError(err.message || _t('usuarios.errorCargandoUsuarios','Error guardando avatar')); }
+                if (typeof notifySuccess === 'function') notifySuccess(traducir('usuarios.avatarActualizado','Avatar actualizado'));
+            } catch (err) { showUserError(err.message || traducir('usuarios.errorCargandoUsuarios','Error guardando avatar')); }
         });
         grid.appendChild(b);
     });
@@ -532,10 +522,10 @@ function _nfRemovePin(name, btn) {
             await getUserAPI().removeUserPin({ name });
             if (_nfProfiles[name]) _nfProfiles[name].hasPin = false;
             btn.classList.remove('has-pin');
-            btn.textContent = _t('usuarios.anadirPIN', '+ PIN');
+            btn.textContent = traducir('usuarios.anadirPIN', '+ PIN');
             form.remove();
-            if (typeof notifySuccess === 'function') notifySuccess(_t('usuarios.pinEliminado','PIN eliminado'));
-        } catch (e) { showUserError(e.message || _t('usuarios.pinEliminado','Error eliminando PIN')); }
+            if (typeof notifySuccess === 'function') notifySuccess(traducir('usuarios.pinEliminado','PIN eliminado'));
+        } catch (e) { showUserError(e.message || traducir('usuarios.pinEliminado','Error eliminando PIN')); }
     });
 }
 
@@ -565,10 +555,10 @@ function _nfShowPinSetup(name, btn) {
             await getUserAPI().setUserPin({ name, pin });
             if (_nfProfiles[name]) _nfProfiles[name].hasPin = true;
             btn.classList.add('has-pin');
-            btn.textContent = _t('usuarios.quitarPIN', '🔒 Quitar PIN');
+            btn.textContent = traducir('usuarios.quitarPIN', '🔒 Quitar PIN');
             form.remove();
-            if (typeof notifySuccess === 'function') notifySuccess(_t('usuarios.pinEstablecido','PIN establecido'));
-        } catch (e) { showUserError(e.message || _t('usuarios.pinEstablecido','Error guardando PIN')); }
+            if (typeof notifySuccess === 'function') notifySuccess(traducir('usuarios.pinEstablecido','PIN establecido'));
+        } catch (e) { showUserError(e.message || traducir('usuarios.pinEstablecido','Error guardando PIN')); }
     });
 }
 
@@ -735,7 +725,7 @@ async function initUserSelection() {
                 await getUserAPI().createUser({ name });
                 newUserInput.value = '';
                 await _nfRenderManage();
-                if (typeof notifySuccess === 'function') notifySuccess(_t('usuarios.usuarioCreado','Usuario creado').replace('{name}', name));
+                if (typeof notifySuccess === 'function') notifySuccess(traducir('usuarios.usuarioCreado','Usuario creado').replace('{name}', name));
             } catch (err) {
                 showUserError(err.message || 'No se pudo crear el usuario');
             }

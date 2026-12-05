@@ -39,7 +39,7 @@
     }
 
     function mostrarMapeoColumnas(ctx) {
-        const { estadoImportacion, actualizarProgreso, tt, poblarSelectPresets, aplicarPresetMapeo, mostrarPreview, mostrarSeccion } = ctx;
+        const { estadoImportacion, actualizarProgreso, poblarSelectPresets, aplicarPresetMapeo, mostrarPreview, mostrarSeccion } = ctx;
 
         actualizarProgreso(100, 'Archivo procesado');
         setTimeout(() => {
@@ -51,7 +51,7 @@
         selects.forEach(selectId => {
             const select = document.getElementById(selectId);
             if (!select) return;
-            const opcionSelecciona = tt('importacion.opcionSelecciona', '-- Selecciona --');
+            const opcionSelecciona = traducir('importacion.opcionSelecciona', '-- Selecciona --');
             select.innerHTML = `<option value="">${opcionSelecciona}</option>`;
             estadoImportacion.columnas.forEach(col => {
                 const option = document.createElement('option');
@@ -139,7 +139,6 @@
             estadoImportacion,
             normalizarTexto,
             parseImporte,
-            tt,
             obtenerRangoFechasDesdeRaw,
             aplicarRangoFechasAnalisis
         } = ctx;
@@ -199,23 +198,23 @@
         const rangoFechas = obtenerRangoFechasDesdeRaw();
         if (rangoFechas) aplicarRangoFechasAnalisis(rangoFechas.min, rangoFechas.max, false);
 
-        const baseInfo = tt('importacion.previewMostrando', 'Mostrando');
-        const baseFilas = tt('importacion.filas', 'filas');
-        const baseFiltradas = tt('importacion.filtradas', 'filtradas');
+        const baseInfo = traducir('importacion.previewMostrando', 'Mostrando');
+        const baseFilas = traducir('importacion.filas', 'filas');
+        const baseFiltradas = traducir('importacion.filtradas', 'filtradas');
         const rangoTexto = rangoFechas
-            ? ` · ${tt('importacion.fechasDisponibles', 'Fechas disponibles')}: ${rangoFechas.min.toLocaleDateString()} - ${rangoFechas.max.toLocaleDateString()}`
+            ? ` · ${traducir('importacion.fechasDisponibles', 'Fechas disponibles')}: ${rangoFechas.min.toLocaleDateString()} - ${rangoFechas.max.toLocaleDateString()}`
             : '';
         previewInfo.textContent = `${baseInfo} ${filasPreview.length}/${filasFuente.length} ${baseFilas}${filtro ? ` ${baseFiltradas}` : ''}${rangoTexto}`;
     }
 
     function validarMapeo(ctx) {
-        const { showAlert, t } = ctx;
+        const { showAlert } = ctx;
         const selectFecha = document.getElementById('selectFecha');
         const selectConcepto = document.getElementById('selectConcepto');
         const selectImporte = document.getElementById('selectImporte');
 
         if (!selectFecha || !selectConcepto || !selectImporte) {
-            showAlert(t('importacion.errorMapeoNoEncontrado'), 'error');
+            showAlert(traducir('importacion.errorMapeoNoEncontrado'), 'error');
             return false;
         }
 
@@ -224,7 +223,7 @@
         const importe = selectImporte.value;
 
         if (!fecha || !concepto || !importe) {
-            showAlert(t('importacion.errorColumnasRequeridas'), 'error');
+            showAlert(traducir('importacion.errorColumnasRequeridas'), 'error');
             return false;
         }
 
