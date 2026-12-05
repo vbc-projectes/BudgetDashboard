@@ -17,6 +17,7 @@ server-err.txt
 usuarios/
 uploads/
 finanzas.db
+finanzas.sample.db
 
 # Notas locales de build
 commandosBuild.txt

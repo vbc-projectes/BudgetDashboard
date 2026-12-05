@@ -15,7 +15,8 @@
     "dist": "electron-builder",
     "test": "jest",
     "lint": "eslint .",
-    "scriptVersion": "node scriptVersion.js"
+    "scriptVersion": "node scriptVersion.js",
+    "sample-db": "node scripts/generate_sample_db.js"
   },
   "dependencies": {
     "express": "^4.21.2",
