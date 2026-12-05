@@ -193,141 +193,119 @@ assets                  # Activos financieros
 
 ## 🧩 Patrones de Diseño
 
-### **Factory Pattern** (routeFactory.js)
-Genera automáticamente las 6 rutas CRUD estándar:
-- POST `/add/{entity}_{type}`
-- POST `/delete/{entity}_{type}`
-- POST `/update/{entity}_{type}`
+### Servicios únicos, adaptadores finos (ARQ-01)
+Toda la lógica y el SQL viven en `src/services/`. Las dos entradas son adaptadores
+de una línea que llaman al mismo servicio:
 
-**Uso:**
+| Entrada | Dónde | Errores |
+|---------|-------|---------|
+| Web (Express) | `src/routes/{dominio}.js`, con `responder()` de `routes/responder.js` | `next(err)` → `errorHandler` usa `err.status` |
+| Electron (IPC) | `src/ipc/canales/{dominio}.js`, registrados por `ipc/ipcHandlers.js` | se registran en el log y se reenvían al renderer |
+
 ```javascript
-const router = createEntityRoutes('gasto', puntualesService, mensualesService);
+// routes/categorias.js
+router.post('/add/categoria', responder(req => categorias.add(req.body)));
+// ipc/canales/movimientos.js
+handle('add-categoria', async (event, data) => categorias.add(data));
 ```
 
-### **Service Layer Pattern**
+Las validaciones lanzan `badRequest(mensaje)` (`src/utils/validation.js`), que llega
+como 400 en web y como error con el mismo mensaje en Electron.
+`tests/ipcCanales.test.js` comprueba que los canales de `preload.js` y los
+registrados casan uno a uno.
+
+### Fábrica de rutas CRUD (routeFactory.js)
+Genera las rutas de los movimientos (gastos, ingresos, impuestos):
+`POST /add|update|delete/{entidad}_{puntual|mensual}`.
+En IPC el equivalente es el bucle de `ipc/canales/movimientos.js`.
+
+### Capa de servicios
 ```
-BaseService (abstracto)
+BaseService (abstracto: getAll, add, update, delete)
 ├── PuntualService (fecha única)
-└── MensualService (desde/hasta)
+└── MensualService (desde/hasta, '9999-12' = sin fin)
 ```
 
-**Ventajas:**
-- Elimina duplicación
-- Lógica de negocio separada de rutas
-- Fácil testeo
+### Cachés
+- Backend: `src/utils/ttlCache.js` (`crearCache`). Con `sigueDatos: true` la
+  entrada deja de valer en cuanto se escribe en la BD: `dbHelpers.dbRun` avisa
+  de cada escritura. Las claves de datos de usuario llevan `claveBd()`.
+- Frontend: `public/js/datosCompartidos.js`. `CacheJson.crear(url)` para
+  lecturas compartidas entre pestañas (se invalida con `dbe:data-changed`, que
+  emite `apiConfig.js` tras cada escritura) y `PreciosStore` para los precios.
 
-### **Module Pattern** (Frontend)
-Cada tab es un módulo autónomo:
-```javascript
-function cargarGastosForm() {
-    // Variables privadas
-    const tbody = document.querySelector('...');
-    
-    // Funciones privadas
-    async function cargarCategorias() { ... }
-    
-    // Inicialización
-    cargarCategorias();
-    cargarGastos();
-}
-```
+### Pestañas (frontend)
+`public/main.js` tiene el registro `PESTANAS`: cada pestaña carga su plantilla
+`Pestañas/{id}/{id}.html` y llama a su arranque `init{Pestaña}()`.
+Para añadir una pestaña: botón `data-tab` en `index.html`, plantilla, función
+`init{Pestaña}` y una línea en el registro (`tests/pestanas.test.js` lo comprueba).
 
 ---
 
 ## 📦 Dependencias Principales
 
-### Backend
-```json
-{
-  "express": "^4.18.2",
-  "sqlite3": "^5.1.6",
-  "body-parser": "^1.20.2",
-  "node-fetch": "^2.6.7"
-}
-```
-
-### Desktop
-```json
-{
-  "electron": "^latest"
-}
-```
-
-### Frontend
-- **Sin dependencias**: Vanilla JS puro
-- **APIs**: Fetch, Intl.NumberFormat, Chart.js (CDN)
+- **Backend**: express, sqlite3, web-push, yahoo-finance2
+- **Desktop**: electron, electron-builder
+- **Frontend**: JavaScript sin framework; Chart.js, Font Awesome, noUiSlider y
+  SheetJS (este último se carga solo al importar un Excel)
 
 ---
 
 ## 🚀 Scripts Principales
 
 ```bash
-npm start          # Inicia Electron (main.js)
-npm run backend    # Solo backend (sin Electron)
-npm run dev        # Modo desarrollo con nodemon
+npm start          # Electron
+npm run start:web  # Servidor web (Express, puerto 3000)
+npm test           # Jest
+npm run lint       # ESLint
+npm run dist       # Instaladores (electron-builder)
+npm run sample-db  # BD de ejemplo
 ```
 
 ---
 
-## 🔐 Convenciones de Código
+## 🔐 Convenciones de Código (CAL-10)
 
-### Naming
-- **Archivos**: camelCase (gastos.js, PuntualService.js)
-- **Clases**: PascalCase (BaseService, PuntualService)
-- **Funciones**: camelCase (cargarGastos, formatearEuro)
-- **Constantes**: UPPER_SNAKE_CASE (BASE_CURRENCY)
+### Idioma y nombres
+- **Código en español** (dominio, funciones, variables). Se mantienen en inglés
+  los nombres heredados de APIs externas y de clases base (`getAll`, `add`…).
+- **Archivos**: camelCase (`gastos.js`, `PuntualService.js`).
+- **Clases**: PascalCase. **Funciones y variables**: camelCase.
+- **Constantes**: UPPER_SNAKE_CASE.
+- **Arranque de pestaña**: `init{Pestaña}()` (`initGastos`, `initImpuestos`…).
+- **IDs del DOM**: kebab-case en el código nuevo (`inicio-presupuestos-table`).
 
 ### Rutas API
 ```
-GET  /dashboard              # Obtener datos completos
-GET  /categorias             # Obtener categorías
-POST /add/{entity}_{type}    # Agregar registro
-POST /update/{entity}_{type} # Actualizar registro
-POST /delete/{entity}_{type} # Eliminar registro
+GET  /dashboard              # Todas las tablas del usuario
+GET  /categorias             # Categorías agrupadas por tipo
+POST /add/{entity}_{type}    # Alta
+POST /update/{entity}_{type} # Cambio
+POST /delete/{entity}_{type} # Baja
 ```
 
 ### Respuestas API
 ```javascript
-// Éxito con datos
-res.json({ data: [...] })
-
-// Éxito sin datos
-res.sendStatus(200)
-
-// Error
-res.status(400).json({ error: "mensaje" })
+// Éxito: el objeto que devuelve el servicio
+res.json({ success: true })        // o los datos pedidos
+// Error de validación: el servicio lanza badRequest(...)
+// → 400 { error: "mensaje" } (errorHandler)
 ```
 
 ---
 
 ## 🧪 Testing
 
-### Áreas a testear
-1. **Servicios**: CRUD operations
-2. **Cálculos**: calculations.js
-3. **Formateo**: currencyFormatter.js
-4. **Rutas**: API endpoints
-
-### Herramientas recomendadas
-- Jest (unit tests)
-- Supertest (API tests)
-- SQLite in-memory (test DB)
+- `npm test` (Jest). Los tests usan una BD SQLite en memoria (`DB_PATH=:memory:`).
+- Servicios: se importan directamente. Rutas web: `createApp()` escuchando en un puerto libre.
+- IPC: `tests/apiContract.test.js` conecta `apiConfig.js` → `preload.js` → canal real.
+- Frontend: JSDOM cargando los scripts de `public/`.
 
 ---
 
 ## 📝 Notas de Desarrollo
 
-### Refactorización Reciente
-- ✅ Backend: Route factory elimina 200+ líneas duplicadas
-- ✅ Backend: BaseService unifica lógica CRUD
-- ✅ Frontend: currencyFormatter.js centraliza formateo
-- ✅ Frontend: dataTableManager.js para tablas genéricas
-
-### Pendientes
-- [ ] Integrar dataTableManager en tabs
-- [ ] Unit tests para servicios
-- [ ] Documentación API (Swagger/OpenAPI)
-- [ ] Validación de inputs en backend
+El estado de la auditoría (qué se ha hecho y qué queda) está en `AUDIT.md`.
 
 ---
 
@@ -339,5 +317,5 @@ res.status(400).json({ error: "mensaje" })
 
 ---
 
-**Última actualización**: Enero 2026
+**Última actualización**: Diciembre 2026
 **Versión**: 2.0 (Post-refactorización)

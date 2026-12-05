@@ -3,7 +3,7 @@
  * Mantiene lógica específica: agregar gastos, fraccionamiento
  * Delega CRUD y edición a clase base
  */
-function cargarGastosForm() {
+function initGastos() {
     // Inicializar TransactionManager para gastos
     const gastosManager = new TransactionManager({
         entityName: 'gastos',

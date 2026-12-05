@@ -5,17 +5,23 @@ const tabContent = document.getElementById('tab-content');
 // Guardar posición de scroll por pestaña
 const scrollPositions = {};
 
-const TAB_TEMPLATE_PATHS = {
-    inicio: 'Pestañas/inicio/inicio.html',
-    ajustes: 'Pestañas/ajustes/ajustes.html',
-    categorias: 'Pestañas/categorias/categorias.html',
-    gastos: 'Pestañas/gastos/gastos.html',
-    ingresos: 'Pestañas/ingresos/ingresos.html',
-    impuestos: 'Pestañas/impuestos/impuestos.html',
-    importacionBancaria: 'Pestañas/importacionBancaria/importacionBancaria.html',
-    dashboard: 'Pestañas/dashboard/dashboard.html',
-    hucha: 'Pestañas/hucha/hucha.html',
-    inversiones: 'Pestañas/inversiones/inversiones.html'
+/**
+ * Registro de pestañas (ARQ-12): plantilla en Pestañas/{id}/{id}.html y su
+ * arranque init{Pestaña}() (CAL-10). Con `esperar`, la pestaña no se muestra
+ * hasta que termina el arranque; el resto carga sus datos ya visible.
+ * Las funciones se buscan al llamar: las definen scripts cargados antes.
+ */
+const PESTANAS = {
+    inicio:              { init: () => initInicio() },
+    ajustes:             { init: () => initAjustes() },
+    categorias:          { init: () => initCategorias() },
+    gastos:              { init: () => initGastos() },
+    ingresos:            { init: () => initIngresos() },
+    impuestos:           { init: () => initImpuestos(), esperar: true },
+    importacionBancaria: { init: () => initImportacion() },
+    dashboard:           { init: () => { window.dashboardConfig = null; return initDashboard(); } },
+    hucha:               { init: () => initHucha(), esperar: true },
+    inversiones:         { init: () => initInversiones(), esperar: true }
 };
 
 function setActiveTabButton(tabId) {
@@ -151,18 +157,10 @@ async function loadTab(tabId) {
         await new Promise(resolve => setTimeout(resolve, TAB_SALIDA_MS));
         if (!vigente()) return;
 
-        const nextTabPath = TAB_TEMPLATE_PATHS[tabId] || `Pestañas/${tabId}/${tabId}.html`;
-        let res = await fetch(nextTabPath);
-        if (!res.ok) {
-            // Fallback para estructuras previas.
-            res = await fetch(`Pestañas/${tabId}/index.html`);
-        }
-        if (!res.ok) {
-            res = await fetch(`Pestañas/${tabId}.html`);
-        }
-        if (!res.ok) {
-            throw new Error(`No se pudo cargar la pestaña ${tabId}`);
-        }
+        const pestana = PESTANAS[tabId];
+        if (!pestana) throw new Error(`Pestaña desconocida: ${tabId}`);
+        const res = await fetch(`Pestañas/${tabId}/${tabId}.html`);
+        if (!res.ok) throw new Error(`No se pudo cargar la pestaña ${tabId}`);
         const html = await res.text();
         if (!vigente()) return;
         
@@ -191,24 +189,9 @@ async function loadTab(tabId) {
             console.debug(`✅ Traducciones aplicadas a: ${tabId}`);
         }
 
-        // Inicializar la lógica específica de cada pestaña
-        if (tabId === 'inicio') initInicio();
-        if (tabId === 'ajustes') initAjustes();
-        if (tabId === 'categorias') initCategorias();
-        if (tabId === 'gastos') cargarGastosForm();
-        if (tabId === 'ingresos') cargarIngresosForm();
-        if (tabId === 'impuestos') await inicializarTaxes();
-        if (tabId === 'importacionBancaria') cargarImportacionBancaria();
-        if (tabId === 'dashboard') {
-            window.dashboardConfig = null;
-            cargarDashboardForm();
-        }
-        if (tabId === 'hucha') {
-            if (typeof cargarHucha !== 'undefined') await cargarHucha();
-        }
-        if (tabId === 'inversiones') {
-            if (typeof initInversiones !== 'undefined') await initInversiones();
-        }
+        // Arranque de la pestaña
+        const arranque = pestana.init();
+        if (pestana.esperar) await arranque;
 
         if (!vigente()) return;
 

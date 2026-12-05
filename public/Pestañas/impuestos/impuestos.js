@@ -3,7 +3,7 @@
  * Delega TODO el CRUD y edición a clase base
  */
 
-async function inicializarTaxes() {
+async function initImpuestos() {
     // Inicializar TransactionManager para impuestos
     const impuestosManager = new TransactionManager({
         entityName: 'impuestos',

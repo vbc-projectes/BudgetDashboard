@@ -3,7 +3,7 @@
  * Mantiene lógica específica: Cuenta Remunerada, campo bruto
  */
 
-function cargarIngresosForm() {
+function initIngresos() {
     // Inicializar TransactionManager para ingresos puntuales, mensuales y cuenta remunerada
     const ingresosManager = new TransactionManager({
         entityName: 'ingresos',

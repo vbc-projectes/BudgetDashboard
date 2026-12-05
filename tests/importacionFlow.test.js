@@ -145,7 +145,7 @@ describe('importacion bancaria full flow', () => {
         window.estadoImportacion.nombreArchivoOrigen = 'extract.csv';
         window.estadoImportacion.archivoNuevo = false;
 
-        window.cargarImportacionBancaria();
+        window.initImportacion();
 
         window.document.getElementById('btnGuardarEnBD').click();
         await flushAsync(20);
@@ -227,7 +227,7 @@ describe('importacion bancaria full flow', () => {
         window.estadoImportacion.nombreArchivoOrigen = 'extract.csv';
         window.estadoImportacion.archivoNuevo = false;
 
-        window.cargarImportacionBancaria();
+        window.initImportacion();
         window.document.getElementById('btnGuardarEnBD').click();
         await flushAsync(20);
         window.document.getElementById('btnConfirmarCategorias').click();

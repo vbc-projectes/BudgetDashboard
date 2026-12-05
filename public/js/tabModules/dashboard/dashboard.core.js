@@ -4,7 +4,7 @@
 const DASHBOARD_DOM_REINTENTO_MS = 100;
 const DASHBOARD_DOM_REINTENTOS_MAX = 20;
 
-function cargarDashboardForm(intento = 0) {
+function initDashboard(intento = 0) {
 const dashboardCoreUtils = window.DashboardCoreUtils || {};
 const dashboardDateRangeController = window.DashboardDateRangeController || {};
 const dashboardChartHelpers = window.DashboardChartHelpers || {};
@@ -369,7 +369,7 @@ const setupQuickPeriodListener = () => {
             console.warn('⚠️ Elementos del dashboard no encontrados; se deja de reintentar.');
             return;
         }
-        setTimeout(() => cargarDashboardForm(intento + 1), DASHBOARD_DOM_REINTENTO_MS);
+        setTimeout(() => initDashboard(intento + 1), DASHBOARD_DOM_REINTENTO_MS);
         return;
     }
 

@@ -491,7 +491,7 @@ async function eliminarPresetSeleccionado() {
     }
 }
 
-function cargarImportacionBancaria() {
+function initImportacion() {
     console.debug('📊 Cargando pestaña de Importación Bancaria');
     console.debug('📊 Estado guardado:', {
         datosRaw: estadoImportacion.datosRaw.length,

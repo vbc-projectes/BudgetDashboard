@@ -24,8 +24,8 @@ test('la pestaña lenta pedida antes no pisa a la última', async () => {
         return { ok: true, text: async () => `<p>${lenta ? 'gastos' : 'hucha'}</p>` };
     });
     window.eval(fs.readFileSync(path.join(__dirname, '../public/main.js'), 'utf8'));
-    window.cargarGastosForm = jest.fn();
-    window.cargarHucha = jest.fn(async () => {});
+    window.initGastos = jest.fn();
+    window.initHucha = jest.fn(async () => {});
     window.initTableSearchers = jest.fn();
 
     const a = window.loadTab('gastos');
@@ -33,6 +33,6 @@ test('la pestaña lenta pedida antes no pisa a la última', async () => {
     await Promise.all([a, b]);
 
     expect(window.document.getElementById('tab-content').innerHTML).toBe('<p>hucha</p>');
-    expect(window.cargarGastosForm).not.toHaveBeenCalled();
+    expect(window.initGastos).not.toHaveBeenCalled();
     expect(window.document.querySelector('.tablink.active').dataset.tab).toBe('hucha');
 });

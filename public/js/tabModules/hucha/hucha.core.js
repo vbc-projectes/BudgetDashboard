@@ -9,7 +9,7 @@ let huchaSubhuchasController = null;
 // SEG-05: conceptos y descripciones los escribe el usuario.
 function escHucha(v) { return window.TabTextUtils.escapeHtml(v); }
 
-async function cargarHucha() {
+async function initHucha() {
     // Crear TransactionManager simplificado para Hucha (sin categorías)
     const huchaManager = {
         tbody: document.querySelector('#tablaHucha tbody'),

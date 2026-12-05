@@ -21,7 +21,7 @@ test('al entrar se quita el modal de la visita anterior y al salir el actual', (
     const modales = () => doc.querySelectorAll('#modalCRConfig');
     const visitar = () => {
         doc.getElementById('tab-content').innerHTML = leer('public/Pestañas/ingresos/ingresos.html');
-        window.cargarIngresosForm();
+        window.initIngresos();
     };
 
     visitar();

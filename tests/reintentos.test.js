@@ -28,7 +28,7 @@ function ventana(html = '') {
 test('dashboard: deja de reintentar si su HTML no aparece', () => {
     const window = ventana();
     window.eval(leer('public/js/tabModules/dashboard/dashboard.core.js'));
-    window.cargarDashboardForm();
+    window.initDashboard();
     expect(window.esperas.length).toBeLessThan(TOPE);
     expect(window.console.warn).toHaveBeenCalledWith(expect.stringContaining('se deja de reintentar'));
     window.close();
