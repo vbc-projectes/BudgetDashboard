@@ -90,6 +90,10 @@ function registerIpcHandlers() {
         }
     });
 
+    // ============= APP =============
+    // Igual que GET /api/version (BUG-10).
+    safeHandle('get-app-version', async () => ({ version: require('../../package.json').version }));
+
     // ============= WINDOW CONTROLS =============
     safeHandle('window-minimize', async (event) => {
         const win = BrowserWindow.fromWebContents(event.sender);

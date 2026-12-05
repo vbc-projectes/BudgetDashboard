@@ -7,6 +7,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 // Exponer API al renderer de forma segura
 contextBridge.exposeInMainWorld('electronAPI', {
+    // ============= APP =============
+    getAppVersion: () => ipcRenderer.invoke('get-app-version'),
+
     // ============= VENTANA =============
     platform: process.platform,
     windowMinimize: () => ipcRenderer.invoke('window-minimize'),

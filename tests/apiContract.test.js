@@ -47,6 +47,12 @@ function ultimaInvocacion() {
     return calls[calls.length - 1];
 }
 
+test('BUG-10: /api/version devuelve la versión de package.json', async () => {
+    const res = await window.fetch('/api/version');
+    expect(res.ok).toBe(true);
+    expect(await res.json()).toEqual({ version: require('../package.json').version });
+});
+
 test('BUG-09: anomalías respeta ?meses', async () => {
     const res = await window.fetch('/dashboard/anomalias?meses=3');
     expect(res.ok).toBe(true);

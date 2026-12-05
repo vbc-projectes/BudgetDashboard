@@ -188,6 +188,8 @@ window.API = {
             // Presupuestos
             'GET:/presupuestos':                   () => api.presupuestosGetAll(),
             'POST:/presupuestos':                  () => api.presupuestosSave(body),
+            // App
+            'GET:/api/version':                    () => api.getAppVersion(),
             // Backup
             'GET:/backup/download':                () => api.backupDownload(),
         };
