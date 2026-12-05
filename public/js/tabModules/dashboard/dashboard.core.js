@@ -56,65 +56,16 @@ let sliderUpdateFromInputs = false;
 const DASHBOARD_RANGE_STORAGE_KEY = 'dashboardDateRange';
 const DASHBOARD_UI_PREFS_KEY = 'dashboardUiPrefsV1';
 
-const restarFecha = typeof dashboardCoreUtils.restarFecha === 'function'
-    ? dashboardCoreUtils.restarFecha
-    : (fecha, cantidad, unidad = 'days') => {
-        const resultado = new Date(fecha);
-        if (unidad === 'months') resultado.setMonth(resultado.getMonth() - cantidad);
-        else if (unidad === 'years') resultado.setFullYear(resultado.getFullYear() - cantidad);
-        else resultado.setDate(resultado.getDate() - cantidad);
-        return resultado;
-    };
-
-const crearResumenPeriodo = typeof dashboardCoreUtils.crearResumenPeriodo === 'function'
-    ? dashboardCoreUtils.crearResumenPeriodo
-    : () => ({
-        ingresosBrutos: 0,
-        gastosConImpuestos: 0,
-        ahorros: 0,
-        ingresoNeto: 0,
-        ratioAhorro: 0
-    });
-
-const formatearEuro = typeof dashboardCoreUtils.formatearEuro === 'function'
-    ? dashboardCoreUtils.formatearEuro
-    : (monto) => {
-        if (typeof window.formatCurrency === 'function') {
-            return window.formatCurrency(monto, { convert: false });
-        }
-        if (monto === null || monto === undefined) return '€0,00';
-        return '€' + parseFloat(monto).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    };
-
-const formatearFechaInput = typeof dashboardCoreUtils.formatearFechaInput === 'function'
-    ? dashboardCoreUtils.formatearFechaInput
-    : (date) => new Date(date).toISOString().slice(0, 10);
-
-const formatearFechaDisplay = typeof dashboardCoreUtils.formatearFechaDisplay === 'function'
-    ? dashboardCoreUtils.formatearFechaDisplay
-    : (date) => {
-        const d = new Date(date);
-        return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-    };
-
-const parsearFechaInput = typeof dashboardCoreUtils.parsearFechaInput === 'function'
-    ? dashboardCoreUtils.parsearFechaInput
-    : (valor) => {
-        if (!valor) return null;
-        const date = /^\d{4}-\d{2}-\d{2}$/.test(valor) ? new Date(`${valor}T00:00:00`) : new Date(valor);
-        return Number.isNaN(date.getTime()) ? null : date;
-    };
-
-const clampFecha = typeof dashboardCoreUtils.clampFecha === 'function'
-    ? dashboardCoreUtils.clampFecha
-    : (date, minDate, maxDate) => {
-        const time = Math.min(Math.max(date.getTime(), minDate.getTime()), maxDate.getTime());
-        return new Date(time);
-    };
-
-const obtenerRangoComparativo = typeof dashboardCoreUtils.obtenerRangoComparativo === 'function'
-    ? dashboardCoreUtils.obtenerRangoComparativo
-    : () => null;
+const {
+    restarFecha,
+    crearResumenPeriodo,
+    formatearEuro,
+    formatearFechaInput,
+    formatearFechaDisplay,
+    parsearFechaInput,
+    clampFecha,
+    obtenerRangoComparativo
+} = dashboardCoreUtils;
 
 function cargarPreferenciasDashboard() {
     if (typeof dashboardCoreUtils.cargarPreferenciasDashboard === 'function') {

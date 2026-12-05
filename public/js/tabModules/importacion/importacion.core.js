@@ -73,18 +73,7 @@ function tt(clave, fallback) {
 const tabTextUtils = window.TabTextUtils || {};
 const importacionCategoriaUtils = window.ImportacionCategoriaUtils || {};
 
-const normalizarTexto = typeof tabTextUtils.normalizarTexto === 'function'
-    ? tabTextUtils.normalizarTexto
-    : (texto) => (texto || '').toString().toLowerCase().trim();
-
-const escapeHtml = typeof tabTextUtils.escapeHtml === 'function'
-    ? tabTextUtils.escapeHtml
-    : (texto) => String(texto || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+const { normalizarTexto, escapeHtml } = tabTextUtils;
 
 
 // Usar variable global window para persistir datos entre cambios de pestaña
@@ -244,16 +233,8 @@ function actualizarKpisAnalisis(datos = []) {
     }
 }
 
-const parseImporte = typeof importacionCoreUtils.parseImporte === 'function'
-    ? importacionCoreUtils.parseImporte
-    : (valor) => Number(valor);
-
-const inferirTipo = (valorTipo, importe) => {
-    if (typeof importacionCoreUtils.inferirTipo === 'function') {
-        return importacionCoreUtils.inferirTipo(normalizarTexto, valorTipo, importe);
-    }
-    return Number(importe) >= 0 ? 'ingreso' : 'gasto';
-};
+const { parseImporte } = importacionCoreUtils;
+const inferirTipo = (valorTipo, importe) => importacionCoreUtils.inferirTipo(normalizarTexto, valorTipo, importe);
 
 function actualizarPanelValidacion() {
     const panel = document.getElementById('validacionMapeo');
