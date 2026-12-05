@@ -1,6 +1,13 @@
 const db = require('../config/database');
 const { dbGet, dbAll } = require('../utils/dbHelpers');
 const BaseService = require('./BaseService');
+const { badRequest } = require('../utils/validation');
+
+function validarRango({ desde, hasta } = {}) {
+    if (desde && hasta && String(desde) > String(hasta)) {
+        throw badRequest('desde no puede ser posterior a hasta');
+    }
+}
 
 /**
  * Service for CRUD operations on monthly entities
@@ -15,11 +22,14 @@ class MensualService extends BaseService {
      * Override add to validate that desde <= hasta before inserting.
      */
     async add(data) {
-        const { desde, hasta } = data || {};
-        if (desde && hasta && String(desde) > String(hasta)) {
-            throw new Error('desde no puede ser posterior a hasta');
-        }
+        validarRango(data);
         return super.add(data);
+    }
+
+    /** También al editar (antes solo se comprobaba al crear). */
+    async update(data) {
+        validarRango(data);
+        return super.update(data);
     }
 
     /**

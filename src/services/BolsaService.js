@@ -9,6 +9,27 @@ const { withTransaction, currentConnection } = require('../utils/transaction');
 const CuentaRemuneradaService = require('./CuentaRemuneradaService');
 const yahooFinanceService = require('./yahooFinanceService');
 const { fechaLocal } = require('../utils/dates');
+const { badRequest } = require('../utils/validation');
+
+/** Valida una operación de compra/venta y devuelve el ticker normalizado (400 si no es válida). */
+function validarOperacion({ ticker, tipo, fecha, cantidad, precio_unitario }) {
+    if (!ticker || typeof ticker !== 'string' || !ticker.trim() || !tipo || !fecha || !cantidad || !precio_unitario) {
+        throw badRequest('ticker, tipo, fecha, cantidad y precio_unitario son requeridos');
+    }
+    if (!['compra', 'venta'].includes(tipo)) throw badRequest('tipo debe ser "compra" o "venta"');
+    if (!(parseFloat(cantidad) > 0)) throw badRequest('La cantidad debe ser mayor que cero');
+    if (!(parseFloat(precio_unitario) > 0)) throw badRequest('El precio debe ser mayor que cero');
+    return ticker.trim().toUpperCase();
+}
+
+/** Valida un dividendo y devuelve el ticker normalizado (400 si no es válido). */
+function validarDividendo({ ticker, fecha, importe_bruto }) {
+    if (!ticker || typeof ticker !== 'string' || !ticker.trim() || !fecha || !importe_bruto) {
+        throw badRequest('ticker, fecha e importe_bruto son requeridos');
+    }
+    if (!Number.isFinite(parseFloat(importe_bruto))) throw badRequest('importe_bruto no es un número');
+    return ticker.trim().toUpperCase();
+}
 
 class BolsaService {
 
@@ -22,17 +43,8 @@ class BolsaService {
     }
 
     async addOperacion(data) {
-        const { ticker, empresa, tipo, fecha, cantidad, precio_unitario, comision, notas, sector, tipo_activo } = data;
-        if (!ticker || !tipo || !fecha || !cantidad || !precio_unitario) {
-            throw new Error('ticker, tipo, fecha, cantidad y precio_unitario son requeridos');
-        }
-        if (!['compra', 'venta'].includes(tipo)) {
-            throw new Error('tipo debe ser "compra" o "venta"');
-        }
-        if (parseFloat(cantidad) <= 0) throw new Error('La cantidad debe ser mayor que cero');
-        if (parseFloat(precio_unitario) <= 0) throw new Error('El precio debe ser mayor que cero');
-
-        const normalizedTicker = ticker.trim().toUpperCase();
+        const { empresa, tipo, fecha, cantidad, precio_unitario, comision, notas, sector, tipo_activo } = data;
+        const normalizedTicker = validarOperacion(data);
         const conn = currentConnection();
         const result = await dbRun(conn,
             `INSERT INTO operaciones_bolsa (ticker, empresa, tipo, fecha, cantidad, precio_unitario, comision, notas, sector, tipo_activo)
@@ -71,9 +83,9 @@ class BolsaService {
     }
 
     async updateOperacion(data) {
-        const { id, ticker, empresa, tipo, fecha, cantidad, precio_unitario, comision, notas, sector, tipo_activo } = data;
-        if (!id) throw new Error('ID es requerido');
-        const normalizedTicker = ticker.trim().toUpperCase();
+        const { id, empresa, tipo, fecha, cantidad, precio_unitario, comision, notas, sector, tipo_activo } = data;
+        if (!id) throw badRequest('ID es requerido');
+        const normalizedTicker = validarOperacion(data);
         const conn = currentConnection();
         await dbRun(conn,
             `UPDATE operaciones_bolsa SET ticker=?, empresa=?, tipo=?, fecha=?, cantidad=?, precio_unitario=?, comision=?, notas=?, sector=?, tipo_activo=? WHERE id=?`,
@@ -110,7 +122,7 @@ class BolsaService {
     }
 
     async deleteOperacion(id) {
-        if (!id) throw new Error('ID es requerido');
+        if (!id) throw badRequest('ID es requerido');
         await dbRun(db, `DELETE FROM operaciones_bolsa WHERE id = ?`, [id]);
         CuentaRemuneradaService.invalidateCache();
     }
@@ -125,14 +137,12 @@ class BolsaService {
     }
 
     async addDividendo(data) {
-        const { ticker, empresa, fecha, importe_bruto, retencion, notas } = data;
-        if (!ticker || !fecha || !importe_bruto) {
-            throw new Error('ticker, fecha e importe_bruto son requeridos');
-        }
+        const { empresa, fecha, importe_bruto, retencion, notas } = data;
+        const normalizedTicker = validarDividendo(data);
         await dbRun(db,
             `INSERT INTO dividendos (ticker, empresa, fecha, importe_bruto, retencion, notas) VALUES (?, ?, ?, ?, ?, ?)`,
             [
-                ticker.trim().toUpperCase(),
+                normalizedTicker,
                 empresa || null,
                 fecha,
                 parseFloat(importe_bruto),
@@ -144,17 +154,18 @@ class BolsaService {
     }
 
     async updateDividendo(data) {
-        const { id, ticker, empresa, fecha, importe_bruto, retencion, notas } = data;
-        if (!id) throw new Error('ID es requerido');
+        const { id, empresa, fecha, importe_bruto, retencion, notas } = data;
+        if (!id) throw badRequest('ID es requerido');
+        const normalizedTicker = validarDividendo(data);
         await dbRun(db,
             `UPDATE dividendos SET ticker=?, empresa=?, fecha=?, importe_bruto=?, retencion=?, notas=? WHERE id=?`,
-            [ticker.trim().toUpperCase(), empresa || null, fecha, parseFloat(importe_bruto), parseFloat(retencion) || 0, notas || null, id]
+            [normalizedTicker, empresa || null, fecha, parseFloat(importe_bruto), parseFloat(retencion) || 0, notas || null, id]
         );
         CuentaRemuneradaService.invalidateCache();
     }
 
     async deleteDividendo(id) {
-        if (!id) throw new Error('ID es requerido');
+        if (!id) throw badRequest('ID es requerido');
         await dbRun(db, `DELETE FROM dividendos WHERE id = ?`, [id]);
         CuentaRemuneradaService.invalidateCache();
     }

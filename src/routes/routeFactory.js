@@ -19,76 +19,72 @@ function createEntityRoutes(entityName, puntualService, mensualService) {
     /**
      * Add puntual (one-time) entity
      */
-    router.post(`/add/${entityName}_puntual`, async (req, res) => {
+    router.post(`/add/${entityName}_puntual`, async (req, res, next) => {
         try {
             await puntualService.add(req.body);
             res.json({ success: true });
         } catch (err) {
-            res.status(400).json({ error: err.message });
+            next(err);
         }
     });
 
     /**
      * Delete puntual entity
      */
-    router.post(`/delete/${entityName}_puntual`, async (req, res) => {
+    router.post(`/delete/${entityName}_puntual`, async (req, res, next) => {
         try {
             await puntualService.delete(req.body.id);
             res.json({ success: true });
         } catch (err) {
-            res.status(400).json({ error: err.message });
+            next(err);
         }
     });
 
     /**
      * Update puntual entity
      */
-    router.post(`/update/${entityName}_puntual`, async (req, res) => {
+    router.post(`/update/${entityName}_puntual`, async (req, res, next) => {
         try {
             await puntualService.update(req.body);
             res.json({ success: true });
         } catch (err) {
-            res.status(500).json({ error: err.message || 'Error al actualizar' });
+            next(err);
         }
     });
 
     /**
      * Add mensual (monthly) entity
      */
-    router.post(`/add/${entityName}_mensual`, async (req, res) => {
+    router.post(`/add/${entityName}_mensual`, async (req, res, next) => {
         try {
-            const { desde, hasta } = req.body || {};
-            if (desde && hasta && String(desde) > String(hasta)) {
-                return res.status(400).json({ error: 'desde no puede ser posterior a hasta' });
-            }
-            await mensualService.add(req.body);
+            await mensualService.add(req.body); // valida desde <= hasta
             res.json({ success: true });
         } catch (err) {
-            res.status(400).json({ error: err.message });
+            next(err);
         }
     });
 
     /**
      * Delete mensual entity
      */
-    router.post(`/delete/${entityName}_mensual`, async (req, res) => {
+    router.post(`/delete/${entityName}_mensual`, async (req, res, next) => {
         try {
             await mensualService.delete(req.body.id);
             res.json({ success: true });
         } catch (err) {
-            res.status(400).json({ error: err.message });
+            next(err);
         }
     });
 
     /**
      * Update mensual entity
      */
-    router.post(`/update/${entityName}_mensual`, async (req, res) => {
+    router.post(`/update/${entityName}_mensual`, async (req, res, next) => {
         try {
             await mensualService.update(req.body);
             res.json({ success: true });
         } catch (err) {
-            res.status(500).json({ error: err.message || 'Error al actualizar' });
+            next(err);
         }
     });
 
@@ -96,15 +92,19 @@ function createEntityRoutes(entityName, puntualService, mensualService) {
      * Import multiple puntual entities (for bank import)
      * Runs inside a single DB transaction — all succeed or all roll back.
      */
-    router.post(`/import/${entityName}_puntual`, async (req, res) => {
-        const { datos } = req.body || {};
-        if (!Array.isArray(datos) || datos.length === 0) {
-            return res.status(400).json({ error: 'No hay datos para importar' });
-        }
+    router.post(`/import/${entityName}_puntual`, async (req, res, next) => {
+        try {
+            const { datos } = req.body || {};
+            if (!Array.isArray(datos) || datos.length === 0) {
+                return res.status(400).json({ error: 'No hay datos para importar' });
+            }
 
-        const result = await importBatch(puntualService, datos);
-        if (!result.success) return res.status(400).json(result);
-        res.json(result);
+            const result = await importBatch(puntualService, datos);
+            if (!result.success) return res.status(400).json(result);
+            res.json(result);
+        } catch (err) {
+            next(err); // sin try, en Express 4 la petición se quedaba colgada
+        }
     });
 
     return router;
@@ -120,30 +120,30 @@ function createEntityRoutes(entityName, puntualService, mensualService) {
 function createRealEntityRoutes(entityName, puntualService) {
     const router = express.Router();
 
-    router.post(`/add/${entityName}`, async (req, res) => {
+    router.post(`/add/${entityName}`, async (req, res, next) => {
         try {
             await puntualService.add(req.body);
             res.json({ success: true });
         } catch (err) {
-            res.status(400).json({ error: err.message });
+            next(err);
         }
     });
 
-    router.post(`/delete/${entityName}`, async (req, res) => {
+    router.post(`/delete/${entityName}`, async (req, res, next) => {
         try {
             await puntualService.delete(req.body.id);
             res.json({ success: true });
         } catch (err) {
-            res.status(400).json({ error: err.message });
+            next(err);
         }
     });
 
-    router.post(`/update/${entityName}`, async (req, res) => {
+    router.post(`/update/${entityName}`, async (req, res, next) => {
         try {
             await puntualService.update(req.body);
             res.json({ success: true });
         } catch (err) {
-            res.status(500).json({ error: err.message || 'Error al actualizar' });
+            next(err);
         }
     });
 
