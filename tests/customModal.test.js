@@ -22,6 +22,15 @@ function pulsarEnter(window, el) {
     if (el.tagName === 'BUTTON') el.click();
 }
 
+test('SEG-11: el texto de un toast no se interpreta como HTML', () => {
+    const window = cargar();
+    window.requestAnimationFrame = () => {};
+    window.showToast('Error: <img src=x onerror="window.pwned=1">', 'error');
+    const toast = window.document.querySelector('.toast');
+    expect(toast.querySelector('img')).toBeNull();
+    expect(toast.textContent).toContain('<img src=x');
+});
+
 test('Enter sobre "No" cancela', async () => {
     const window = cargar();
     const respuesta = window.showConfirm('¿Borrar?');

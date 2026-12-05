@@ -48,11 +48,14 @@ window.showToast = function(message, type = 'info', duration = 2600) {
 
     toast.innerHTML = `
         <i class="fas ${iconMap[safeType]}" aria-hidden="true"></i>
-        <span>${String(message)}</span>
+        <span class="toast-message"></span>
         <button type="button" class="toast-close" aria-label="Cerrar">
             <i class="fas fa-xmark" aria-hidden="true"></i>
         </button>
     `;
+
+    // SEG-11: el mensaje puede llevar err.message o datos del usuario: texto, no HTML.
+    toast.querySelector('.toast-message').textContent = String(message);
 
     const closeToast = () => {
         toast.classList.add('is-leaving');
