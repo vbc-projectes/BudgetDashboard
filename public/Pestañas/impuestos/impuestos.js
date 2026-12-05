@@ -105,66 +105,14 @@ async function inicializarTaxes() {
     };
 
     // ===== TOGGLE MOSTRAR/OCULTAR ANTIGUOS =====
-    window.showOldImpuestos = false;
-    const toggleChecks = [
-        document.getElementById('toggleImpuestosPuntualesAntiguos'),
-        document.getElementById('toggleImpuestosMensualesAntiguos')
-    ].filter(Boolean);
-
-    const toggleLabels = [
-        document.getElementById('labelToggleImpuestosPuntualesAntiguos'),
-        document.getElementById('labelToggleImpuestosMensualesAntiguos')
-    ].filter(Boolean);
-
-    if (toggleChecks.length) {
-        const updateAll = () => {
-            const textoMostrar = impuestosManager.t('taxes.mostrarAntiguos', 'Mostrar antiguos');
-            const textoOcultar = impuestosManager.t('taxes.ocultarAntiguos', 'Ocultar antiguos');
-            toggleChecks.forEach(chk => chk.checked = window.showOldImpuestos);
-            toggleLabels.forEach(lbl => {
-                if (!lbl) return;
-                lbl.textContent = window.showOldImpuestos ? textoOcultar : textoMostrar;
-            });
-        };
-        toggleChecks.forEach(chk => chk.addEventListener('change', () => {
-            window.showOldImpuestos = chk.checked;
-            updateAll();
-            impuestosManager.loadData();
-        }));
-        updateAll();
-    }
+    window.TabUiCommonUtils.initOldToggle({
+        flag: 'showOldImpuestos',
+        checkIds: ['toggleImpuestosPuntualesAntiguos', 'toggleImpuestosMensualesAntiguos'],
+        labelIds: ['labelToggleImpuestosPuntualesAntiguos', 'labelToggleImpuestosMensualesAntiguos'],
+        manager: impuestosManager,
+        i18nPrefix: 'taxes'
+    });
 
     // ===== SUBPESTAÑAS =====
-    const btnPuntuales = document.querySelector('[data-target="tabImpuestosPuntuales"]');
-    const btnMensuales = document.querySelector('[data-target="tabImpuestosMensuales"]');
-    const tabPuntuales = document.getElementById('tabImpuestosPuntuales');
-    const tabMensuales = document.getElementById('tabImpuestosMensuales');
-
-    if (btnPuntuales && btnMensuales && tabPuntuales && tabMensuales) {
-        btnPuntuales.onclick = () => {
-            tabPuntuales.style.display = 'block';
-            tabMensuales.style.display = 'none';
-            btnPuntuales.classList.add('active');
-            btnMensuales.classList.remove('active');
-        };
-
-        btnMensuales.onclick = () => {
-            tabPuntuales.style.display = 'none';
-            tabMensuales.style.display = 'block';
-            btnPuntuales.classList.remove('active');
-            btnMensuales.classList.add('active');
-        };
-
-        btnPuntuales.classList.add('active');
-    }
-
-    // ===== LISTENER PARA CAMBIOS DE IDIOMA =====
-    document.addEventListener('idiomaActualizado', () => {
-        const textoMostrar = impuestosManager.t('taxes.mostrarAntiguos', 'Mostrar antiguos');
-        const textoOcultar = impuestosManager.t('taxes.ocultarAntiguos', 'Ocultar antiguos');
-        toggleLabels.forEach(lbl => {
-            if (!lbl) return;
-            lbl.textContent = window.showOldImpuestos ? textoOcultar : textoMostrar;
-        });
-    });
+    window.TabUiCommonUtils.initSubtabs('#impuestos');
 }

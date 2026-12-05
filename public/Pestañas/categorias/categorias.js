@@ -279,22 +279,8 @@ function initCategorias() {
         if (e.key === 'Enter') btnAgregarImpuestos.click();
     });
 
-    // ===== Script para subpestañas =====
-    const botonesSubtab = document.querySelectorAll('#categorias .subtab-btn');
-    const subtabs = document.querySelectorAll('#categorias .subtab');
-
-    botonesSubtab.forEach(btn => {
-        btn.addEventListener('click', () => {
-            botonesSubtab.forEach(b => b.classList.remove('active'));
-            subtabs.forEach(st => st.style.display = 'none');
-            btn.classList.add('active');
-            document.getElementById(btn.dataset.target).style.display = 'block';
-        });
-    });
-
-    if (botonesSubtab.length > 0) {
-        botonesSubtab[0].classList.add('active');
-    }
+    // ===== SUBPESTAÑAS =====
+    window.TabUiCommonUtils.initSubtabs('#categorias');
 
     // ===== Inicializar =====
     cargarCategorias();

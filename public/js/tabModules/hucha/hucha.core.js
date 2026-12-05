@@ -250,21 +250,7 @@ async function cargarHucha() {
     await huchaManager.loadData();
 
     // ===== SUBPESTAÑAS =====
-    const botonesSubtab = document.querySelectorAll('#hucha .subtab-btn');
-    const subtabs = document.querySelectorAll('#hucha .subtab');
-
-    botonesSubtab.forEach(btn => {
-        btn.addEventListener('click', () => {
-            botonesSubtab.forEach(b => b.classList.remove('active'));
-            subtabs.forEach(st => st.style.display = 'none');
-            btn.classList.add('active');
-            document.getElementById(btn.dataset.target).style.display = 'block';
-        });
-    });
-
-    if (botonesSubtab.length > 0) {
-        botonesSubtab[0].classList.add('active');
-    }
+    window.TabUiCommonUtils.initSubtabs('#hucha');
 
     // ===== SUB-HUCHAS =====
     await cargarSubHuchas();

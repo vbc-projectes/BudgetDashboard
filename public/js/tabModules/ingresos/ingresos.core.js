@@ -486,89 +486,23 @@ function cargarIngresosForm() {
     });
 
     // ===== TOGGLE MOSTRAR ANTIGUOS =====
-    window.showOldIngresos = false;
-    window.showOldIngresosReales = false;
-
-    const toggleChecks = [
-        document.getElementById('toggleIngresosAntiguos'),
-        document.getElementById('toggleIngresosMensualesAntiguos'),
-        document.getElementById('toggleCuentaRemuneradaAntiguos')
-    ].filter(Boolean);
-
-    const toggleLabels = [
-        document.getElementById('labelToggleIngresosAntiguos'),
-        document.getElementById('labelToggleIngresosMensualesAntiguos'),
-        document.getElementById('labelToggleCuentaRemuneradaAntiguos')
-    ].filter(Boolean);
-
-    const toggleChecksReales = [
-        document.getElementById('toggleIngresosRealesAntiguos')
-    ].filter(Boolean);
-
-    const toggleLabelsReales = [
-        document.getElementById('labelToggleIngresosRealesAntiguos')
-    ].filter(Boolean);
-
-    if (toggleChecks.length) {
-        const updateAll = () => {
-            const textoMostrar = ingresosManager.t('ingresos.mostrarAntiguos', 'Mostrar antiguos');
-            const textoOcultar = ingresosManager.t('ingresos.ocultarAntiguos', 'Ocultar antiguos');
-            toggleChecks.forEach(chk => chk.checked = window.showOldIngresos);
-            toggleLabels.forEach(lbl => {
-                if (!lbl) return;
-                lbl.textContent = window.showOldIngresos ? textoOcultar : textoMostrar;
-            });
-        };
-
-        toggleChecks.forEach(chk => {
-            chk.addEventListener('change', () => {
-                window.showOldIngresos = chk.checked;
-                updateAll();
-                ingresosManager.loadData();
-            });
-        });
-
-        updateAll();
-    }
-
-    if (toggleChecksReales.length) {
-        const updateAllReales = () => {
-            const textoMostrar = ingresosRealesManager.t('ingresos.mostrarAntiguos', 'Mostrar antiguos');
-            const textoOcultar = ingresosRealesManager.t('ingresos.ocultarAntiguos', 'Ocultar antiguos');
-            toggleChecksReales.forEach(chk => chk.checked = window.showOldIngresosReales);
-            toggleLabelsReales.forEach(lbl => {
-                if (!lbl) return;
-                lbl.textContent = window.showOldIngresosReales ? textoOcultar : textoMostrar;
-            });
-        };
-
-        toggleChecksReales.forEach(chk => {
-            chk.addEventListener('change', () => {
-                window.showOldIngresosReales = chk.checked;
-                updateAllReales();
-                ingresosRealesManager.loadData();
-            });
-        });
-
-        updateAllReales();
-    }
-
-    // ===== SUBPESTAÑAS =====
-    const botonesSubtab = document.querySelectorAll('#ingresos .subtab-btn');
-    const subtabs = document.querySelectorAll('#ingresos .subtab');
-
-    botonesSubtab.forEach(btn => {
-        btn.addEventListener('click', () => {
-            botonesSubtab.forEach(b => b.classList.remove('active'));
-            subtabs.forEach(st => st.style.display = 'none');
-            btn.classList.add('active');
-            document.getElementById(btn.dataset.target).style.display = 'block';
-        });
+    window.TabUiCommonUtils.initOldToggle({
+        flag: 'showOldIngresos',
+        checkIds: ['toggleIngresosAntiguos', 'toggleIngresosMensualesAntiguos', 'toggleCuentaRemuneradaAntiguos'],
+        labelIds: ['labelToggleIngresosAntiguos', 'labelToggleIngresosMensualesAntiguos', 'labelToggleCuentaRemuneradaAntiguos'],
+        manager: ingresosManager,
+        i18nPrefix: 'ingresos'
+    });
+    window.TabUiCommonUtils.initOldToggle({
+        flag: 'showOldIngresosReales',
+        checkIds: ['toggleIngresosRealesAntiguos'],
+        labelIds: ['labelToggleIngresosRealesAntiguos'],
+        manager: ingresosRealesManager,
+        i18nPrefix: 'ingresos'
     });
 
-    if (botonesSubtab.length > 0) {
-        botonesSubtab[0].classList.add('active');
-    }
+    // ===== SUBPESTAÑAS =====
+    window.TabUiCommonUtils.initSubtabs('#ingresos');
 
     // Permitir Enter para agregar
     document.getElementById('descIngresoPuntual')?.addEventListener('keypress', (e) => {
@@ -576,22 +510,5 @@ function cargarIngresosForm() {
     });
     document.getElementById('descIngresoMensual')?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') document.getElementById('btnAgregarIngresoMensual').click();
-    });
-
-    // Listener para cambios de idioma
-    document.addEventListener('idiomaActualizado', () => {
-        const textoMostrar = ingresosManager.t('ingresos.mostrarAntiguos', 'Mostrar antiguos');
-        const textoOcultar = ingresosManager.t('ingresos.ocultarAntiguos', 'Ocultar antiguos');
-        toggleLabels.forEach(lbl => {
-            if (!lbl) return;
-            lbl.textContent = window.showOldIngresos ? textoOcultar : textoMostrar;
-        });
-
-        const textoMostrarReales = ingresosRealesManager.t('ingresos.mostrarAntiguos', 'Mostrar antiguos');
-        const textoOcultarReales = ingresosRealesManager.t('ingresos.ocultarAntiguos', 'Ocultar antiguos');
-        toggleLabelsReales.forEach(lbl => {
-            if (!lbl) return;
-            lbl.textContent = window.showOldIngresosReales ? textoOcultarReales : textoMostrarReales;
-        });
     });
 }
