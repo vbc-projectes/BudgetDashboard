@@ -508,3 +508,63 @@ Estos cambios **sí alteran el comportamiento** (corrigen errores). Se proponen 
 - Variables `:root` de `04-layout-refinements.css` que `temas.js` sobrescribe en línea (MUE-12). Se usan durante el primer pintado, antes de que cargue el tema; quitarlas provocaría un parpadeo. Se revisa en D4.
 - Huecos de traducción ya existentes: `ca` no tiene 33 claves de `es`, y `pt`, `fr` y `eu` no tienen 39. Antes eran 40 y 46. Caen al texto por defecto; no es código muerto.
 - Duplicados de namespace `taxes.*` / `impuestos.*` (MUE-11). Unificarlos cambia claves en uso; va en C.
+
+### Fase C — Duplicación ✅ (con los bugs de pista B que tocaban el mismo código)
+
+Los bugs de la pista B que vivían en el código que se iba a deduplicar se corrigieron en el mismo tramo. Cada uno tiene su commit y un test que lo reproduce.
+
+| Commit | Cambio |
+|---|---|
+| `54bb53d` | `src/services/ImportService.js` (`importBatch`) y `src/utils/validation.js` (`validateImportItem`): una sola importación para rutas web e IPC (DUP-01, DUP-02) |
+| `f909394` | 🐞 BUG-01: la deduplicación por `hash_dedup` esperaba un `Statement` en lugar de la fila; ahora usa `dbGet` |
+| `9c3a700` | 🐞 BUG-02: `BaseService.add` guarda `notas` y `hash_dedup`; el IPC de reales deduplica y la web valida |
+| `f405576` | 🐞 BUG-25 y BUG-26: `withTransaction` serializa las transacciones sobre la conexión global y las escrituras en segundo plano quedan ligadas a la conexión con la que empezaron. Van en un solo commit porque comparten la misma pieza (`src/utils/transaction.js`) |
+| `0eec2b3` | `BolsaService.refreshTickerHistory` / `getTickerHistory` (DUP-03) |
+| `c7ecd99` | `src/services/pushService.js` (DUP-16) |
+| `ede597e` | `calculations.esMesDePago` y `ym` en lugar de 4 bucles en `dashboardService` (DUP-05) |
+| `b5dbf5f` | `TabTextUtils.escapeHtml` como único escapador (DUP-06) |
+| `92dbbb5` | 🐞 BUG-28: `gestorIdiomas` declarado con `var` para que sea global de verdad |
+| `cef2808` | 🐞 BUG-29: `traducir(clave, respaldo)` cae a `es` y después al respaldo, nunca a la clave en crudo |
+| `5508c73` | Todos los envoltorios i18n (`_t`, `_tFH`, `t`, `tt`, `getText`, `obtenerTextoInterfaz`…) y unos 60 ternarios con `typeof gestorIdiomas` pasan a `traducir()` (DUP-13). Incluye 🐞 BUG-35 (ver abajo) |
+| `c98a3b7` | Los envoltorios de moneda delegan en `window.formatCurrency` (DUP-07, parcial: ver «No tocado») |
+| `76f71eb` | `TabUiCommonUtils.initSubtabs` e `initOldToggle` (DUP-09) |
+| `87d565e` | Categorías: un único manejador de alta (DUP-10) |
+| `b899d07` | Inicio: `resumirMeses` y un renderer común de la lista de gastos (DUP-12) |
+| `7e02be1` | `TabUiCommonUtils.guardarAlta` y `esMesYYYYMM` para los 8 formularios de alta (DUP-08) |
+| `73f62d4` | 🐞 BUG-33: si el servidor rechaza un alta, no se limpia el formulario ni se muestra «guardado» |
+| `672aefb` | 🐞 BUG-36 (nuevo, ver abajo): el rango del dashboard ignora el centinela `9999-12` |
+| `08edd38` | Dashboard: `construirDatasetsGastosMes` y `crearGraficoGastosMes` en lugar de dos copias (DUP-11) |
+| `e4b0651` | `scripts/generate_sample_db.js` aplica las migraciones en lugar de copiar el esquema (DUP-17) |
+
+**Resultado al cerrar la fase:**
+- Tests: 177/177 ✅ (19 suites; 32 más que al cerrar B).
+- Cobertura: sentencias 48,62 %, líneas 50,73 %, funciones 46,83 %, ramas 38,93 %.
+- Lint: 0 problemas.
+- Smoke en navegador real (Chrome headless contra `server.js` con datos temporales): recorre todas las pestañas, cambia la categoría del gráfico del dashboard y da altas desde 3 formularios. 0 errores JS. El error «can't acquire context» que aparecía al cambiar de pestaña durante la carga del dashboard ya no se reproduce, porque venía de lo lenta que era esa carga (BUG-36). BUG-19 sigue abierto: `loadTab` no cancela la carga anterior.
+
+**Hallazgos nuevos durante la Fase C:**
+
+| ID | Sev | Ubicación | Problema | Estado |
+|---|---|---|---|---|
+| BUG-35 🐞 | M | `importacionCoreUtils.obtenerTraduccion` | Leía `window.traducciones`, que no existe, así que la pestaña de Importación nunca se traducía | Corregido en `5508c73` |
+| BUG-36 🐞 | **A** | `dashboardService.getDashboardRangoFechas` | `MAX(hasta)` incluía el centinela `9999-12`. Basta un registro mensual abierto (el caso normal) para que el dashboard, sin rango guardado, pida y pinte unos 95.000 meses: el servidor calcula todos esos meses y la pestaña se cuelga en Chart.js | Corregido en `672aefb` |
+| BUG-37 🐞 | B | `dashboard.core.js` `actualizarGraficoGastosMes` | El refresco al cambiar de categoría usaba la URL fija `/gastos-categoria-mes` (ignorando `dashboardConfig.endpoints`), colores fijos que no seguían el tema y un gráfico sin `updateChartStats` (la media no se recalculaba al ocultar series) | Corregido en `08edd38` |
+| BUG-38 🐞 | B | `scripts/generate_sample_db.js` | Escribía las fechas como `DD/MM/YYYY` (la app espera `YYYY-MM-DD`) y sobrescribía `finanzas.db` en la raíz | Corregido en `e4b0651` |
+| CAL-06 | M | `eslint.config.*` | `no-undef` está desactivado para `public/`, así que el lint no detecta variables sin declarar en el frontend. En DUP-11 un `chartTextColor` fuera de ámbito pasó el lint y solo lo detectó el smoke | Activar `no-undef` con los globales del frontend declarados (Fase E) |
+| — | — | `TabUiCommonUtils.initOldToggle` | Cada visita a una pestaña añadía otro listener de `idiomaActualizado` (fuga) | Corregido en `76f71eb` |
+| — | — | Importación | El frontend lanza las importaciones de gastos e ingresos en paralelo; ese es el disparador real de BUG-25 | Cubierto por `withTransaction` |
+
+**Cambios de comportamiento menores, todos intencionados:**
+- `/import/{entity}_puntual` devuelve 400 con el detalle del elemento que falla, en vez de 200 con `success:false`.
+- La importación web de movimientos reales ahora valida cada fila, igual que la de Electron.
+- BUG-26: una escritura de metadatos en segundo plano que empezó antes de cambiar de usuario ya no escribe en la BD del otro usuario; se descarta. Se pierden esos metadatos, que se vuelven a pedir en la siguiente consulta.
+
+**Dudoso, pendiente de decidir:**
+- La deduplicación de importaciones trata como duplicados dos movimientos idénticos (misma fecha, importe y descripción) del mismo extracto, por ejemplo dos cafés iguales el mismo día. Es el diseño original y no lo he cambiado.
+
+**No tocado en esta fase (y por qué):**
+- DUP-04: ya no aplica, porque la API de assets se eliminó en B.
+- DUP-07 (parcial): los formateadores que no delegan (`gastos.calendar`, `dashboard.extensions`, `inversiones`, `periodos-resumen:297`, `finance-home:694`) dan formatos distintos a propósito: compacto, sin decimales o en otra divisa. Unificarlos cambia lo que ve el usuario; va con BUG-15.
+- DUP-14 (parsers CSV y de importe): el parser único tiene que admitir saltos de línea entre comillas, y eso cambia qué filas se importan. Es un cambio de comportamiento; se aborda junto a BUG-03 (fechas en la importación).
+- DUP-15 (cachés de precio y FX en el frontend): pasa a D2/D3, junto con `ttlCache`.
+- Unificación de los namespaces `taxes.*` / `impuestos.*`: cambia claves en uso en 6 idiomas; pasa a D3.
