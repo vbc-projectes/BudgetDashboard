@@ -50,6 +50,11 @@
     margin: 0;
 }
 
+.custom-modal-input {
+    width: 100%;
+    margin-top: 0.8rem;
+}
+
 .custom-modal-footer {
     padding: 1rem 1.5rem;
     display: flex;

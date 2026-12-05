@@ -621,7 +621,7 @@ async function _saveOperacion(id) {
     if (!data.ticker) data.ticker = op.ticker;
 
     if (!data.ticker || !data.fecha || !data.cantidad || !data.precio_unitario) {
-        alert(gestorIdiomas?.obtenerTexto('inversiones.camposObligatorios') || 'Ticker, fecha, cantidad y precio son obligatorios.');
+        showAlert(traducir('inversiones.camposObligatorios', 'Ticker, fecha, cantidad y precio son obligatorios.'));
         return;
     }
     try {
@@ -632,7 +632,7 @@ async function _saveOperacion(id) {
         if (!res.ok) { const e = await res.json(); throw new Error(e.error || 'Error desconocido'); }
         delete _inv.priceCache[data.ticker];
         await _refreshAll(true);
-    } catch (err) { alert(gestorIdiomas?.obtenerTexto('inversiones.camposObligatorios') ? err.message : 'Error al guardar: ' + err.message); }
+    } catch (err) { showAlert(`${traducir('mensajes.errorGuardando', 'Error guardando datos')}: ${err.message}`); }
 }
 
 async function _addOperacion() {
@@ -646,7 +646,7 @@ async function _addOperacion() {
     const notas    = document.getElementById('notasOperacion')?.value.trim();
 
     if (!ticker || !fecha || isNaN(cantidad) || isNaN(precio)) {
-        alert(gestorIdiomas?.obtenerTexto('inversiones.camposObligatorios') || 'Ticker, fecha, cantidad y precio son obligatorios.');
+        showAlert(traducir('inversiones.camposObligatorios', 'Ticker, fecha, cantidad y precio son obligatorios.'));
         return;
     }
     try {
@@ -660,14 +660,17 @@ async function _addOperacion() {
         // Invalidate price cache for this ticker so refresh gets live price
         delete _inv.priceCache[ticker];
         await _refreshAll(true);
-    } catch (err) { alert('Error al guardar: ' + err.message); }
+    } catch (err) { showAlert(`${traducir('mensajes.errorGuardando', 'Error guardando datos')}: ${err.message}`); }
 }
 
 async function _deleteOperacion(id) {
-    const msg = gestorIdiomas?.obtenerTexto('inversiones.confirmarEliminarOp') || '¿Eliminar esta operación?';
-    if (!confirm(msg)) return;
-    try { await fetch(`/bolsa/operaciones/${id}`, { method: 'DELETE' }); await _refreshAll(true); }
-    catch (err) { alert('Error: ' + err.message); }
+    const msg = traducir('inversiones.confirmarEliminarOp', '¿Eliminar esta operación?');
+    if (!await showConfirm(msg)) return;
+    try {
+        const res = await fetch(`/bolsa/operaciones/${id}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
+        await _refreshAll(true);
+    } catch (err) { showAlert(`${traducir('mensajes.errorEliminando', 'Error eliminando datos')}: ${err.message}`); }
 }
 
 // ── Sub-tab DIVIDENDOS ─────────────────────────────────────────────────
@@ -950,7 +953,7 @@ async function _executeImport() {
     });
 
     const toImport = rows.filter((_, i) => checked.has(i));
-    if (!toImport.length) { alert(gestorIdiomas?.obtenerTexto('inversiones.sinOperacionesSeleccionadas') || 'No hay operaciones seleccionadas.'); return; }
+    if (!toImport.length) { showAlert(traducir('inversiones.sinOperacionesSeleccionadas', 'No hay operaciones seleccionadas.')); return; }
 
     if (confirm) { confirm.disabled = true; confirm.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${gestorIdiomas?.obtenerTexto('formularios.importando') || 'Importando…'}`; }
 

@@ -1,6 +1,6 @@
 /**
  * Sistema de modales personalizados
- * Reemplaza alert() y confirm() nativos sin perder foco
+ * Reemplaza alert(), confirm() y prompt() nativos sin perder foco
  */
 
 // Referencias al modal
@@ -9,8 +9,10 @@ const modalTitle = document.getElementById('customModalTitle');
 const modalMessage = document.getElementById('customModalMessage');
 const modalConfirm = document.getElementById('customModalConfirm');
 const modalCancel = document.getElementById('customModalCancel');
+const modalInput = document.getElementById('customModalInput');
 
 let modalResolve = null;
+let modalEsPrompt = false;
 let toastContainer = null;
 
 function ensureToastContainer() {
@@ -125,6 +127,7 @@ window.showAlert = function(message, title = 'Información') {
         modalMessage.textContent = message;
         modalConfirm.textContent = traducir('formularios.aceptar', 'Aceptar');
         modalCancel.style.display = 'none';
+        mostrarCampo(false);
         
         modal.classList.add('show');
         modalConfirm.focus();
@@ -150,11 +153,42 @@ window.showConfirm = function(message, title = 'Confirmar') {
         modalConfirm.textContent = traducir('formularios.si', 'Sí');
         modalCancel.textContent = traducir('formularios.no', 'No');
         modalCancel.style.display = 'inline-block';
+        mostrarCampo(false);
         
         modal.classList.add('show');
         modalConfirm.focus();
     });
 };
+
+/**
+ * Pide un texto (sustituye a prompt()).
+ * @param {string} message - Pregunta
+ * @param {string} [valorInicial]
+ * @param {string} [title]
+ * @returns {Promise<string|null>} el texto, o null si cancela
+ */
+window.showPrompt = function(message, valorInicial = '', title = 'Confirmar') {
+    return new Promise((resolve) => {
+        modalResolve = resolve;
+        modalTitle.textContent = title === 'Confirmar' ? traducir('modal.confirmar', 'Confirmar') : title;
+        modalMessage.textContent = message;
+        modalConfirm.textContent = traducir('formularios.aceptar', 'Aceptar');
+        modalCancel.textContent = traducir('formularios.cancelar', 'Cancelar');
+        modalCancel.style.display = 'inline-block';
+        mostrarCampo(true, valorInicial);
+
+        modal.classList.add('show');
+        modalInput.focus();
+        modalInput.select();
+    });
+};
+
+function mostrarCampo(visible, valor = '') {
+    modalEsPrompt = visible;
+    if (!modalInput) return;
+    modalInput.hidden = !visible;
+    modalInput.value = visible ? String(valor ?? '') : '';
+}
 
 // Cerrar el modal y resolver la promesa pendiente (una sola vez).
 function closeModal() {
@@ -164,6 +198,8 @@ function closeModal() {
 function responder(valor) {
     closeModal();
     if (modalResolve) {
+        // En un prompt: aceptar → el texto; cancelar → null.
+        if (modalEsPrompt) valor = valor ? modalInput.value : null;
         modalResolve(valor);
         modalResolve = null;
     }

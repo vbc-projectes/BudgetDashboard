@@ -625,11 +625,7 @@ function initMetricsInfoPanel() {
 }
 
 function showUserError(message) {
-    if (typeof showAlert === 'function') {
-        showAlert(message);
-        return;
-    }
-    alert(message);
+    window.showAlert(message);
 }
 
 function resetUserScopedState() {

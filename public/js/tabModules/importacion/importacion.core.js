@@ -22,11 +22,7 @@ const showAlert = (mensaje, tipo = 'info') => {
     } else if (tipo === 'warning' || tipo === 'warn') {
         titulo = 'Advertencia';
     }
-    if (typeof modalAlert === 'function') {
-        return modalAlert(mensaje, titulo);
-    }
-    // Fallback por si el modal no está disponible
-    alert(mensaje);
+    return modalAlert(mensaje, titulo);
 };
 
 const showInfoToast = (mensaje) => {
@@ -439,8 +435,8 @@ async function guardarPresetActual() {
         return;
     }
 
-    const nombre = window.prompt(traducir('importacion.nombrePresetMapeo', 'Nombre del preset de mapeo:'), estadoImportacion.presetSeleccionado || traducir('importacion.presetBancoDefault', 'Preset banco'));
-    if (!nombre) return;
+    const nombre = await window.showPrompt(traducir('importacion.nombrePresetMapeo', 'Nombre del preset de mapeo:'), estadoImportacion.presetSeleccionado || traducir('importacion.presetBancoDefault', 'Preset banco'));
+    if (!nombre || !nombre.trim()) return;
 
     const presets = obtenerPresetsMapeo();
     const id = `${Date.now()}_${Math.random().toString(16).slice(2, 8)}`;
@@ -476,9 +472,7 @@ async function eliminarPresetSeleccionado() {
     const select = document.getElementById('selectPresetMapeo');
     if (!select || !select.value) return;
 
-    const confirmed = typeof window.showConfirm === 'function'
-        ? await window.showConfirm(traducir('importacion.confirmarEliminarPreset', '¿Eliminar este preset de mapeo?'), 'Confirmar')
-        : window.confirm('¿Eliminar este preset de mapeo?');
+    const confirmed = await window.showConfirm(traducir('importacion.confirmarEliminarPreset', '¿Eliminar este preset de mapeo?'), 'Confirmar');
     if (!confirmed) return;
 
     const presets = obtenerPresetsMapeo().filter((p) => p.id !== select.value);

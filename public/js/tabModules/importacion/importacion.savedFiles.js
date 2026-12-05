@@ -151,9 +151,7 @@
 
     async function eliminarArchivo(archivoId, nombreArchivo, ctx) {
         const { showInfoToast, showSuccessToast, showErrorToast, cargarListadoArchivos } = ctx;
-        const confirmar = (typeof window.showConfirm === 'function')
-            ? await window.showConfirm(`${traducir('importacion.confirmEliminar')} "${nombreArchivo}"?`, 'Confirmar')
-            : confirm(`${traducir('importacion.confirmEliminar')} "${nombreArchivo}"?`);
+        const confirmar = await window.showConfirm(`${traducir('importacion.confirmEliminar')} "${nombreArchivo}"?`, 'Confirmar');
         if (!confirmar) return;
 
         try {
