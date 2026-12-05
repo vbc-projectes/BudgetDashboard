@@ -39,29 +39,8 @@ window.API = {
         }
 
         const method = options.method || 'GET';
-        let body = null;
-
-        // Manejar FormData (para importación de archivos)
-        if (options.body instanceof FormData) {
-            // Convertir FormData a objeto para IPC
-            body = {};
-            const file = options.body.get('archivo');
-            const nombre = options.body.get('nombre');
-            
-            if (file instanceof Blob) {
-                // Leer el archivo como ArrayBuffer y convertir a base64
-                const arrayBuffer = await file.arrayBuffer();
-                const bytes = new Uint8Array(arrayBuffer);
-                let binary = '';
-                for (let i = 0; i < bytes.length; i++) {
-                    binary += String.fromCharCode(bytes[i]);
-                }
-                body.contenido = btoa(binary);
-                body.filename = nombre || file.name || 'archivo.csv';
-            }
-        } else if (options.body) {
-            body = JSON.parse(options.body);
-        }
+        // El frontend solo envía JSON (desde BUG-05 tampoco FormData).
+        const body = options.body ? JSON.parse(options.body) : null;
 
         try {
             // Mapeo de URLs a canales IPC
