@@ -195,6 +195,24 @@
         return csv.join('\n');
     }
 
+    /**
+     * BUG-05: el servidor espera JSON { filename, contenido (base64) } en web y en
+     * Electron. Antes la web mandaba FormData, que /api/importacion/guardar no lee.
+     */
+    async function subirCsv(nombre, datosRaw) {
+        const payload = {
+            filename: nombre.replace(/\.[^/.]+$/, '') + '.csv',
+            contenido: btoa(unescape(encodeURIComponent(convertirDatosACSV(datosRaw))))
+        };
+        if (window.electronAPI?.importSave) return window.electronAPI.importSave(payload);
+        const response = await fetch('/api/importacion/guardar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        return response.json();
+    }
+
     async function guardarDatosEnServidor(nombre, ctx) {
         const { estadoImportacion, showInfoToast, cargarListadoArchivos } = ctx;
         if (!estadoImportacion.datosRaw || estadoImportacion.datosRaw.length === 0) return;
@@ -202,20 +220,7 @@
         try {
             showInfoToast('⏳ ' + traducir('importacion.guardandoArchivo'));
 
-            const csv = convertirDatosACSV(estadoImportacion.datosRaw);
-            const nombreArchivo = nombre.replace(/\.[^/.]+$/, '') + '.csv';
-            let data;
-            if (window.electronAPI?.importSave) {
-                const contenido = btoa(unescape(encodeURIComponent(csv)));
-                data = await window.electronAPI.importSave({ filename: nombreArchivo, contenido });
-            } else {
-                const formData = new FormData();
-                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-                formData.append('archivo', blob, nombreArchivo);
-                formData.append('nombre', nombreArchivo);
-                const response = await fetch('/api/importacion/guardar', { method: 'POST', body: formData });
-                data = await response.json();
-            }
+            const data = await subirCsv(nombre, estadoImportacion.datosRaw);
             if (!data.success) return;
 
             estadoImportacion.archivoGuardado = true;
@@ -234,20 +239,7 @@
 
         try {
             showInfoToast('⏳ ' + traducir('importacion.guardandoArchivo'));
-            const csv = convertirDatosACSV(estadoImportacion.datosRaw);
-            const nombreArchivo = nombre.replace(/\.[^/.]+$/, '') + '.csv';
-            let data;
-            if (window.electronAPI?.importSave) {
-                const contenido = btoa(unescape(encodeURIComponent(csv)));
-                data = await window.electronAPI.importSave({ filename: nombreArchivo, contenido });
-            } else {
-                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-                const formData = new FormData();
-                formData.append('archivo', blob, nombreArchivo);
-                formData.append('nombre', nombreArchivo);
-                const response = await fetch('/api/importacion/guardar', { method: 'POST', body: formData });
-                data = await response.json();
-            }
+            const data = await subirCsv(nombre, estadoImportacion.datosRaw);
             if (!data.success) {
                 showErrorToast('❌ ' + traducir('importacion.errorGuardandoArchivo') + ': ' + data.error);
                 return;
