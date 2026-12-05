@@ -47,24 +47,14 @@ function initGastosCalendar() {
         return { today, upcoming, total: upcoming.reduce((s, g) => s + (g.monto || 0), 0) };
     }
 
-    // Simplified IPC adjustment for frontend display (full calculation is backend-side)
-    function calcMontoIpcFront(monto, ipcPorcentaje, desdeYYYYMM, targetYYYYMM) {
-        if (!ipcPorcentaje || ipcPorcentaje <= 0) return monto;
-        const dyear = parseInt((desdeYYYYMM || '').split('-')[0]);
-        const tyear = parseInt((targetYYYYMM || '').split('-')[0]);
-        if (!dyear || !tyear || tyear <= dyear) return monto;
-        return monto * Math.pow(1 + ipcPorcentaje / 100, tyear - dyear);
-    }
+    // BUG-14: mismas reglas que el dashboard (public/js/shared/recurrentes.js).
+    const { calcularMontoIpc, esMesDePago } = window.Recurrentes;
 
     function esMensualActivoFront(mesStr, desde, hasta, frecuenciaMeses) {
         const d = desde || '0000-00';
         const h = hasta || '9999-12';
         if (mesStr < d || mesStr > h) return false;
-        const fm = frecuenciaMeses > 1 ? frecuenciaMeses : 1;
-        if (fm === 1) return true;
-        const [dy, dm] = d.split('-').map(Number);
-        const [ty, tm] = mesStr.split('-').map(Number);
-        return ((ty - dy) * 12 + (tm - dm)) % fm === 0;
+        return esMesDePago(d, mesStr, frecuenciaMeses);
     }
 
     function fmtEur(n) {
@@ -84,7 +74,7 @@ function initGastosCalendar() {
             .filter(g => esMensualActivoFront(mesStr, g.desde, g.hasta, g.frecuencia_meses || 1))
             .map(g => ({
                 ...g,
-                monto_mes: calcMontoIpcFront(g.monto, g.ipc_porcentaje, g.desde, mesStr)
+                monto_mes: calcularMontoIpc(g.monto, g.ipc_porcentaje, g.desde, mesStr)
             }));
 
         const totalP = puntuales.reduce((s, g) => s + (g.monto || 0), 0);

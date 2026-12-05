@@ -2,6 +2,9 @@
  * Utilidades para cálculos financieros y manejo de fechas
  */
 
+// IPC y frecuencia de pago: reglas compartidas con el navegador (BUG-14).
+const { parseIpcDate, contarAniosCompletos, calcularMontoIpc, esMesDePago } = require('../../public/js/shared/recurrentes');
+
 /**
  * Calcula el interés generado en un rango de fechas
  */
@@ -143,52 +146,6 @@ function generarArrayMeses(desde, hasta, initialValue = { total: 0 }) {
     return meses;
 }
 
-// Memoiza el parseo de fechas: fechaBase/fechaObjetivo se repiten muchas veces
-// (una vez por cada combinación fila×mes en los bucles de agregación del dashboard),
-// así que cachear evita re-parsear y re-asignar Date para el mismo string una y otra vez.
-const _ipcDateCache = new Map();
-function parseIpcDate(value) {
-    if (!value) return null;
-    if (value instanceof Date) return value;
-    let d = _ipcDateCache.get(value);
-    if (d === undefined) {
-        if (/^\d{4}-\d{2}$/.test(value)) {
-            const [y, m] = value.split('-').map(Number);
-            d = new Date(y, m - 1, 1);
-        } else {
-            d = new Date(value);
-        }
-        _ipcDateCache.set(value, d);
-    }
-    return d;
-}
-
-function contarAniosCompletos(desdeDate, hastaDate) {
-    if (!desdeDate || !hastaDate || Number.isNaN(desdeDate.getTime()) || Number.isNaN(hastaDate.getTime())) {
-        return 0;
-    }
-    if (hastaDate < desdeDate) return 0;
-    let years = hastaDate.getFullYear() - desdeDate.getFullYear();
-    // Equivalente a construir el aniversario (desdeDate + years) y compararlo con
-    // hastaDate, pero sin asignar un Date nuevo en cada llamada.
-    const desdeMonth = desdeDate.getMonth(), desdeDay = desdeDate.getDate();
-    const hastaMonth = hastaDate.getMonth(), hastaDay = hastaDate.getDate();
-    if (hastaMonth < desdeMonth || (hastaMonth === desdeMonth && hastaDay < desdeDay)) {
-        years -= 1;
-    }
-    return Math.max(0, years);
-}
-
-function calcularMontoIpc(monto, ipcPorcentaje, fechaBase, fechaObjetivo) {
-    const ipc = parseFloat(ipcPorcentaje);
-    if (!ipc || ipc <= 0) return monto;
-    const baseDate = parseIpcDate(fechaBase);
-    const targetDate = parseIpcDate(fechaObjetivo);
-    const years = contarAniosCompletos(baseDate, targetDate);
-    if (years <= 0) return monto;
-    return monto * Math.pow(1 + (ipc / 100), years);
-}
-
 /**
  * Calcula si un registro mensual está activo en un mes específico
  * @param {string} mes - Mes en formato YYYY-MM
@@ -211,21 +168,6 @@ function _parseDia28(yyyyMm) {
     return d;
 }
 const _SIN_FECHA_FIN = new Date(9999, 11, 31);
-
-/**
- * ¿Toca pagar en `mes` un recurrente que empieza en `registroDesde` y se paga cada
- * `frecuenciaMeses` meses? Solo mira la frecuencia, no los límites desde/hasta.
- * @param {string} registroDesde YYYY-MM
- * @param {string} mes YYYY-MM
- * @param {number} [frecuenciaMeses=1]
- */
-function esMesDePago(registroDesde, mes, frecuenciaMeses = 1) {
-    const fm = frecuenciaMeses > 1 ? frecuenciaMeses : 1;
-    if (fm === 1) return true;
-    const [dy, dm] = registroDesde.split('-').map(Number);
-    const [ty, tm] = mes.split('-').map(Number);
-    return ((ty - dy) * 12 + (tm - dm)) % fm === 0;
-}
 
 /** YYYY-MM a partir de año y mes (1-12). */
 function ym(anio, mes) {
