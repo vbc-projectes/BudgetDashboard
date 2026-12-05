@@ -9,7 +9,8 @@
         .replace(/[^a-z0-9]+/g, ' ')
         .trim();
 
-    const escapeHtml = (texto) => String(texto || '')
+    // Única función de escape HTML del frontend (DUP-06). `0` se muestra como "0", no como ''.
+    const escapeHtml = (texto) => (texto === null || texto === undefined ? '' : String(texto))
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')

@@ -510,7 +510,7 @@ function renderInicioProximosGastos(gastosPuntuales, desde, hasta) {
         return;
     }
 
-    const escH = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const escH = window.TabTextUtils.escapeHtml;
 
     listEl.innerHTML = shown.map(g => {
         const diffDays = Math.round((g._date - today) / (1000 * 60 * 60 * 24));
@@ -577,7 +577,7 @@ function renderInicioProximosGastosFijo(gastosPuntuales) {
         return;
     }
 
-    const escH = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const escH = window.TabTextUtils.escapeHtml;
 
     listEl.innerHTML = shown.map(g => {
         const diffDays = Math.round((g._date - today) / (1000 * 60 * 60 * 24));

@@ -21,14 +21,7 @@ class TransactionManager {
 
     /** Escapa HTML para evitar XSS al insertar texto de usuario en innerHTML */
     escapeHtml(text) {
-        if (text === null || text === undefined) return '';
-        const str = String(text);
-        return str
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
+        return window.TabTextUtils.escapeHtml(text);
     }
 
     formatCurrency(monto, options = {}) {

@@ -153,15 +153,7 @@
     }
 
     function escaparHtml(valor) {
-        if (global.TabTextUtils && typeof global.TabTextUtils.escapeHtml === 'function') {
-            return global.TabTextUtils.escapeHtml(valor);
-        }
-        return String(valor ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
+        return global.TabTextUtils.escapeHtml(valor);
     }
 
     function renderCilindrosPorcentajes(containerId, config) {

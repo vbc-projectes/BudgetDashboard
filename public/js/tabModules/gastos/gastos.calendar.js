@@ -298,7 +298,7 @@ function initGastosCalendar() {
     }
 
     function escHtml(str) {
-        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        return window.TabTextUtils.escapeHtml(str);
     }
 
     function escAttr(str) {

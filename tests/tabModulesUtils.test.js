@@ -104,3 +104,22 @@ describe('tabModules shared utils', () => {
         expect(global.TabUiCommonUtils.parseLocaleAmount('€ 9.876,50')).toBeCloseTo(9876.5, 2);
     });
 });
+
+describe('TabTextUtils.escapeHtml (DUP-06)', () => {
+    beforeAll(() => {
+        global.window = global;
+        delete global.TabTextUtils;
+        jest.resetModules();
+        require('../public/js/tabModules/utils/textUtils.js');
+    });
+    afterAll(() => {
+        delete global.window;
+        delete global.TabTextUtils;
+    });
+    test('escapa comillas simples y muestra 0', () => {
+        expect(global.TabTextUtils.escapeHtml("a'b")).toBe('a&#39;b');
+        expect(global.TabTextUtils.escapeHtml(0)).toBe('0');
+        expect(global.TabTextUtils.escapeHtml(null)).toBe('');
+        expect(global.TabTextUtils.escapeHtml(undefined)).toBe('');
+    });
+});
