@@ -23,6 +23,7 @@ const {
     removeUserPin,
     verifyUserPin
 } = require('../config/userManager');
+const { normalizeUserIcon } = require('../utils/validation');
 
 // Services
 const PuntualService = require('../services/PuntualService');
@@ -165,8 +166,7 @@ function registerIpcHandlers() {
 
     safeHandle('set-user-icon', async (event, data) => {
         const name = normalizeUserName(data?.name);
-        const icon = typeof data?.icon === 'string' ? data.icon.trim() : '';
-        if (!icon) throw new Error('Icono de usuario requerido');
+        const icon = normalizeUserIcon(data?.icon);
         ensureUserFolders(name);
         const profile = setUserIcon(name, icon);
         return { success: true, profile };

@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const config = require('./config');
+const { normalizeUserIcon } = require('../utils/validation');
 
 const USERS_ROOT = path.isAbsolute(config.USERS_ROOT)
     ? config.USERS_ROOT
@@ -98,7 +99,7 @@ function saveUserProfile(name, profile) {
 
 function setUserIcon(name, icon) {
     const profile = readUserProfile(name);
-    profile.icon = icon;
+    profile.icon = normalizeUserIcon(icon);
     return saveUserProfile(name, profile);
 }
 

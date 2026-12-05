@@ -62,7 +62,9 @@ function errorHandler(err, req, res, next) {
         // Delegate to Express's default handler instead of trying to send again.
         return next(err);
     }
-    res.status(500).json({
+    // Los errores de validación llevan err.status (4xx); el resto es un 500.
+    const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+    res.status(status).json({
         error: err.message || 'Internal server error',
         details: config.NODE_ENV === 'development' ? err.stack : undefined
     });

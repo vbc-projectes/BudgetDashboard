@@ -28,4 +28,21 @@ function validateImportItem(item) {
     }
 }
 
-module.exports = { validateImportItem };
+function badRequest(message) {
+    const err = new Error(message);
+    err.status = 400;
+    return err;
+}
+
+// SEG-03: el icono se pinta en el selector de perfil, así que solo se admite un
+// emoji (secuencias ZWJ y variantes incluidas) o una clase "fa-*" heredada.
+const USER_ICON_RE = /^(?:fa-[a-z0-9-]{1,40}|(?=.*(?:\p{Extended_Pictographic}|\p{Regional_Indicator}))(?:\p{Extended_Pictographic}|\p{Emoji_Component}|\u200d|\ufe0f){1,16})$/u;
+
+function normalizeUserIcon(icon) {
+    const value = typeof icon === 'string' ? icon.trim() : '';
+    if (!value) throw badRequest('Icono de usuario requerido');
+    if (!USER_ICON_RE.test(value)) throw badRequest('Icono de usuario inválido');
+    return value;
+}
+
+module.exports = { validateImportItem, normalizeUserIcon, badRequest };

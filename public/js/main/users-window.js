@@ -113,12 +113,14 @@ const AVATAR_COLORS = [
 
 // Helper i18n para users-window (gestorIdiomas puede no estar disponible en unit tests)
 // Renderiza el interior de un avatar: emoji o icono FA legacy
+// SEG-03: el icono viene del perfil (editable por API); nunca se inserta sin escapar.
 function _renderAvatarInner(icon, size) {
-    if (!icon) icon = DEFAULT_USER_ICON;
-    if (icon.startsWith('fa-')) {
-        return '<i class="fas ' + icon + '" style="font-size:' + (size || '3.2rem') + ';color:#fff;"></i>';
+    if (typeof icon !== 'string' || !icon) icon = DEFAULT_USER_ICON;
+    const fontSize = /^[\d.]+rem$/.test(size || '') ? size : '3.2rem';
+    if (/^fa-[a-z0-9-]+$/.test(icon)) {
+        return '<i class="fas ' + icon + '" style="font-size:' + fontSize + ';color:#fff;"></i>';
     }
-    return '<span style="font-size:' + (size || '3.2rem') + ';line-height:1;display:block;text-align:center;">' + icon + '</span>';
+    return '<span style="font-size:' + fontSize + ';line-height:1;display:block;text-align:center;">' + window.TabTextUtils.escapeHtml(icon) + '</span>';
 }
 
 function setMaximizeButtonState(isMaximized) {

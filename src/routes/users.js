@@ -20,6 +20,7 @@ const {
     removeUserPin,
     verifyUserPin
 } = require('../config/userManager');
+const { normalizeUserIcon } = require('../utils/validation');
 
 const router = express.Router();
 
@@ -66,8 +67,7 @@ router.get('/users/profile', async (req, res, next) => {
 router.post('/users/icon', async (req, res, next) => {
     try {
         const name = normalizeUserName(req.body?.name);
-        const icon = typeof req.body?.icon === 'string' ? req.body.icon.trim() : '';
-        if (!icon) return res.status(400).json({ error: 'Icono de usuario requerido' });
+        const icon = normalizeUserIcon(req.body?.icon); // 400 si no es un emoji/fa-* (SEG-03)
         ensureUserFolders(name);
         const profile = setUserIcon(name, icon);
         res.json({ success: true, profile });

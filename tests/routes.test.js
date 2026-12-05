@@ -353,7 +353,7 @@ describe('users routes', () => {
             readLastUser:      jest.fn().mockReturnValue('TestUser'),
             saveLastUser:      jest.fn(),
             readUserProfile:   jest.fn().mockReturnValue({ icon: 'default' }),
-            setUserIcon:       jest.fn().mockReturnValue({ icon: 'star' }),
+            setUserIcon:       jest.fn().mockReturnValue({ icon: '⭐' }),
             ...overrides
         }));
         require('../src/routes/users');
@@ -405,18 +405,20 @@ describe('users routes', () => {
         expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ profile: { icon: 'default' } }));
     });
 
-    test('POST /users/icon returns 400 when icon is missing', async () => {
+    test.each(['', '<img src=x onerror=alert(1)>'])('POST /users/icon rechaza %j con un error 400', async (icon) => {
         const c = loadUsersRoutes();
         const res = mockRes();
-        await c['POST /users/icon']({ body: { name: 'Carlos', icon: '' } }, res, jest.fn());
-        expect(res.status).toHaveBeenCalledWith(400);
+        const next = jest.fn();
+        await c['POST /users/icon']({ body: { name: 'Carlos', icon } }, res, next);
+        expect(next).toHaveBeenCalledWith(expect.objectContaining({ status: 400 }));
+        expect(res.json).not.toHaveBeenCalled();
     });
 
     test('POST /users/icon sets icon and returns profile', async () => {
         const c = loadUsersRoutes();
         const res = mockRes();
-        await c['POST /users/icon']({ body: { name: 'Carlos', icon: 'star' } }, res, jest.fn());
-        expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true, profile: { icon: 'star' } }));
+        await c['POST /users/icon']({ body: { name: 'Carlos', icon: '⭐' } }, res, jest.fn());
+        expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true, profile: { icon: '⭐' } }));
     });
 });
 
