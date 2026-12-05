@@ -197,6 +197,11 @@ describe('importacion bancaria full flow', () => {
         expect(successAlert).toBe(true);
     });
 
+    test('BUG-40: el gráfico de evolución del saldo se genera (antes ReferenceError: t)', () => {
+        expect(() => window.generarGraficoEvolucionSaldo([], [], ['Saldo'])).not.toThrow();
+        expect(window.ImportacionCharts.generarGraficoEvolucionSaldo).toHaveBeenCalled();
+    });
+
     test('BUG-04: al cambiar de usuario el borrador del anterior desaparece y no vuelve', () => {
         window.eval(fs.readFileSync(path.join(__dirname, '../public/js/main/users-window.js'), 'utf8'));
         window.scrollPositions = {};

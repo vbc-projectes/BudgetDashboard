@@ -1362,8 +1362,7 @@ function generarGraficoEvolucionSaldo(datos, datosRaw, columnasSaldo) {
             estadoImportacion,
             parseDate,
             parseImporte,
-            showAlert,
-            t
+            showAlert
         });
     }
 }
