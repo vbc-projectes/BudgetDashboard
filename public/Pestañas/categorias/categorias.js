@@ -161,110 +161,39 @@ function initCategorias() {
         });
     }
 
-    // ===== Agregar categoría Gasto =====
-    btnAgregarGasto.addEventListener('click', async () => {
-        const nombre = inputGasto.value.trim();
+    // ===== Agregar categoría (gasto / ingreso / impuestos) =====
+    async function agregarCategoria(input, tipo) {
+        const nombre = input.value.trim();
         if (!nombre) {
-            inputGasto.focus();
+            input.focus();
             return;
         }
-        
+
         try {
             const res = await fetch('/add/categoria', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nombre, tipo: 'gasto' })
+                body: JSON.stringify({ nombre, tipo })
             });
 
             if (res.ok) {
-                inputGasto.value = '';
+                input.value = '';
                 cargarCategorias();
             } else {
                 const error = await res.json();
-                const msg = typeof gestorIdiomas !== 'undefined'
-                    ? gestorIdiomas.obtenerTexto('categorias.errorAgregar').replace('{error}', error.error || gestorIdiomas.obtenerTexto('categorias.noPudoAgregar'))
-                    : 'Error: ' + (error.error || 'No se pudo agregar la categoría');
-                showAlert(msg);
+                const detalle = error.error || traducir('categorias.noPudoAgregar', 'No se pudo agregar la categoría');
+                showAlert(traducir('categorias.errorAgregar', 'Error: {error}').replace('{error}', detalle));
                 console.error('Error agregando categoría:', error);
             }
         } catch (err) {
             console.error('Error en fetch:', err);
-            const msg = typeof gestorIdiomas !== 'undefined'
-                ? gestorIdiomas.obtenerTexto('categorias.errorConexion').replace('{error}', err.message)
-                : 'Error de conexión: ' + err.message;
-            showAlert(msg);
+            showAlert(traducir('categorias.errorConexion', 'Error de conexión: {error}').replace('{error}', err.message));
         }
-    });
+    }
 
-    // ===== Agregar categoría Ingreso =====
-    btnAgregarIngreso.addEventListener('click', async () => {
-        const nombre = inputIngreso.value.trim();
-        if (!nombre) {
-            inputIngreso.focus();
-            return;
-        }
-        
-        try {
-            const res = await fetch('/add/categoria', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nombre, tipo: 'ingreso' })
-            });
-
-            if (res.ok) {
-                inputIngreso.value = '';
-                cargarCategorias();
-            } else {
-                const error = await res.json();
-                const msg = typeof gestorIdiomas !== 'undefined'
-                    ? gestorIdiomas.obtenerTexto('categorias.errorAgregar').replace('{error}', error.error || gestorIdiomas.obtenerTexto('categorias.noPudoAgregar'))
-                    : 'Error: ' + (error.error || 'No se pudo agregar la categoría');
-                showAlert(msg);
-                console.error('Error agregando categoría:', error);
-            }
-        } catch (err) {
-            console.error('Error en fetch:', err);
-            const msg = typeof gestorIdiomas !== 'undefined'
-                ? gestorIdiomas.obtenerTexto('categorias.errorConexion').replace('{error}', err.message)
-                : 'Error de conexión: ' + err.message;
-            showAlert(msg);
-        }
-    });
-
-    // ===== Agregar categoría Impuestos =====
-    btnAgregarImpuestos.addEventListener('click', async () => {
-        const nombre = inputImpuestos.value.trim();
-        if (!nombre) {
-            inputImpuestos.focus();
-            return;
-        }
-        
-        try {
-            const res = await fetch('/add/categoria', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nombre, tipo: 'impuestos' })
-            });
-
-            if (res.ok) {
-                inputImpuestos.value = '';
-                cargarCategorias();
-            } else {
-                const error = await res.json();
-                const msg = typeof gestorIdiomas !== 'undefined'
-                    ? gestorIdiomas.obtenerTexto('categorias.errorAgregar').replace('{error}', error.error || gestorIdiomas.obtenerTexto('categorias.noPudoAgregar'))
-                    : 'Error: ' + (error.error || 'No se pudo agregar la categoría');
-                showAlert(msg);
-                console.error('Error agregando categoría:', error);
-            }
-        } catch (err) {
-            console.error('Error en fetch:', err);
-            const msg = typeof gestorIdiomas !== 'undefined'
-                ? gestorIdiomas.obtenerTexto('categorias.errorConexion').replace('{error}', err.message)
-                : 'Error de conexión: ' + err.message;
-            showAlert(msg);
-        }
-    });
+    btnAgregarGasto.addEventListener('click', () => agregarCategoria(inputGasto, 'gasto'));
+    btnAgregarIngreso.addEventListener('click', () => agregarCategoria(inputIngreso, 'ingreso'));
+    btnAgregarImpuestos.addEventListener('click', () => agregarCategoria(inputImpuestos, 'impuestos'));
 
     // Permitir agregar con Enter
     inputGasto.addEventListener('keypress', (e) => {
