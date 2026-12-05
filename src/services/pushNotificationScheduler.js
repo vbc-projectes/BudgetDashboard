@@ -11,9 +11,10 @@
 'use strict';
 
 const sqlite3 = require('sqlite3').verbose();
-const { dbAll, dbRun } = require('../utils/dbHelpers');
+const { dbAll } = require('../utils/dbHelpers');
 const { listUsers, getUserPaths } = require('../config/userManager');
 const { sendToSubscriptions } = require('./pushService');
+const suscripciones = require('./pushSubscriptions');
 const logger = require('../utils/logger');
 
 const NOTIFY_HOUR = 8;
@@ -48,18 +49,8 @@ function closeDb(database) {
 async function getSubscriptions(dbPath) {
     const database = await openDb(dbPath);
     try {
-        // Red de seguridad: si este usuario no se ha seleccionado desde que
-        // se añadió la migración de esta tabla, créala igualmente aquí.
-        await dbRun(database, `
-            CREATE TABLE IF NOT EXISTS push_subscriptions (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                endpoint TEXT NOT NULL UNIQUE,
-                p256dh TEXT NOT NULL,
-                auth TEXT NOT NULL,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            )
-        `);
-        return await dbAll(database, 'SELECT * FROM push_subscriptions');
+        await suscripciones.asegurarTabla(database);
+        return await suscripciones.listar(database);
     } finally {
         await closeDb(database);
     }
@@ -68,7 +59,7 @@ async function getSubscriptions(dbPath) {
 async function removeSubscription(dbPath, endpoint) {
     const database = await openDb(dbPath);
     try {
-        await dbRun(database, 'DELETE FROM push_subscriptions WHERE endpoint = ?', [endpoint]);
+        await suscripciones.borrar(database, endpoint);
     } finally {
         await closeDb(database);
     }

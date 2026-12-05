@@ -6,6 +6,7 @@
 
 const { webpush } = require('../config/vapid');
 const logger = require('../utils/logger');
+const suscripciones = require('./pushSubscriptions');
 
 /**
  * @param {Array<{endpoint, p256dh, auth}>} subscriptions
@@ -39,4 +40,24 @@ async function sendToSubscriptions(subscriptions, payload, { onGone } = {}) {
     return { enviadas, fallidas, errores };
 }
 
-module.exports = { sendToSubscriptions };
+/**
+ * Notificación de prueba a todos los dispositivos suscritos (POST /push/test).
+ * Sin ella, la única forma de saber si el circuito funciona era esperar a las
+ * 08:00 y además tener un pago ese día.
+ * @param conn conexión de la BD del usuario
+ */
+async function enviarPrueba(conn) {
+    const subs = await suscripciones.listar(conn);
+    if (subs.length === 0) return { enviadas: 0, fallidas: 0, total: 0, motivo: 'sin-suscripciones' };
+    const payload = JSON.stringify({
+        title: 'Notificación de prueba',
+        body: 'Si ves esto, las notificaciones de pagos están funcionando.',
+        url: '/'
+    });
+    const { enviadas, fallidas, errores } = await sendToSubscriptions(subs, payload, {
+        onGone: endpoint => suscripciones.borrar(conn, endpoint)
+    });
+    return { enviadas, fallidas, total: subs.length, errores };
+}
+
+module.exports = { sendToSubscriptions, enviarPrueba };
