@@ -468,7 +468,7 @@ Estos cambios **sí alteran el comportamiento** (corrigen errores). Se proponen 
 | `b215cbc` | Correcciones de lint sin cambio funcional: claves duplicadas con valor idéntico, escapes de regex, imports sin uso |
 | `9ce3656` | `ci.yml` (lint + test con cobertura); la release exige `test` (TST-01) |
 | `4d573d4` | Umbral de cobertura igual a la línea base (TST-04) |
-| *(README)* | README reescrito (DOC-01) |
+| `3d4948e` | README reescrito (DOC-01) |
 
 **Resultado al cerrar la fase:**
 - Tests: 147/147 ✅.
@@ -481,3 +481,30 @@ Estos cambios **sí alteran el comportamiento** (corrigen errores). Se proponen 
 |---|---|---|---|---|---|---|
 | BUG-34 🐞 | A | `public/Pestañas/inversiones/inversiones.js` (mapa ISIN, `'US0605051046': 'BA'`) | `US0605051046` es el ISIN de **Bank of America** (BAC), no de Boeing (BA, `US0970231058`): las operaciones importadas de BAC se registran como Boeing | Corregir el mapa (`US0605051046` → `BAC`; añadir `US0970231058` → `BA`) | S | Bajo |
 | REP-05 | B | `scriptVersion.js:227-252,363` + `.github/workflows/release.yml:183-190` | La release de GitHub se crea dos veces: `scriptVersion` llama a `gh release create` y, al hacer push del tag, el workflow publica otra con `softprops/action-gh-release`. Además `scriptVersion` compila en local (`npm run dist`) lo mismo que compila el CI | Elegir un único responsable: el CI compila y publica, y el script solo sube la versión, crea el tag, hace push y publica Docker | S | Bajo |
+
+### Fase B — Código muerto ✅
+
+| Commit | Cambio |
+|---|---|
+| `695238f` | Ficheros frontend sin cargar o sin consumidor: `currencyFormatter.js`, `dataTableManager.js`, `Pestañas/bolsa`, `Pestañas/assets`, stubs de `Pestañas/*`, `ingresos.assets.js` (MUE-01, MUE-02, MUE-03) |
+| `6031700` | API de assets (CRUD, `/sell/asset`), `desglose-sector`, `estadisticas-fiscales` y `asset-metadata` en rutas, IPC, `preload.js` y `apiConfig.js`. Se conservan `/asset-price` y `/asset-history` (los usa la vista de inversiones) y la tabla `assets` de la BD (MUE-04) |
+| `197f14b` | Funciones, variables y ramas muertas del frontend y de dos servicios; el fetch de `/sub_huchas/total` cuyo resultado se descartaba (MUE-08, MUE-10) |
+| `2310a96` | Backend: limpieza de caché inoperante en `ipcHandlers`, `getByCategory`, `getActiveDuring`, claves de `config` sin uso, `/import/gasto_puntual` e `/import/ingreso_puntual` inalcanzables (MUE-06, MUE-07, BUG-24) |
+| `78386ed` | Respaldos de `DashboardCoreUtils`, `TabTextUtils` e `ImportacionCoreUtils` que nunca se ejecutaban (MUE-09) |
+| `6955cbe` | Dependencias `cors` y `electron-rebuild`; `preload.js` fuera de la imagen Docker (MUE-13, MUE-14) |
+| `fd14c86` | i18n: 204 claves de `es` sin uso y sus equivalentes en los otros 5 idiomas; `es` pasa de 676 a 472 claves (MUE-11) |
+| `76c2a76` | CSS: 139 reglas con selectores que no casan con nada, 7 bloques idénticos (se borra la copia anterior, la que perdía en la cascada) y el `@keyframes spin` sobrescrito. −758 líneas (MUE-12, DUP-18) |
+
+**Resultado al cerrar la fase:**
+- Tests: 145/145 ✅. Los 2 que faltan respecto a la base probaban `IngresosAssetsModule` y el IPC de assets, que se han eliminado.
+- Cobertura: líneas 47,54 %, funciones 43,96 % (base 46,08 % y 42,08 %).
+- Lint: 0 problemas. A partir de aquí el CI debería pasar.
+
+**Criterio usado para i18n y CSS:**
+- Una clave i18n cuenta como usada si ella o un ancestro aparece como literal entre comillas en `public/**/*.{js,html}`. No se encontraron claves construidas dinámicamente.
+- Una clase o id CSS cuenta como usada si su nombre aparece como subcadena en cualquier `.js` o `.html` de `public/` (librerías incluidas), o si un prefijo suyo terminado en `-` aparece concatenado. Se excluye `noUi-*`. Dentro de `:is()` solo se quita la alternativa muerta.
+
+**No tocado en esta fase (y por qué):**
+- Variables `:root` de `04-layout-refinements.css` que `temas.js` sobrescribe en línea (MUE-12). Se usan durante el primer pintado, antes de que cargue el tema; quitarlas provocaría un parpadeo. Se revisa en D4.
+- Huecos de traducción ya existentes: `ca` no tiene 33 claves de `es`, y `pt`, `fr` y `eu` no tienen 39. Antes eran 40 y 46. Caen al texto por defecto; no es código muerto.
+- Duplicados de namespace `taxes.*` / `impuestos.*` (MUE-11). Unificarlos cambia claves en uso; va en C.
