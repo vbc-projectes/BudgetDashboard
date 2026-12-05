@@ -1988,7 +1988,7 @@ function convertirDatosACSV(datos) {
 }
 
 window.persistirBorradorImportacion = persistirBorradorImportacion;
-window.resetEstadoImportacion = resetEstadoImportacion;
+window.addEventListener('dbe:user-changed', resetEstadoImportacion);
 
 // Asegurarse de que se llama cuando se carga la pestaña
 console.log('✅ Script importacionBancaria.js cargado');

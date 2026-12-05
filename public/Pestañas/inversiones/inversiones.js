@@ -8,8 +8,8 @@
  */
 
 // ── State (persiste en window para sobrevivir reconstrucciones del DOM) ─
-if (!window._inv) {
-    window._inv = {
+function _estadoInicialInv() {
+    return {
         operaciones: [],
         dividendos:  [],
         posiciones:  [],
@@ -24,7 +24,16 @@ if (!window._inv) {
         dataTs:      0      // timestamp del último fetch completo
     };
 }
+if (!window._inv) window._inv = _estadoInicialInv();
 const _inv = window._inv;
+
+// BUG-11: al cambiar de usuario se vacía la cartera del anterior. Se reinicia
+// en el sitio porque todo el módulo usa esta misma referencia.
+window.addEventListener('dbe:user-changed', () => {
+    ['chartAlloc', 'chartPnl', 'chartEvol', 'chartCR'].forEach(k => _inv[k]?.destroy?.());
+    Object.assign(_inv, _estadoInicialInv());
+    _importPendingRows = [];
+});
 
 // ── Format helpers ─────────────────────────────────────────────────────
 // SEG-05: ticker, empresa, notas, ISIN… vienen del usuario o de un CSV de broker.

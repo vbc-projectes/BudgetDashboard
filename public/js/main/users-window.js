@@ -634,12 +634,10 @@ function showUserError(message) {
 
 function resetUserScopedState() {
     Object.keys(scrollPositions).forEach(key => delete scrollPositions[key]);
-    // BUG-04: el módulo de importación guarda su propia referencia al estado.
-    if (typeof window.resetEstadoImportacion === 'function') {
-        window.resetEstadoImportacion();
-    } else {
-        delete window.estadoImportacion;
-    }
+    delete window._dashData;
+    // Los módulos con estado propio del usuario (importación, inversiones…) se
+    // limpian al oír este evento (BUG-04, BUG-11).
+    window.dispatchEvent(new CustomEvent('dbe:user-changed'));
     resumenData = null;
     cargandoResumen = false;
     portfolioResultCache = null;
