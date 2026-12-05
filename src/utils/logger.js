@@ -25,6 +25,8 @@ const logger = {
     warn:  (...a) => emit('warn',  a),
     info:  (...a) => emit('info',  a),
     debug: (...a) => emit('debug', a),
+    /** ¿Se emiten los mensajes de este nivel? */
+    enabled: (level) => (LEVELS[level] ?? LEVELS.debug) <= currentLevel,
 };
 
 module.exports = logger;
