@@ -86,4 +86,23 @@ describe('ImportService deduplicación (gastos_reales)', () => {
         expect(r.duplicados).toHaveLength(0);
         expect(await dbAll(db, 'SELECT * FROM gastos_reales')).toHaveLength(2);
     });
+
+    test('BUG-02: reimportar el mismo lote omite los duplicados', async () => {
+        await importBatch(reales, [mov(), mov({ descripcion: 'Farmacia' })], opts);
+        const r = await importBatch(reales, [mov(), mov({ descripcion: 'Nuevo' })], opts);
+        expect(r).toMatchObject({ success: true, exitosos: 1 });
+        expect(r.duplicados).toHaveLength(1);
+        expect(await dbAll(db, 'SELECT * FROM gastos_reales')).toHaveLength(3);
+    });
+});
+
+describe('BaseService.add guarda notas (BUG-02)', () => {
+    test('las notas del alta no se pierden', async () => {
+        await runMigrations();
+        await dbRun(db, "INSERT OR IGNORE INTO categorias (nombre, tipo) VALUES ('Notas test', 'gasto')");
+        const { id } = await dbGet(db, "SELECT id FROM categorias WHERE nombre = 'Notas test'");
+        await new PuntualService('gastos_puntuales').add({ fecha: '2026-05-01', descripcion: 'Con nota', monto: 5, categoria_id: id, notas: 'recordatorio' });
+        const row = await dbGet(db, "SELECT notas FROM gastos_puntuales WHERE descripcion = 'Con nota'");
+        expect(row.notas).toBe('recordatorio');
+    });
 });

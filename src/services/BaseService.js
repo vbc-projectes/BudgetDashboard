@@ -15,6 +15,7 @@ class BaseService {
         this.hasBruto = this.hasIncome && this.tableName !== 'ingresos_reales';
         this.hasIpc = this.tableName === 'gastos_mensuales';
         this.hasNotas = !tableName.includes('_reales') && tableName !== 'cuenta_remunerada';
+        this.hasHashDedup = tableName.includes('_reales');
     }
 
     /**
@@ -52,7 +53,7 @@ class BaseService {
      * @param {Object} data - Record data
      */
     async add(data) {
-        const { descripcion, monto, bruto, categoria_id, fecha, desde, hasta, archivo_origen, ipc_porcentaje, frecuencia_meses } = data;
+        const { descripcion, monto, bruto, categoria_id, fecha, desde, hasta, archivo_origen, ipc_porcentaje, frecuencia_meses, notas, hash_dedup } = data;
 
         // Build INSERT based on table structure
         const columns = ['descripcion', 'monto', 'categoria_id'];
@@ -100,6 +101,18 @@ class BaseService {
             columns.push('archivo_origen');
             placeholders.push('?');
             values.push(archivo_origen);
+        }
+
+        if (this.hasNotas && notas !== undefined) {
+            columns.push('notas');
+            placeholders.push('?');
+            values.push(notas || null);
+        }
+
+        if (this.hasHashDedup && hash_dedup) {
+            columns.push('hash_dedup');
+            placeholders.push('?');
+            values.push(hash_dedup);
         }
 
         const sql = `INSERT INTO ${this.tableName} (${columns.join(', ')}) VALUES (${placeholders.join(', ')})`;

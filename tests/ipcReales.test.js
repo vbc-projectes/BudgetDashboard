@@ -262,6 +262,13 @@ describe('IPC CRUD - todas las tablas', () => {
         expect(gastosGuardados).toHaveLength(2);
         expect(ingresosGuardados).toHaveLength(1);
 
+        // BUG-02: reimportar el mismo lote en Electron no duplica movimientos
+        const reimport = await call('import-gastos-reales', { datos: loteGastos.map(g => ({ ...g })) });
+        expect(reimport).toMatchObject({ success: true, exitosos: 0 });
+        expect(reimport.duplicados).toHaveLength(2);
+        const tras = await dbAll(db, 'SELECT id FROM gastos_reales WHERE archivo_origen = ?', [archivoOrigen]);
+        expect(tras).toHaveLength(2);
+
         expect(gastosGuardados[0]).toMatchObject({
             descripcion: 'Compra supermercado flujo',
             categoria_id: gastoCategoriaId,

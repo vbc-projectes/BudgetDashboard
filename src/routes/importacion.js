@@ -132,11 +132,11 @@ router.post('/api/importacion/upload', upload.single('archivo'), (req, res, next
 
 // ── Batch data import endpoints ───────────────────────────────────────
 router.post('/import/gasto_real', async (req, res, next) => {
-    try { res.json(await importBatch(gastosRealesService, req.body?.datos, { validate: false, dedupTable: 'gastos_reales' })); } catch (err) { next(err); }
+    try { res.json(await importBatch(gastosRealesService, req.body?.datos, { dedupTable: 'gastos_reales' })); } catch (err) { next(err); }
 });
 
 router.post('/import/ingreso_real', async (req, res, next) => {
-    try { res.json(await importBatch(ingresosRealesService, req.body?.datos, { validate: false, dedupTable: 'ingresos_reales' })); } catch (err) { next(err); }
+    try { res.json(await importBatch(ingresosRealesService, req.body?.datos, { dedupTable: 'ingresos_reales' })); } catch (err) { next(err); }
 });
 
 module.exports = router;

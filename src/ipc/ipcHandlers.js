@@ -360,11 +360,11 @@ function registerIpcHandlers() {
     // ============= IMPORT REAL (BANCO) =============
 
     safeHandle('import-gastos-reales', async (event, data) => {
-        return importBatch(gastosRealesService, data?.datos);
+        return importBatch(gastosRealesService, data?.datos, { dedupTable: 'gastos_reales' });
     });
 
     safeHandle('import-ingresos-reales', async (event, data) => {
-        return importBatch(ingresosRealesService, data?.datos);
+        return importBatch(ingresosRealesService, data?.datos, { dedupTable: 'ingresos_reales' });
     });
 
     // ============= IMPUESTOS =============
