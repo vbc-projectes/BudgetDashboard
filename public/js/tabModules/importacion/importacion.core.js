@@ -245,10 +245,10 @@ function actualizarPanelValidacion() {
         estadoImportacion.datosMapadosInvalidos.slice(0, 100).forEach((item) => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td>${item.fila || '-'}</td>
-                <td>${item.concepto || '-'}</td>
-                <td>${item.importeOriginal ?? '-'}</td>
-                <td>${item.errores.join('; ')}</td>
+                <td>${escapeHtml(item.fila || '-')}</td>
+                <td>${escapeHtml(item.concepto || '-')}</td>
+                <td>${escapeHtml(item.importeOriginal ?? '-')}</td>
+                <td>${escapeHtml(item.errores.join('; '))}</td>
             `;
             bodyErrores.appendChild(tr);
         });

@@ -107,7 +107,7 @@
                 const tr = document.createElement('tr');
                 if (filter === 'gasto') tr.classList.add('row-gasto');
                 tr.innerHTML = `
-                    <td>${row.concepto}</td>
+                    <td>${global.TabTextUtils.escapeHtml(row.concepto)}</td>
                     <td><strong>${global.formatCurrency(row.total)}</strong></td>
                     <td>${row.count}</td>
                 `;
