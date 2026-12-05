@@ -38,7 +38,10 @@ router.get('/api/version', (req, res) => {
 });
 
 // ── Health / diagnostics ──────────────────────────────────────────────
+// SEG-08: sin sesión solo { status }; los datos de diagnóstico del proxy
+// (IP del cliente, cabeceras x-forwarded-*) solo con sesión.
 router.get('/api/health', (req, res) => {
+    if (!req.user) return res.json({ status: 'ok' });
     res.json({
         status: 'ok',
         protocol: req.protocol,         // 'https' if trust proxy working

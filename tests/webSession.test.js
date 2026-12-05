@@ -88,6 +88,12 @@ describe('rutas de datos sin sesión', () => {
         expect((await nav.get('/api/version')).status).toBe(200);
     });
 
+    test('/api/health sin sesión no expone IP ni cabeceras (SEG-08)', async () => {
+        const r = await navegador().get('/api/health', { 'X-Forwarded-For': '203.0.113.7' });
+        expect(r.status).toBe(200);
+        expect(r.json).toEqual({ status: 'ok' });
+    });
+
     test('el widget sin WIDGET_TOKEN ni sesión → 401', async () => {
         delete process.env.WIDGET_TOKEN;
         expect((await navegador().get('/widget/summary')).status).toBe(401);
