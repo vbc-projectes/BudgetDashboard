@@ -636,7 +636,6 @@ function resetUserScopedState() {
     window.dispatchEvent(new CustomEvent('dbe:user-changed'));
     cargandoResumen = false;
     portfolioResultCache = null;
-    Object.keys(assetPriceCache).forEach((ticker) => delete assetPriceCache[ticker]);
 }
 
 async function applyUserSelection(name, { auto = false, pin, rethrow = false } = {}) {

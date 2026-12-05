@@ -1,34 +1,3 @@
-// ===== CACHE DE PRECIOS DE ACTIVOS =====
-const assetPriceCache = {};
-const ASSET_CACHE_DURATION = 5 * 60 * 1000; // 5 minutos
-
-async function getAssetPrice(ticker) {
-    const normalizedTicker = String(ticker || '').trim().toUpperCase();
-    if (!normalizedTicker) return null;
-
-    const now = Date.now();
-    if (assetPriceCache[normalizedTicker] && (now - assetPriceCache[normalizedTicker].timestamp) < ASSET_CACHE_DURATION) {
-        return assetPriceCache[normalizedTicker].price;
-    }
-    
-    try {
-        const res = await fetch(`/asset-price/${encodeURIComponent(normalizedTicker)}`);
-        if (res.ok) {
-            const data = await res.json();
-            const parsedPrice = Number(data?.currentPrice);
-            const price = Number.isFinite(parsedPrice) ? parsedPrice : null;
-            assetPriceCache[normalizedTicker] = {
-                price,
-                timestamp: now
-            };
-            return price;
-        }
-    } catch (e) {
-        console.error(`Error obteniendo precio para ${normalizedTicker}:`, e);
-    }
-    return null;
-}
-
 // REN-03: una sola valoración de la cartera para Inicio y Hucha (había tres copias,
 // una con los precios en serie). Sin precio, la posición cuenta a coste, como en el
 // widget y en Inversiones (BUG-13).
@@ -36,7 +5,7 @@ const PRECIOS_EN_PARALELO = 4;
 
 async function valorMercadoPosiciones(posiciones) {
     const valores = await window.TabUiCommonUtils.mapConLimite(posiciones || [], PRECIOS_EN_PARALELO, async (pos) => {
-        const precio = await getAssetPrice(pos.ticker);
+        const precio = await window.PreciosStore.obtener(pos.ticker);
         return Number.isFinite(precio) && precio > 0
             ? (Number(pos.cantidad) || 0) * precio
             : (Number(pos.coste_total) || 0);

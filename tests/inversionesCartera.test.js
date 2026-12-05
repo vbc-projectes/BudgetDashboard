@@ -14,6 +14,7 @@ test('sin precio, la posición cuenta a coste en el valor y en la G/P latente', 
     window.fetch = jest.fn(async (url) => (url === '/asset-price/AAA'
         ? { ok: true, json: async () => ({ currentPrice: 12 }) }
         : { ok: false, json: async () => ({}) }));
+    window.eval(fs.readFileSync(path.join(__dirname, '../public/js/datosCompartidos.js'), 'utf8'));
     window.eval(fs.readFileSync(path.join(__dirname, '../public/Pestañas/inversiones/inversiones.js'), 'utf8'));
     window._renderAllocationChart = jest.fn();
     window._renderPnlChart = jest.fn();

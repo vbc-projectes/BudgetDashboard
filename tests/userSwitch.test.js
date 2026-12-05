@@ -13,7 +13,6 @@ function cargar() {
     window.console.log = () => {};
     window.TabTextUtils = { escapeHtml: s => String(s) };
     window.scrollPositions = {};
-    window.assetPriceCache = {};
     window.eval(leer('public/Pestañas/inversiones/inversiones.js'));
     window.eval(leer('public/js/main/users-window.js'));
     return window;
@@ -27,7 +26,6 @@ test('BUG-11: la cartera del usuario anterior se vacía y se vuelve a pedir', ()
         operaciones: [{ ticker: 'AAA' }],
         posiciones: [{ ticker: 'AAA', cantidad: 10 }],
         resumen: { total_invertido: 100 },
-        priceCache: { AAA: { price: 20, ts: Date.now() } },
         chartAlloc: grafico,
         dataTs: Date.now()
     });
@@ -39,7 +37,6 @@ test('BUG-11: la cartera del usuario anterior se vacía y se vuelve a pedir', ()
     expect(inv.operaciones).toEqual([]);
     expect(inv.posiciones).toEqual([]);
     expect(inv.resumen).toEqual({});
-    expect(inv.priceCache).toEqual({});
     expect(inv.dataTs).toBe(0); // fuerza recarga en la próxima visita
     expect(inv.chartAlloc).toBeNull();
     expect(grafico.destroy).toHaveBeenCalled();

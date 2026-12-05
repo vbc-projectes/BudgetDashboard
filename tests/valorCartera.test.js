@@ -22,6 +22,7 @@ function ventana(precios, { retraso = 0 } = {}) {
         return { ok: true, json: async () => ({ currentPrice: precios[ticker] ?? null }) };
     });
     window.eval(leer('public/js/tabModules/utils/uiCommonUtils.js'));
+    window.eval(leer('public/js/datosCompartidos.js'));
     window.eval(['var activeUser = "Ana";', leer('public/js/main/finance-home.js')].join('\n;\n'));
     return window;
 }

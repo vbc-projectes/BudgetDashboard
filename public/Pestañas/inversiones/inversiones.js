@@ -14,7 +14,6 @@ function _estadoInicialInv() {
         dividendos:  [],
         posiciones:  [],
         resumen:     {},
-        priceCache:  {},    // ticker → { price, ts }
         chartAlloc:  null,
         chartPnl:    null,
         chartEvol:   null,
@@ -54,25 +53,8 @@ function _fmtPct(val) {
     return (n >= 0 ? '+' : '') + n.toFixed(2) + ' %';
 }
 
-// ── Current price (5-min cache) ────────────────────────────────────────
-async function _getPrice(ticker) {
-    if (!ticker) return null;
-    const k = ticker.toUpperCase();
-    const cached = _inv.priceCache[k];
-    if (cached && Date.now() - cached.ts < 5 * 60 * 1000) return cached.price;
-    try {
-        const res = await fetch(`/asset-price/${encodeURIComponent(k)}`);
-        if (res.ok) {
-            const data = await res.json();
-            const price = Number(data?.currentPrice);
-            _inv.priceCache[k] = { price: Number.isFinite(price) && price > 0 ? price : null, ts: Date.now() };
-            return _inv.priceCache[k].price;
-        }
-    } catch (err) {
-        console.warn(`[inversiones] precio de ${k} no disponible`, err);
-    }
-    return null;
-}
+// ── Precio actual: el mismo PreciosStore que Inicio y Hucha (DUP-15) ───
+const _getPrice = ticker => window.PreciosStore.obtener(ticker);
 
 // ── Load bolsa data (reutiliza cache si tiene < 60 s) ────────────────
 async function _loadBolsaData(force = false) {
@@ -624,7 +606,7 @@ async function _saveOperacion(id) {
             body: JSON.stringify(data)
         });
         if (!res.ok) { const e = await res.json(); throw new Error(e.error || 'Error desconocido'); }
-        delete _inv.priceCache[data.ticker];
+        window.PreciosStore.invalidar(data.ticker);
         await _refreshAll(true);
     } catch (err) { showAlert(`${traducir('mensajes.errorGuardando', 'Error guardando datos')}: ${err.message}`); }
 }
@@ -651,8 +633,8 @@ async function _addOperacion() {
         if (!res.ok) { const e = await res.json(); throw new Error(e.error || 'Error desconocido'); }
         ['tickerOperacion','empresaOperacion','cantidadOperacion','precioOperacion','comisionOperacion','notasOperacion']
             .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-        // Invalidate price cache for this ticker so refresh gets live price
-        delete _inv.priceCache[ticker];
+        // Precio al día del ticker recién operado
+        window.PreciosStore.invalidar(ticker);
         await _refreshAll(true);
     } catch (err) { showAlert(`${traducir('mensajes.errorGuardando', 'Error guardando datos')}: ${err.message}`); }
 }
@@ -780,7 +762,7 @@ async function _confirmClosePosition() {
         if (!res.ok) { const e = await res.json(); throw new Error(e.error || 'Error'); }
         document.getElementById('invClosePositionModal').style.display = 'none';
         window.showToast?.(`Posición de ${ticker} cerrada`, 'success');
-        _inv.priceCache = {};
+        window.PreciosStore.invalidar();
         await _refreshAll(true);
     } catch (err) {
         window.showToast?.('Error: ' + err.message, 'error');
@@ -978,7 +960,7 @@ async function _executeImport() {
     if (confirm) { confirm.disabled = false; confirm.innerHTML = `<i class="fas fa-check"></i> <span id="invImportBtnLabel">Importar</span>`; }
 
     if (ok > 0) {
-        _inv.priceCache = {};
+        window.PreciosStore.invalidar();
         await _refreshAll(true);
         window.showToast(`${ok} operación${ok !== 1 ? 'es' : ''} importada${ok !== 1 ? 's' : ''} correctamente`, 'success');
     }
@@ -1368,7 +1350,7 @@ async function initInversiones() {
 
     // ── Refresh activos prices
     document.getElementById('btnRefreshActivos')?.addEventListener('click', async () => {
-        _inv.priceCache = {};
+        window.PreciosStore.invalidar();
         await _renderActivos();
     });
 

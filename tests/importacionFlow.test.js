@@ -207,7 +207,6 @@ describe('importacion bancaria full flow', () => {
     test('BUG-04: al cambiar de usuario el borrador del anterior desaparece y no vuelve', () => {
         window.eval(fs.readFileSync(path.join(__dirname, '../public/js/main/users-window.js'), 'utf8'));
         window.scrollPositions = {};
-        window.assetPriceCache = {};
 
         window.estadoImportacion.datosMapados = [{ fecha: new window.Date(2026, 0, 5), concepto: 'Bizum de A', importe: 5, tipo: 'gasto' }];
         window.estadoImportacion.conceptosSeleccionados = ['Bizum de A'];

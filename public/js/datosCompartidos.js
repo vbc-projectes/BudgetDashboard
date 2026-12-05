@@ -50,4 +50,48 @@
 
     /** Posiciones abiertas de bolsa (Inicio las pedía dos veces). */
     global.PosicionesStore = crear('/bolsa/posiciones');
+
+    /**
+     * Precio actual en EUR de un ticker (/asset-price), uno para Inicio, Hucha e
+     * Inversiones (DUP-15: cada uno tenía su caché). Vale 5 minutos y no caduca
+     * al escribir: no es un dato del usuario. Sin precio, null.
+     */
+    global.PreciosStore = (function () {
+        const VIGENCIA_MS = 5 * 60 * 1000;
+        const entradas = new Map(); // TICKER → { promesa, ts }
+        const normalizar = t => String(t || '').trim().toUpperCase();
+
+        async function obtener(ticker) {
+            const k = normalizar(ticker);
+            if (!k) return null;
+            let e = entradas.get(k);
+            if (!e || Date.now() - e.ts > VIGENCIA_MS) {
+                const promesa = fetch(`/asset-price/${encodeURIComponent(k)}`).then(async (res) => {
+                    if (!res.ok) throw new Error(`/asset-price/${k}: ${res.status}`);
+                    const precio = Number((await res.json())?.currentPrice);
+                    return Number.isFinite(precio) && precio > 0 ? precio : null;
+                });
+                e = { promesa, ts: Date.now() };
+                entradas.set(k, e);
+                // Un fallo no se queda: la siguiente consulta lo reintenta.
+                const actual = e;
+                promesa.catch(() => { if (entradas.get(k) === actual) entradas.delete(k); });
+            }
+            try {
+                return await e.promesa;
+            } catch (err) {
+                console.warn(`[precios] ${k} no disponible`, err);
+                return null;
+            }
+        }
+
+        /** Olvida el precio de un ticker, o todos sin argumento. */
+        function invalidar(ticker) {
+            if (ticker) entradas.delete(normalizar(ticker));
+            else entradas.clear();
+        }
+
+        global.addEventListener('dbe:user-changed', () => invalidar());
+        return { obtener, invalidar };
+    }());
 }(window));
