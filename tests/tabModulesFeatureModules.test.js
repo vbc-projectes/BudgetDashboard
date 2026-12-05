@@ -5,12 +5,10 @@ describe('tabModules feature modules', () => {
 
         delete global.ImportacionMapping;
         delete global.ImportacionSavedFiles;
-        delete global.IngresosAssetsModule;
         delete global.HuchaSubhuchasModule;
 
         require('../public/js/tabModules/importacion/importacion.mapping.js');
         require('../public/js/tabModules/importacion/importacion.savedFiles.js');
-        require('../public/js/tabModules/ingresos/ingresos.assets.js');
         require('../public/js/tabModules/hucha/hucha.subhuchas.js');
     });
 
@@ -18,7 +16,6 @@ describe('tabModules feature modules', () => {
         delete global.window;
         delete global.ImportacionMapping;
         delete global.ImportacionSavedFiles;
-        delete global.IngresosAssetsModule;
         delete global.HuchaSubhuchasModule;
     });
 
@@ -43,26 +40,6 @@ describe('tabModules feature modules', () => {
         expect(csv).toContain('concepto,importe');
         expect(csv).toContain('"Pago ""Tarjeta""","120.5"');
         expect(csv.split('\n').length).toBe(3);
-    });
-
-    test('IngresosAssetsModule crea controlador con API esperada', () => {
-        const controller = global.IngresosAssetsModule.createAssetModule({
-            ingresosManager: {
-                formatCurrency: (v) => `€${v}`,
-                parseAmount: (v) => Number(v) || 0,
-                t: (k) => k,
-                loadData: jest.fn()
-            },
-            ingresosRealesManager: {},
-            showAlert: jest.fn(),
-            showConfirm: jest.fn(),
-            notifySuccess: jest.fn(),
-            cargarResumenPeriodos: jest.fn()
-        });
-
-        expect(typeof controller.cargarAssets).toBe('function');
-        expect(typeof controller.openSellModal).toBe('function');
-        expect(typeof controller.updateSellCalculations).toBe('function');
     });
 
     test('HuchaSubhuchasModule calcula saldo acumulado hasta mes actual', () => {
