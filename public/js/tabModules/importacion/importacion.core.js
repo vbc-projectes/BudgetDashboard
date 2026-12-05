@@ -99,8 +99,7 @@
 
     let estadoImportacion = window.estadoImportacion;
 
-    const IMPORT_PRESETS_KEY = 'importacionBancaria.presets.v1';
-    const IMPORT_CONCEPT_REVIEW_KEY = 'importacionBancaria.conceptCategoryReview.v1';
+    const persistencia = window.ImportacionPersistencia;
     const WIZARD_STEPS = ['archivos', 'upload', 'mapeo', 'seleccionConceptos', 'seleccionCategorias', 'analisis'];
 
     function tieneMapeoBorrador() {
@@ -266,59 +265,6 @@
         panel.style.display = 'block';
     }
 
-    // CAL-11: presets y revisiones son de cada usuario; los guardados antes sin
-    // usuario pasan al primero que abre Importación.
-    function claveImportacion(base) {
-        UserStorage.adoptarLegado(base);
-        return UserStorage.clave(base);
-    }
-
-    function obtenerPresetsMapeo() {
-        const value = typeof importacionCoreUtils.obtenerStorageJson === 'function'
-            ? importacionCoreUtils.obtenerStorageJson(claveImportacion(IMPORT_PRESETS_KEY), [])
-            : [];
-        return Array.isArray(value) ? value : [];
-    }
-
-    function guardarPresetsMapeo(presets) {
-        const nextValue = Array.isArray(presets) ? presets : [];
-        if (typeof importacionCoreUtils.guardarStorageJson === 'function') {
-            importacionCoreUtils.guardarStorageJson(claveImportacion(IMPORT_PRESETS_KEY), nextValue);
-            return;
-        }
-        localStorage.setItem(claveImportacion(IMPORT_PRESETS_KEY), JSON.stringify(nextValue));
-    }
-
-    function cargarRevisionConceptoCategoria() {
-        const data = typeof importacionCoreUtils.obtenerStorageJson === 'function'
-            ? importacionCoreUtils.obtenerStorageJson(claveImportacion(IMPORT_CONCEPT_REVIEW_KEY), {})
-            : {};
-        return (data && typeof data === 'object') ? data : {};
-    }
-
-    function guardarRevisionConceptoCategoria(data) {
-        const nextValue = data && typeof data === 'object' ? data : {};
-        if (typeof importacionCoreUtils.guardarStorageJson === 'function') {
-            importacionCoreUtils.guardarStorageJson(claveImportacion(IMPORT_CONCEPT_REVIEW_KEY), nextValue);
-            return;
-        }
-        localStorage.setItem(claveImportacion(IMPORT_CONCEPT_REVIEW_KEY), JSON.stringify(nextValue));
-    }
-
-    function persistirRevisionConceptoCategoria(categoriasSeleccionadas = {}) {
-        const revision = cargarRevisionConceptoCategoria();
-
-        Object.entries(categoriasSeleccionadas).forEach(([conceptoKey, categoriaId]) => {
-            const meta = estadoImportacion.metaConceptosCategorias?.[conceptoKey];
-            if (!meta || !meta.tipo || !categoriaId) return;
-
-            if (!revision[meta.tipo]) revision[meta.tipo] = {};
-            revision[meta.tipo][conceptoKey] = Number(categoriaId);
-        });
-
-        guardarRevisionConceptoCategoria(revision);
-    }
-
     function obtenerRangoFechasDesdeRaw() {
         const colFecha = document.getElementById('selectFecha')?.value;
         if (!colFecha || !Array.isArray(estadoImportacion.datosRaw) || estadoImportacion.datosRaw.length === 0) {
@@ -400,7 +346,7 @@
         const select = document.getElementById('selectPresetMapeo');
         if (!select) return;
 
-        const presets = obtenerPresetsMapeo();
+        const presets = persistencia.obtenerPresets();
         const fingerprint = obtenerFingerprintColumnas(estadoImportacion.columnas);
 
         const opcionSinPreset = traducir('importacion.opcionSinPreset', '-- Sin preset --');
@@ -416,7 +362,7 @@
     }
 
     function aplicarPresetMapeo(presetId) {
-        const presets = obtenerPresetsMapeo();
+        const presets = persistencia.obtenerPresets();
         const preset = presets.find((p) => p.id === presetId);
         if (!preset) return;
 
@@ -451,7 +397,7 @@
         const nombre = await window.showPrompt(traducir('importacion.nombrePresetMapeo', 'Nombre del preset de mapeo:'), estadoImportacion.presetSeleccionado || traducir('importacion.presetBancoDefault', 'Preset banco'));
         if (!nombre || !nombre.trim()) return;
 
-        const presets = obtenerPresetsMapeo();
+        const presets = persistencia.obtenerPresets();
         const id = `${Date.now()}_${Math.random().toString(16).slice(2, 8)}`;
 
         const preset = {
@@ -470,7 +416,7 @@
         };
 
         presets.push(preset);
-        guardarPresetsMapeo(presets);
+        persistencia.guardarPresets(presets);
         poblarSelectPresets();
         const select = document.getElementById('selectPresetMapeo');
         if (select) select.value = id;
@@ -488,8 +434,8 @@
         const confirmed = await window.showConfirm(traducir('importacion.confirmarEliminarPreset', '¿Eliminar este preset de mapeo?'), 'Confirmar');
         if (!confirmed) return;
 
-        const presets = obtenerPresetsMapeo().filter((p) => p.id !== select.value);
-        guardarPresetsMapeo(presets);
+        const presets = persistencia.obtenerPresets().filter((p) => p.id !== select.value);
+        persistencia.guardarPresets(presets);
         estadoImportacion.presetSeleccionado = null;
         poblarSelectPresets();
         if (typeof window.notifyInfo === 'function') {
@@ -1506,7 +1452,7 @@
                 };
             });
 
-            const revisionGuardada = cargarRevisionConceptoCategoria();
+            const revisionGuardada = persistencia.obtenerRevision();
 
             // Crear filas de la tabla
             Object.entries(conceptosMap).forEach(([conceptoKey, datos]) => {
@@ -1639,7 +1585,7 @@
         }
 
         estadoImportacion.categoriasPorConcepto = categoriasSeleccionadas;
-        persistirRevisionConceptoCategoria(categoriasSeleccionadas);
+        persistencia.recordarCategorias(categoriasSeleccionadas, estadoImportacion.metaConceptosCategorias);
 
         if (estadoImportacion.guardarEnBdPendiente) {
             estadoImportacion.guardarEnBdPendiente = false;
@@ -1686,7 +1632,7 @@
             return;
         }
 
-        persistirRevisionConceptoCategoria(categoriasSeleccionadas);
+        persistencia.recordarCategorias(categoriasSeleccionadas, estadoImportacion.metaConceptosCategorias);
 
         // Separar en gastos e ingresos con sus categorías
         const datosGastos = [];

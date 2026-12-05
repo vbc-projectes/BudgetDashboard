@@ -64,25 +64,9 @@
         return (Array.isArray(columnas) ? columnas : []).map((c) => normalizarTexto(c)).sort().join('|');
     }
 
-    function obtenerStorageJson(key, fallbackValue) {
-        try {
-            const raw = localStorage.getItem(key);
-            if (!raw) return fallbackValue;
-            return JSON.parse(raw);
-        } catch (_) {
-            return fallbackValue;
-        }
-    }
-
-    function guardarStorageJson(key, value) {
-        localStorage.setItem(key, JSON.stringify(value));
-    }
-
     global.ImportacionCoreUtils = {
         parseImporte,
         inferirTipo,
-        obtenerFingerprintColumnas,
-        obtenerStorageJson,
-        guardarStorageJson
+        obtenerFingerprintColumnas
     };
 }(window));
