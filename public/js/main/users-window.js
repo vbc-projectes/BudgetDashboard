@@ -634,20 +634,11 @@ function showUserError(message) {
 
 function resetUserScopedState() {
     Object.keys(scrollPositions).forEach(key => delete scrollPositions[key]);
-    if (window.estadoImportacion) {
-        window.estadoImportacion = {
-            archivoActual: null,
-            nombreArchivoOrigen: null,
-            datosRaw: [],
-            datosMapados: [],
-            columnas: [],
-            mapeo: { fecha: null, concepto: null, importe: null, tipo: null },
-            formatoFecha: 'DD/MM/YYYY',
-            charts: {},
-            archivoNuevo: true,
-            archivoId: null,
-            conceptosSeleccionados: []
-        };
+    // BUG-04: el módulo de importación guarda su propia referencia al estado.
+    if (typeof window.resetEstadoImportacion === 'function') {
+        window.resetEstadoImportacion();
+    } else {
+        delete window.estadoImportacion;
     }
     resumenData = null;
     cargandoResumen = false;

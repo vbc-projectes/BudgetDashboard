@@ -196,6 +196,21 @@ describe('importacion bancaria full flow', () => {
         expect(successAlert).toBe(true);
     });
 
+    test('BUG-04: al cambiar de usuario el borrador del anterior desaparece y no vuelve', () => {
+        window.eval(fs.readFileSync(path.join(__dirname, '../public/js/main/users-window.js'), 'utf8'));
+        window.scrollPositions = {};
+        window.assetPriceCache = {};
+
+        window.estadoImportacion.datosMapados = [{ fecha: new window.Date(2026, 0, 5), concepto: 'Bizum de A', importe: 5, tipo: 'gasto' }];
+        window.estadoImportacion.conceptosSeleccionados = ['Bizum de A'];
+
+        window.resetUserScopedState();          // cambio al usuario B
+        window.persistirBorradorImportacion();  // B sale de la pestaña
+
+        expect(window.estadoImportacion.datosMapados).toEqual([]);
+        expect(window.estadoImportacion.conceptosSeleccionados).toEqual([]);
+    });
+
     test('BUG-03: una fecha leída del extracto (medianoche local) se guarda en su día', async () => {
         // parseDate devuelve new Date(año, mes, día): medianoche local, 23:00 UTC del día anterior.
         window.estadoImportacion.datosMapados = [

@@ -60,9 +60,9 @@ const importacionCategoriaUtils = window.ImportacionCategoriaUtils || {};
 const { normalizarTexto, escapeHtml } = tabTextUtils;
 
 
-// Usar variable global window para persistir datos entre cambios de pestaña
-if (!window.estadoImportacion) {
-    window.estadoImportacion = {
+// Estado del asistente. Vive en window para sobrevivir a los cambios de pestaña.
+function crearEstadoImportacionInicial() {
+    return {
         archivoActual: null,
         nombreArchivoOrigen: null,
         datosRaw: [],
@@ -89,6 +89,10 @@ if (!window.estadoImportacion) {
             hasta: ''
         }
     };
+}
+
+if (!window.estadoImportacion) {
+    window.estadoImportacion = crearEstadoImportacionInicial();
 }
 
 let estadoImportacion = window.estadoImportacion;
@@ -1877,47 +1881,25 @@ function mostrarSeccion(seccion) {
     console.log('📍 Sección guardada:', seccion);
 }
 
+/**
+ * BUG-04: deja el asistente vacío. Se llama también al cambiar de usuario: el
+ * módulo guarda su propia referencia (`estadoImportacion`), así que reemplazar
+ * solo window.estadoImportacion dejaba visible (y guardable) el borrador del
+ * usuario anterior.
+ */
+function resetEstadoImportacion() {
+    Object.values(estadoImportacion.charts || {}).forEach(chart => {
+        if (chart && typeof chart.destroy === 'function') chart.destroy();
+    });
+    estadoImportacion = crearEstadoImportacionInicial();
+    window.estadoImportacion = estadoImportacion;
+}
+
 function resetearImportacion() {
     console.log('🔄 Reseteando importación...');
     
-    // Destruir gráficos existentes
-    Object.values(estadoImportacion.charts).forEach(chart => {
-        if (chart && typeof chart.destroy === 'function') {
-            chart.destroy();
-        }
-    });
-    
-    // Resetear estado
-    estadoImportacion = {
-        archivoActual: null,
-        nombreArchivoOrigen: null,
-        datosRaw: [],
-        datosMapados: [],
-        datosMapadosValidos: [],
-        datosMapadosInvalidos: [],
-        datosAnalisisActual: [],
-        columnas: [],
-        mapeo: { fecha: null, concepto: null, importe: null, tipo: null },
-        formatoFecha: 'DD/MM/YYYY',
-        charts: {},
-        seccionActual: 'upload',
-        archivoNuevo: true,
-        archivoId: null,
-        archivoGuardado: false,
-        conceptosSeleccionados: [],
-        categoriasPorConcepto: {},
-        metaConceptosCategorias: {},
-        tableFilter: 'gasto',
-        presetSeleccionado: null,
-        guardarEnBdPendiente: false,
-        filtroAnalisis: {
-            desde: '',
-            hasta: ''
-        }
-    };
-    
-    // Actualizar referencia global
-    window.estadoImportacion = estadoImportacion;
+    resetEstadoImportacion();
+    estadoImportacion.seccionActual = 'upload';
     
     document.getElementById('fileInput').value = '';
     const validacion = document.getElementById('validacionMapeo');
@@ -2006,6 +1988,7 @@ function convertirDatosACSV(datos) {
 }
 
 window.persistirBorradorImportacion = persistirBorradorImportacion;
+window.resetEstadoImportacion = resetEstadoImportacion;
 
 // Asegurarse de que se llama cuando se carga la pestaña
 console.log('✅ Script importacionBancaria.js cargado');
