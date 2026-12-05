@@ -685,7 +685,7 @@ function _renderDividendos() {
     // Sort by date desc
     const sorted = [..._inv.dividendos].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
 
-    const retencionGlobal = parseFloat(localStorage.getItem('retencionDividendos') || '0');
+    const retencionGlobal = getRetencionDividendosPct();
 
     tbody.innerHTML = sorted.map(d => {
         const bruto     = d.importe_bruto || 0;
@@ -1112,7 +1112,7 @@ async function _renderResumen() {
 async function loadCuentaRemuneradaTab() {
     let data;
     try {
-        const retencionDivPct = parseFloat(localStorage.getItem('retencionDividendos') || '0');
+        const retencionDivPct = getRetencionDividendosPct();
         const r1 = await fetch('/bolsa/cuenta-remunerada/saldo-diario?retencionDivPct=' + retencionDivPct);
         if (!r1.ok) {
             const errData = await r1.json().catch(() => ({}));
@@ -1191,7 +1191,7 @@ function _renderCRChart(data) {
     }
 
     // ── Mapa de dividendos ──
-    const retencionDivPct = parseFloat(localStorage.getItem('retencionDividendos') || '0');
+    const retencionDivPct = getRetencionDividendosPct();
     const divDates = {};
     for (const div of (_inv.dividendos || [])) {
         const f = (div.fecha || '').slice(0, 10);

@@ -39,7 +39,7 @@ async function cargarResumenPeriodos() {
                 // Obtener total hucha
                 if (hucha) {
                     try {
-                        const retencionPct = parseFloat(localStorage.getItem('retencionDividendos') || '0');
+                        const retencionPct = getRetencionDividendosPct();
                         // Solo proyectar CR a fecha futura en períodos futuros.
                         // Para período actual/pasados usar hoy (coherente con pestaña Hucha).
                         const isFuturePeriodo = ['proximo1mes', 'proximos3meses', 'proximos6meses'].includes(periodo);

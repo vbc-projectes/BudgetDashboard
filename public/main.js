@@ -249,6 +249,10 @@ document.addEventListener('DOMContentLoaded', () => {
         gestorIdiomas.cambiarIdioma(idiomaGuardado);
     }
     localStorage.removeItem('currency'); // selector de moneda retirado (BUG-15)
+    // CAL-11: la retención ya se guarda por usuario (la fuente es el servidor) y los
+    // hitos de sub-huchas también; las copias sin usuario se descartan.
+    localStorage.removeItem('retencionDividendos');
+    Object.keys(localStorage).filter(k => k.startsWith('sh.hito.')).forEach(k => localStorage.removeItem(k));
     // La retención de dividendos es del usuario: se carga en applyUserSelection,
     // tras abrir sesión (antes de elegir usuario no hay datos que leer).
 

@@ -260,9 +260,16 @@ function actualizarPanelValidacion() {
     panel.style.display = 'block';
 }
 
+// CAL-11: presets y revisiones son de cada usuario; los guardados antes sin
+// usuario pasan al primero que abre Importación.
+function claveImportacion(base) {
+    UserStorage.adoptarLegado(base);
+    return UserStorage.clave(base);
+}
+
 function obtenerPresetsMapeo() {
     const value = typeof importacionCoreUtils.obtenerStorageJson === 'function'
-        ? importacionCoreUtils.obtenerStorageJson(IMPORT_PRESETS_KEY, [])
+        ? importacionCoreUtils.obtenerStorageJson(claveImportacion(IMPORT_PRESETS_KEY), [])
         : [];
     return Array.isArray(value) ? value : [];
 }
@@ -270,15 +277,15 @@ function obtenerPresetsMapeo() {
 function guardarPresetsMapeo(presets) {
     const nextValue = Array.isArray(presets) ? presets : [];
     if (typeof importacionCoreUtils.guardarStorageJson === 'function') {
-        importacionCoreUtils.guardarStorageJson(IMPORT_PRESETS_KEY, nextValue);
+        importacionCoreUtils.guardarStorageJson(claveImportacion(IMPORT_PRESETS_KEY), nextValue);
         return;
     }
-    localStorage.setItem(IMPORT_PRESETS_KEY, JSON.stringify(nextValue));
+    localStorage.setItem(claveImportacion(IMPORT_PRESETS_KEY), JSON.stringify(nextValue));
 }
 
 function cargarRevisionConceptoCategoria() {
     const data = typeof importacionCoreUtils.obtenerStorageJson === 'function'
-        ? importacionCoreUtils.obtenerStorageJson(IMPORT_CONCEPT_REVIEW_KEY, {})
+        ? importacionCoreUtils.obtenerStorageJson(claveImportacion(IMPORT_CONCEPT_REVIEW_KEY), {})
         : {};
     return (data && typeof data === 'object') ? data : {};
 }
@@ -286,10 +293,10 @@ function cargarRevisionConceptoCategoria() {
 function guardarRevisionConceptoCategoria(data) {
     const nextValue = data && typeof data === 'object' ? data : {};
     if (typeof importacionCoreUtils.guardarStorageJson === 'function') {
-        importacionCoreUtils.guardarStorageJson(IMPORT_CONCEPT_REVIEW_KEY, nextValue);
+        importacionCoreUtils.guardarStorageJson(claveImportacion(IMPORT_CONCEPT_REVIEW_KEY), nextValue);
         return;
     }
-    localStorage.setItem(IMPORT_CONCEPT_REVIEW_KEY, JSON.stringify(nextValue));
+    localStorage.setItem(claveImportacion(IMPORT_CONCEPT_REVIEW_KEY), JSON.stringify(nextValue));
 }
 
 function persistirRevisionConceptoCategoria(categoriasSeleccionadas = {}) {

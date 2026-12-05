@@ -115,7 +115,8 @@ describe('importacion bancaria full flow', () => {
 
         const corePath = path.join(__dirname, '../public/js/tabModules/importacion/importacion.core.js');
         const coreCode = fs.readFileSync(corePath, 'utf8');
-        window.eval(coreCode);
+        // Mismo eval: los const de nivel superior no se comparten entre evals.
+        window.eval([fs.readFileSync(path.join(__dirname, '../public/js/userStorage.js'), 'utf8'), coreCode].join('\n;\n'));
     });
 
     afterEach(() => {

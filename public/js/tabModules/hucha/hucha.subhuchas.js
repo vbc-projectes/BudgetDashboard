@@ -49,11 +49,11 @@
 
         function checkMilestone(id, pct) {
             const key = `sh.hito.${id}`;
-            const lastPct = parseFloat(localStorage.getItem(key) || '0');
+            const lastPct = parseFloat(UserStorage.get(key) || '0');
             const milestones = [50, 75, 100];
             for (const m of milestones) {
                 if (pct >= m && lastPct < m) {
-                    localStorage.setItem(key, String(m));
+                    UserStorage.set(key, m);
                     if (typeof notifySuccess === 'function') {
                         notifySuccess(`🎉 ¡Hucha #${id} ha alcanzado el ${m}% del objetivo!`);
                     }

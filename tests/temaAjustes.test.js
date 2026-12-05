@@ -22,7 +22,7 @@ test('el selector de tema muestra el tema realmente aplicado', async () => {
     try {
         // Como en index.html: temas.js antes que main.js, ambos antes de DOMContentLoaded.
         window.eval(['var activeUser = "Ana"; var gestorIdiomas = { getIdioma: () => "es", cambiarIdioma() {} };',
-            leer('public/Temas/temas.js'), leer('public/js/main/finance-home.js'), leer('public/main.js'),
+            leer('public/Temas/temas.js'), leer('public/js/userStorage.js'), leer('public/js/main/finance-home.js'), leer('public/main.js'),
             'window.__TEMAS = TEMAS;'].join('\n;\n'));
         if (window.document.readyState === 'loading') {
             await new Promise(r => window.document.addEventListener('DOMContentLoaded', r));
