@@ -416,15 +416,16 @@ TRADUCCIONES.ca = {
         },
 
         // ===== IMPOSTOS =====
-        taxes: {
+        impuestos: {
             puntualesTitulo: 'Impostos Puntuals',
             mensualesTitulo: 'Impostos Mensuals',
-            mostrarAntiguos: 'Mostrar antics'
-        },
-
-        // ===== IMPOSTOS (alias per compatibilitat) =====
-        impuestos: {
-            mostrarAntiguos: 'Mostrar antics'
+            mostrarAntiguos: 'Mostrar antics',
+            descripcionRequerida: 'Descripció requerida',
+            montoInvalido: 'Import invàlid',
+            formatoDesde: "El camp 'Des de' ha de tenir format YYYY-MM",
+            formatoHasta: "El camp 'Fins a' ha de tenir format YYYY-MM",
+            fechaRequerida: 'Data requerida',
+            categoriaRequerida: 'Categoria requerida'
         },
 
         // ===== FORMULARIS =====

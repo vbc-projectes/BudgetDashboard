@@ -40,3 +40,20 @@ test('BUG-29: traducir() usa el texto de respaldo si la clave no existe en ningÃ
     expect(w.traducir('no.existe')).toBe('no.existe');
     expect(w.traducir('app.titulo', 'x')).toBe('Economic Dashboard');
 });
+
+test('MUE-11: un solo namespace impuestos, con todas sus claves en los 6 idiomas', () => {
+    const { window } = new JSDOM('', { runScripts: 'outside-only' });
+    for (const l of ['es', 'en', 'ca', 'pt', 'fr', 'eu']) {
+        window.eval(fs.readFileSync(path.join(IDIOMAS, `${l}.js`), 'utf8'));
+    }
+    const pestana = path.join(__dirname, '../public/PestaÃ±as/impuestos');
+    const codigo = ['impuestos.html', 'impuestos.js'].map(f => fs.readFileSync(path.join(pestana, f), 'utf8')).join('\n');
+    const usadas = [...new Set([...codigo.matchAll(/['"]impuestos\.(\w+)['"]/g)].map(m => m[1]))];
+    expect(usadas.length).toBeGreaterThan(5);
+    expect(codigo).not.toMatch(/['"]taxes\./);
+    for (const [idioma, textos] of Object.entries(window.TRADUCCIONES)) {
+        expect([idioma, textos.taxes]).toEqual([idioma, undefined]);
+        expect([idioma, usadas.filter(c => !textos.impuestos?.[c])]).toEqual([idioma, []]);
+    }
+    window.close();
+});

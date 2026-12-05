@@ -416,15 +416,16 @@ TRADUCCIONES.en = {
         },
 
         // ===== IMPUESTOS =====
-        taxes: {
+        impuestos: {
             puntualesTitulo: 'One-off Taxes',
             mensualesTitulo: 'Monthly Taxes',
-            mostrarAntiguos: 'Show old'
-        },
-
-        // ===== IMPUESTOS (alias para compatibilidad) =====
-        impuestos: {
-            mostrarAntiguos: 'Show old'
+            mostrarAntiguos: 'Show old',
+            descripcionRequerida: 'Description required',
+            montoInvalido: 'Invalid amount',
+            formatoDesde: "'From' field must be in YYYY-MM format",
+            formatoHasta: "'To' field must be in YYYY-MM format",
+            fechaRequerida: 'Date required',
+            categoriaRequerida: 'Category required'
         },
 
         // ===== FORMULARIOS =====

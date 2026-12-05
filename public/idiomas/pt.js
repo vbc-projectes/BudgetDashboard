@@ -415,9 +415,16 @@ TRADUCCIONES.pt =  {
         },
 
         // ===== IMPUESTOS =====
-        taxes: {
+        impuestos: {
             puntualesTitulo: 'Impostos Pontuais',
-            mensualesTitulo: 'Impostos Mensais'
+            mensualesTitulo: 'Impostos Mensais',
+            mostrarAntiguos: 'Mostrar antigos',
+            descripcionRequerida: 'Descrição obrigatória',
+            montoInvalido: 'Montante inválido',
+            formatoDesde: "O campo 'De' deve ter formato AAAA-MM",
+            formatoHasta: "O campo 'Até' deve ter formato AAAA-MM",
+            fechaRequerida: 'Data obrigatória',
+            categoriaRequerida: 'Categoria obrigatória'
         },
 
         // ===== FORMULARIOS =====

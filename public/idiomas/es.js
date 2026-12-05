@@ -416,15 +416,16 @@ TRADUCCIONES.es = {
         },
 
         // ===== IMPUESTOS =====
-        taxes: {
+        impuestos: {
             puntualesTitulo: 'Impuestos Puntuales',
             mensualesTitulo: 'Impuestos Mensuales',
-            mostrarAntiguos: 'Mostrar antiguos'
-        },
-
-        // ===== IMPUESTOS (alias para compatibilidad) =====
-        impuestos: {
-            mostrarAntiguos: 'Mostrar antiguos'
+            mostrarAntiguos: 'Mostrar antiguos',
+            descripcionRequerida: 'Descripción requerida',
+            montoInvalido: 'Monto inválido',
+            formatoDesde: "El campo 'Desde' debe tener formato YYYY-MM",
+            formatoHasta: "El campo 'Hasta' debe tener formato YYYY-MM",
+            fechaRequerida: 'Fecha requerida',
+            categoriaRequerida: 'Categoría requerida'
         },
 
         // ===== FORMULARIOS =====

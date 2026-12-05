@@ -415,9 +415,16 @@ TRADUCCIONES.eu = {
         },
 
         // ===== IMPUESTOS =====
-        taxes: {
+        impuestos: {
             puntualesTitulo: 'Zerga Puntualak',
-            mensualesTitulo: 'Hileroko Zergak'
+            mensualesTitulo: 'Hileroko Zergak',
+            mostrarAntiguos: 'Zaharrak erakutsi',
+            descripcionRequerida: 'Deskribapena beharrezkoa',
+            montoInvalido: 'Zenbateko baliogabea',
+            formatoDesde: "'Noiztik' eremuak UUUU-HH formatua izan behar du",
+            formatoHasta: "'Noizera' eremuak UUUU-HH formatua izan behar du",
+            fechaRequerida: 'Data beharrezkoa',
+            categoriaRequerida: 'Kategoria beharrezkoa'
         },
 
         // ===== FORMULARIOS =====

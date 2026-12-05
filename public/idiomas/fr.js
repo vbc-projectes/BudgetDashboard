@@ -415,9 +415,16 @@ TRADUCCIONES.fr = {
         },
 
         // ===== IMPUESTOS =====
-        taxes: {
+        impuestos: {
             puntualesTitulo: 'Impôts Ponctuels',
-            mensualesTitulo: 'Impôts Mensuels'
+            mensualesTitulo: 'Impôts Mensuels',
+            mostrarAntiguos: 'Afficher anciens',
+            descripcionRequerida: 'Description requise',
+            montoInvalido: 'Montant invalide',
+            formatoDesde: "Le champ 'De' doit être au format AAAA-MM",
+            formatoHasta: "Le champ 'À' doit être au format AAAA-MM",
+            fechaRequerida: 'Date requise',
+            categoriaRequerida: 'Catégorie requise'
         },
 
         // ===== FORMULARIOS =====
