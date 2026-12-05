@@ -32,6 +32,7 @@ const { importBatch } = require('../services/ImportService');
 const SubHuchaService = require('../services/SubHuchaService');
 const CategoriaService = require('../services/CategoriaService');
 const PresupuestoService = require('../services/PresupuestoService');
+const SettingsService = require('../services/SettingsService');
 const yahooFinanceService = require('../services/yahooFinanceService');
 const CuentaRemuneradaService = require('../services/CuentaRemuneradaService');
 const {
@@ -62,6 +63,7 @@ const impuestosMensualesService = new MensualService('impuestos_mensuales');
 const huchaService = new HuchaService();
 const categoriaService = new CategoriaService();
 const presupuestoService = new PresupuestoService();
+const settingsService = new SettingsService();
     const subHuchaService = new SubHuchaService();
 const gastosRealesService = new PuntualService('gastos_reales');
 const ingresosRealesService = new PuntualService('ingresos_reales');
@@ -766,21 +768,9 @@ function registerIpcHandlers() {
     });
 
     // ============= AJUSTES (clave-valor por usuario) =============
-
-    safeHandle('get-app-setting', async (event, key) => {
-        const row = await dbGet(db, `SELECT value FROM app_settings WHERE key = ?`, [key]);
-        return { key, value: row ? row.value : null };
-    });
-
-    safeHandle('set-app-setting', async (event, { key, value }) => {
-        if (value === undefined) throw new Error('value es requerido');
-        await dbRun(db,
-            `INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)
-             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-            [key, String(value)]
-        );
-        return { success: true };
-    });
+    // Mismo servicio que routes/settings.js (ARQ-01).
+    safeHandle('get-app-setting', async (event, key) => settingsService.get(key));
+    safeHandle('set-app-setting', async (event, { key, value }) => settingsService.set(key, value));
 
     logger.info('IPC handlers registered');
 }
