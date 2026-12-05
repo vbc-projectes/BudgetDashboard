@@ -79,6 +79,10 @@
                 <span class="slider"></span>
                 <span class="switch-label" id="labelTogglePushNotificaciones">Activar notificaciones</span>
             </label>
+            <button id="btnProbarNotificacion" class="btn-primary ajustes-backup-btn" type="button" hidden>
+                <i class="fas fa-paper-plane"></i>
+                <span>Enviar notificación de prueba</span>
+            </button>
             <p class="ajustes-nota" id="ajustes-notificaciones-estado" style="display:none;"></p>
         </article>
 
@@ -88,6 +92,21 @@
             <p class="ajustes-nota" data-i18n="ajustes.cambiarUsuarioSidebar">
                 Puedes cambiar de usuario desde el selector de perfiles.
             </p>
+        </article>
+
+        <article class="ajustes-section" id="ajustes-version-section">
+            <h3><i class="fas fa-code-branch"></i> <span>Versión</span></h3>
+            <dl class="version-list">
+                <dt>Aplicación</dt>
+                <dd id="versionApp">—</dd>
+                <dt id="versionDispositivoLabel" hidden>En este dispositivo</dt>
+                <dd id="versionDispositivo" hidden>—</dd>
+            </dl>
+            <p class="ajustes-nota" id="versionEstado"></p>
+            <button id="btnBuscarActualizacion" class="btn-primary ajustes-backup-btn" type="button" hidden>
+                <i class="fas fa-rotate"></i>
+                <span>Buscar actualizaciones</span>
+            </button>
         </article>
 
         <article class="ajustes-section">

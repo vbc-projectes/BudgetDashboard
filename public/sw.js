@@ -6,7 +6,7 @@
 // exactly as it does today — this file adds an offline/caching layer,
 // it does not change what any request returns while online.
 
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v5';
 const CACHE_NAME = `dashboard-shell-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -92,6 +92,14 @@ self.addEventListener('fetch', (event) => {
             return cached || networkFetch;
         })
     );
+});
+
+// La página pregunta qué versión de service worker está realmente activa en
+// este dispositivo. Es la única forma de detectar que un móvil sigue con una
+// copia cacheada antigua, que es justo lo que cuesta diagnosticar a distancia.
+self.addEventListener('message', (event) => {
+    if (event.data?.type !== 'GET_VERSION') return;
+    event.ports?.[0]?.postMessage({ cacheVersion: CACHE_VERSION });
 });
 
 // ── Push notifications (pagos próximos) ────────────────────────────────

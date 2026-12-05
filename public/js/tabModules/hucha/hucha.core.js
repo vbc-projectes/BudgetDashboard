@@ -52,7 +52,7 @@ async function cargarHucha() {
                 tr.dataset.id = item.id;
                 tr.innerHTML = `
                     <td class="editable" data-field="concepto">${item.concepto}</td>
-                    <td class="editable" data-field="cantidad"><strong>${this.formatCurrency(item.cantidad)}</strong></td>
+                    <td class="editable num" data-field="cantidad"><strong>${this.formatCurrency(item.cantidad)}</strong></td>
                     <td>
                         <button class="editBtn btn-editar" title="${this.t('formularios.editar', 'Editar')}" style="margin-right:8px;">
                             <i class="fas fa-edit"></i>

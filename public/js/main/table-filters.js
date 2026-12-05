@@ -113,6 +113,56 @@ function obtenerTextoExportarTabla() {
     return obtenerTextoInterfaz('tablas.exportar', 'Exportar CSV');
 }
 
+function obtenerTextoAnadir() {
+    return obtenerTextoInterfaz('formularios.agregar', 'Añadir');
+}
+
+/**
+ * La fila de alta ocupaba el lugar de honor de cada tabla —6 a 8 inputs antes
+ * de tus datos— en una app que se usa sobre todo para leer. Se pliega tras un
+ * botón y se despliega cuando de verdad vas a añadir algo.
+ */
+function configurarFilaDeAlta(table, toolbar) {
+    if (!toolbar) return;
+    const insertRow = table.querySelector('thead tr.insert-row');
+    const addBtn = toolbar.querySelector('.table-filter-add-btn');
+    if (!addBtn) return;
+
+    if (!insertRow) {
+        addBtn.hidden = true;
+        return;
+    }
+
+    addBtn.hidden = false;
+    const label = addBtn.querySelector('span');
+    if (label) label.textContent = obtenerTextoAnadir();
+
+    // Estado inicial plegado (solo la primera vez; si el usuario la abrió y la
+    // tabla se recarga, se respeta que siga abierta).
+    if (!table.dataset.insertRowInit) {
+        table.dataset.insertRowInit = '1';
+        insertRow.classList.add('is-collapsed');
+    }
+    const abierta = !insertRow.classList.contains('is-collapsed');
+    addBtn.setAttribute('aria-expanded', String(abierta));
+    addBtn.classList.toggle('is-active', abierta);
+
+    if (addBtn.dataset.wired) return;
+    addBtn.dataset.wired = '1';
+    addBtn.addEventListener('click', () => {
+        const fila = table.querySelector('thead tr.insert-row');
+        if (!fila) return;
+        const seAbre = fila.classList.contains('is-collapsed');
+        fila.classList.toggle('is-collapsed', !seAbre);
+        addBtn.setAttribute('aria-expanded', String(seAbre));
+        addBtn.classList.toggle('is-active', seAbre);
+        if (seAbre) {
+            const primero = fila.querySelector('input, select');
+            if (primero) primero.focus();
+        }
+    });
+}
+
 function obtenerTextoSinFilasExportables() {
     return obtenerTextoInterfaz('tablas.sinFilasExportables', 'No hay filas visibles para exportar');
 }
@@ -133,6 +183,10 @@ function obtenerOCrearToolbarFiltros(table) {
         toolbar.innerHTML = `
             <span class="table-filter-status"></span>
             <div class="table-filter-toolbar-actions">
+                <button type="button" class="table-filter-add-btn" aria-expanded="false" hidden>
+                    <i class="fas fa-plus" aria-hidden="true"></i>
+                    <span></span>
+                </button>
                 <button type="button" class="table-filter-export-btn">
                     <i class="fas fa-file-export" aria-hidden="true"></i>
                     <span></span>
@@ -171,8 +225,12 @@ function actualizarResumenFiltrosTabla(table, filterControls) {
 
     if (!statusEl) return;
 
+    // Estados vacíos con icono y una frase que dice qué hacer, en vez de una
+    // línea de texto suelta en mitad de una tarjeta vacía.
     if (totalRows === 0) {
-        statusEl.textContent = `${obtenerTextoSinDatosTabla()}. ${obtenerTextoInterfaz('tablas.agregaPrimero', 'Agrega el primer registro desde la fila superior.')}`;
+        statusEl.innerHTML = `<i class="fas fa-inbox" aria-hidden="true"></i>`
+            + `<span>${obtenerTextoSinDatosTabla()}. `
+            + `${obtenerTextoInterfaz('tablas.agregaPrimero', 'Pulsa «Añadir» para crear el primero.')}</span>`;
         statusEl.classList.add('is-empty');
         statusEl.classList.remove('is-no-results');
         return;
@@ -180,7 +238,8 @@ function actualizarResumenFiltrosTabla(table, filterControls) {
 
     if (visibleRows === 0) {
         const sinResultados = obtenerTextoInterfaz('tablas.sinResultados', 'Sin resultados');
-        statusEl.textContent = `${sinResultados}. ${obtenerTextoAjustaFiltros()}.`;
+        statusEl.innerHTML = `<i class="fas fa-filter-circle-xmark" aria-hidden="true"></i>`
+            + `<span>${sinResultados}. ${obtenerTextoAjustaFiltros()}.</span>`;
         statusEl.classList.add('is-no-results');
         statusEl.classList.remove('is-empty');
         return;
@@ -271,14 +330,20 @@ function aplicarEtiquetasDeColumna(table, headerCells) {
     table.classList.add('table-card-mobile');
     const labels = headerCells.map((th, i) => obtenerLabelColumna(th, i));
     const filas = table.tBodies?.[0]?.rows || [];
+    const columnasNumericas = new Set();
     Array.from(filas).forEach((row) => {
         Array.from(row.cells).forEach((cell, i) => {
+            if (cell.classList.contains('num')) columnasNumericas.add(i);
             const label = labels[i];
             // La columna de acciones no necesita etiqueta: son iconos.
             if (!label || esColumnaAcciones(headerCells[i])) return;
             if (cell.dataset.label !== label) cell.dataset.label = label;
         });
     });
+
+    // La cabecera hereda la alineación de su columna: si los importes van a la
+    // derecha, su título también, si no el encabezado queda descolgado.
+    columnasNumericas.forEach((i) => headerCells[i]?.classList.add('num'));
 }
 
 /**
@@ -539,6 +604,7 @@ function attachTableSearch(table) {
         tableSearchRegistry.set(table, { observer });
     }
 
+    configurarFilaDeAlta(table, toolbar);
     aplicarEtiquetasDeColumna(table, headerCells);
     aplicarFiltroTablaPorColumnas(table, filterControls);
     actualizarAvisoDesbordamiento(table);

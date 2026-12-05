@@ -744,11 +744,9 @@ async function renderInicioPresupuestos(desde, hasta) {
                 '</tr>';
         }).join('');
 
-        // background:transparent es necesario: la regla global
-        // `table thead tr:first-child th` pinta un degradado azul, y sin
-        // anularlo este texto gris queda ilegible sobre él.
-        var thStyle = 'padding:6px 10px;font-size:0.75rem;letter-spacing:.04em;text-transform:uppercase;'
-            + 'color:var(--text-tertiary,#64748b);background:transparent;position:static;';
+        // La regla global pinta la cabecera con el degradado azul: el texto va
+        // en blanco. Con el gris original quedaba ilegible sobre el azul.
+        var thStyle = 'padding:6px 10px;font-size:0.75rem;letter-spacing:.04em;text-transform:uppercase;color:#ffffff;';
         container.innerHTML =
             '<table style="width:100%;border-collapse:collapse;font-size:0.87rem;">' +
             '<thead><tr style="border-bottom:2px solid var(--border-light,#e2e8f0);">' +
@@ -856,6 +854,104 @@ function initAjustes() {
     }
 
     initPushNotificacionesUI();
+    initVersionUI();
+}
+
+/**
+ * Indicador de versión. Muestra dos cosas a propósito: la que sirve el
+ * servidor y la que este dispositivo tiene realmente activa en su service
+ * worker. Si no coinciden, la PWA está corriendo una copia cacheada vieja —
+ * el fallo que más cuesta diagnosticar a distancia.
+ */
+async function initVersionUI() {
+    const seccion = document.getElementById('ajustes-version-section');
+    const appEl = document.getElementById('versionApp');
+    const dispEl = document.getElementById('versionDispositivo');
+    const dispLabel = document.getElementById('versionDispositivoLabel');
+    const estadoEl = document.getElementById('versionEstado');
+    const btn = document.getElementById('btnBuscarActualizacion');
+    if (!seccion || !appEl) return;
+
+    function estado(msg) {
+        if (estadoEl) estadoEl.textContent = msg || '';
+    }
+
+    let versionServidor = null;
+    try {
+        const res = await fetch('/api/version');
+        if (res.ok) versionServidor = (await res.json()).version;
+    } catch (_) {}
+    appEl.textContent = versionServidor || 'desconocida';
+
+    // En Electron no hay service worker: la app siempre es la instalada.
+    if (typeof window.electronAPI !== 'undefined' || !('serviceWorker' in navigator)) {
+        estado('Aplicación de escritorio: se actualiza al instalar una nueva versión.');
+        return;
+    }
+
+    async function versionDelServiceWorker() {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (!reg || !navigator.serviceWorker.controller) return null;
+        return new Promise((resolve) => {
+            const canal = new MessageChannel();
+            const t = setTimeout(() => resolve(null), 1500);
+            canal.port1.onmessage = (e) => { clearTimeout(t); resolve(e.data?.cacheVersion || null); };
+            navigator.serviceWorker.controller.postMessage({ type: 'GET_VERSION' }, [canal.port2]);
+        });
+    }
+
+    async function pintarVersionDispositivo() {
+        const v = await versionDelServiceWorker();
+        if (dispLabel) dispLabel.hidden = false;
+        if (dispEl) {
+            dispEl.hidden = false;
+            dispEl.textContent = v ? `caché ${v}` : 'sin service worker activo';
+        }
+        return v;
+    }
+
+    await pintarVersionDispositivo();
+    if (btn) btn.hidden = false;
+
+    if (btn && !btn.dataset.listenerAdded) {
+        btn.dataset.listenerAdded = 'true';
+        btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            estado('Buscando…');
+            try {
+                const reg = await navigator.serviceWorker.getRegistration();
+                if (!reg) {
+                    estado('No hay service worker registrado. Recarga la página.');
+                    return;
+                }
+
+                // update() vuelve a pedir sw.js al servidor saltándose la caché
+                // HTTP; si el fichero cambió, instala el nuevo.
+                await reg.update();
+
+                const entrante = reg.installing || reg.waiting;
+                if (!entrante) {
+                    estado('Ya tienes la última versión.');
+                    await pintarVersionDispositivo();
+                    return;
+                }
+
+                estado('Actualización encontrada, instalando…');
+                await new Promise((resolve) => {
+                    if (entrante.state === 'activated') return resolve();
+                    entrante.addEventListener('statechange', () => {
+                        if (entrante.state === 'activated' || entrante.state === 'redundant') resolve();
+                    });
+                });
+                estado('Actualizada. Recargando…');
+                setTimeout(() => window.location.reload(), 600);
+            } catch (err) {
+                estado('No se pudo comprobar: ' + err.message);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    }
 }
 
 /**
@@ -875,6 +971,7 @@ async function initPushNotificacionesUI() {
     const section = document.getElementById('ajustes-notificaciones-section');
     const toggle = document.getElementById('togglePushNotificaciones');
     const estadoEl = document.getElementById('ajustes-notificaciones-estado');
+    const btnProbar = document.getElementById('btnProbarNotificacion');
     if (!section || !toggle || !estadoEl) return;
     if (typeof window.electronAPI !== 'undefined') return; // No aplica en la app de escritorio
     if (toggle.dataset.listenerAdded) return;
@@ -899,11 +996,39 @@ async function initPushNotificacionesUI() {
 
     toggle.dataset.listenerAdded = 'true';
 
+    function mostrarBotonPrueba(visible) {
+        if (btnProbar) btnProbar.hidden = !visible;
+    }
+
     try {
         const reg = await navigator.serviceWorker.ready;
         const existingSub = await reg.pushManager.getSubscription();
         toggle.checked = !!existingSub;
+        mostrarBotonPrueba(!!existingSub);
     } catch (_) {}
+
+    if (btnProbar && !btnProbar.dataset.listenerAdded) {
+        btnProbar.dataset.listenerAdded = 'true';
+        btnProbar.addEventListener('click', async () => {
+            btnProbar.disabled = true;
+            showEstado('Enviando…');
+            try {
+                const res = await fetch('/push/test', { method: 'POST' });
+                const data = await res.json();
+                if (data.motivo === 'sin-suscripciones') {
+                    showEstado('Este dispositivo no está registrado en el servidor. Desactiva y vuelve a activar el interruptor.');
+                } else if (data.enviadas > 0) {
+                    showEstado(`Enviada a ${data.enviadas} dispositivo(s). Si no te llega en unos segundos, revisa los permisos de notificación del sistema.`);
+                } else {
+                    showEstado(`No se pudo enviar: ${(data.errores || []).join(' | ') || 'error desconocido'}`);
+                }
+            } catch (err) {
+                showEstado('No se pudo contactar con el servidor: ' + err.message);
+            } finally {
+                btnProbar.disabled = false;
+            }
+        });
+    }
 
     toggle.addEventListener('change', async () => {
         toggle.disabled = true;
@@ -928,7 +1053,8 @@ async function initPushNotificacionesUI() {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ subscription: sub.toJSON() })
                 });
-                showEstado('Notificaciones activadas: cada día a las 8:00 (y los lunes, también las de la semana).');
+                mostrarBotonPrueba(true);
+                showEstado('Notificaciones activadas: cada día a las 8:00 (y los lunes, también las de la semana). Pulsa «Enviar notificación de prueba» para comprobarlo ahora.');
             } else {
                 const sub = await reg.pushManager.getSubscription();
                 if (sub) {
@@ -939,6 +1065,7 @@ async function initPushNotificacionesUI() {
                     });
                     await sub.unsubscribe();
                 }
+                mostrarBotonPrueba(false);
                 showEstado('Notificaciones desactivadas.');
             }
         } catch (err) {

@@ -43,6 +43,12 @@ router.use('/', require('./widget'));
 router.use('/', require('./settings'));
 router.use('/', require('./push'));
 
+// Versión que sirve el servidor. La PWA la compara con la que tiene cacheada
+// en el dispositivo: si no coinciden, el móvil está corriendo una copia vieja.
+router.get('/api/version', (req, res) => {
+    res.json({ version: require('../../package.json').version });
+});
+
 // ── Health / diagnostics ──────────────────────────────────────────────
 router.get('/api/health', (req, res) => {
     res.json({

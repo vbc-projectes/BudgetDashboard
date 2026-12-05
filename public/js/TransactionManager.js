@@ -87,11 +87,24 @@ class TransactionManager {
         return categories;
     }
 
+    /** Filas fantasma mientras llega /dashboard: sin ellas la tabla salta de
+     *  vacía a llena y la carga se percibe más lenta de lo que es. */
+    renderSkeleton(tbody, filas = 4) {
+        if (!tbody) return;
+        const columnas = tbody.closest('table')?.querySelectorAll('thead tr:first-child th').length || 5;
+        const celdas = Array.from({ length: columnas }, () => '<td><span class="skeleton-bar"></span></td>').join('');
+        tbody.innerHTML = Array.from({ length: filas }, () => `<tr class="skeleton-row">${celdas}</tr>`).join('');
+    }
+
     // ===== CARGAR DATOS =====
     async loadData() {
+        Object.values(this.tables || {}).forEach((selector) => {
+            if (selector) this.renderSkeleton(document.querySelector(selector));
+        });
+
         const res = await fetch('/dashboard');
         const data = await res.json();
-        
+
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
@@ -211,10 +224,19 @@ class TransactionManager {
         return [];
     }
 
+    /** Columnas numéricas: se alinean a la derecha y con cifras tabulares
+     *  para poder comparar importes de un vistazo (las comas decimales
+     *  quedan en la misma vertical). */
+    static NUMERIC_COLUMNS = new Set([
+        'monto', 'bruto', 'monto_ajustado', 'aportacion_mensual',
+        'interes_generado', 'interes_neto', 'interes', 'retencion',
+        'ipc_porcentaje', 'cantidad'
+    ]);
+
     createCell(item, column, label) {
         const rawValue = item[column] !== undefined ? item[column] : '';
         let content = rawValue;
-        
+
         // Formatear columnas especiales
         if (column === 'interes_neto') {
             const bruto = parseFloat(item.interes_generado) || 0;
@@ -244,7 +266,8 @@ class TransactionManager {
         }
 
         const labelAttr = label ? ` data-label="${this.escapeHtml(label)}"` : '';
-        return `<td class="editable" data-field="${column}" data-value="${this.escapeHtml(String(rawValue))}"${labelAttr}>${content}</td>`;
+        const numClass = TransactionManager.NUMERIC_COLUMNS.has(column) ? ' num' : '';
+        return `<td class="editable${numClass}" data-field="${column}" data-value="${this.escapeHtml(String(rawValue))}"${labelAttr}>${content}</td>`;
     }
 
     createActionButtons(item, type = '') {

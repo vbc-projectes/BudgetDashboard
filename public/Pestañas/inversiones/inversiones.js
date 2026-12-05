@@ -130,14 +130,14 @@ async function _renderActivos() {
         return `<tr>
             <td class="${cls}"><strong>${pos.ticker}</strong></td>
             <td>${pos.empresa || '—'}</td>
-            <td>${_fmtNum(pos.cantidad)}</td>
-            <td>${_fmt(pos.precio_medio)}</td>
-            <td>${_fmt(pos.coste_total)}</td>
-            <td>${precio !== null ? _fmt(precio) : '<span style="color:#888">—</span>'}</td>
-            <td>${valor  !== null ? _fmt(valor)  : '—'}</td>
-            <td class="${cls}">${pnl    !== null ? _fmt(pnl)    : '—'}</td>
-            <td class="${cls}">${pnlPct !== null ? _fmtPct(pnlPct) : '—'}</td>
-            <td>${_fmt(pos.dividendos_netos)}</td>
+            <td class="num">${_fmtNum(pos.cantidad)}</td>
+            <td class="num">${_fmt(pos.precio_medio)}</td>
+            <td class="num">${_fmt(pos.coste_total)}</td>
+            <td class="num">${precio !== null ? _fmt(precio) : '<span style="color:#888">—</span>'}</td>
+            <td class="num">${valor  !== null ? _fmt(valor)  : '—'}</td>
+            <td class="num ${cls}">${pnl    !== null ? _fmt(pnl)    : '—'}</td>
+            <td class="num ${cls}">${pnlPct !== null ? _fmtPct(pnlPct) : '—'}</td>
+            <td class="num">${_fmt(pos.dividendos_netos)}</td>
             <td>
                 <button class="btn-icon btn-cerrar-posicion"
                     data-ticker="${pos.ticker}"

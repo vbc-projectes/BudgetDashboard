@@ -11,7 +11,7 @@
 }
 
 .kpi-label {
-    font-size: 11px;
+    font-size: var(--text-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -19,7 +19,7 @@
 }
 
 .kpi-value {
-    font-size: 16px;
+    font-size: var(--text-md);
     font-weight: 700;
     color: var(--text-primary, #333);
 }
@@ -28,7 +28,7 @@
 .inv-period-btn {
     padding: 5px 12px !important;
     min-height: 30px !important;
-    font-size: 0.82rem !important;
+    font-size: var(--text-sm) !important;
     background: #f3f4f6 !important;
     color: var(--text-secondary, #475569) !important;
     border: 1px solid #d1d5db !important;
@@ -91,7 +91,7 @@
 
 .inv-chart-card h4 {
     margin: 0 0 12px;
-    font-size: 13px;
+    font-size: var(--text-sm);
     text-transform: uppercase;
     letter-spacing: 0.4px;
     color: var(--text-secondary, #475569);
@@ -101,13 +101,13 @@
 .res-ranking-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 12px;
+    font-size: var(--text-xs);
 }
 .res-ranking-table th {
     padding: 6px 8px;
     text-align: left;
     font-weight: 600;
-    font-size: 11px;
+    font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.3px;
     color: var(--text-tertiary, #64748b);
@@ -159,7 +159,7 @@
     justify-content: center;
     background: linear-gradient(135deg, #22c55e 0%, #10b981 100%);
     color: #04140c;
-    font-size: 1.2rem;
+    font-size: var(--text-lg);
     box-shadow: 0 8px 18px rgba(34, 197, 94, 0.35);
 }
 
@@ -205,8 +205,9 @@
 .sidebar .tablink i,
 .sidebar-info-btn i,
 .sidebar-user-btn i {
-    font-size: 1.05rem;
+    font-size: var(--text-md);
 }
+
 
 .sidebar .tablink:hover,
 .sidebar-info-btn:hover,
@@ -344,7 +345,7 @@
 }
 
 .window-control-btn i {
-    font-size: 0.78rem;
+    font-size: var(--text-sm);
 }
 
 main {
@@ -372,7 +373,7 @@ main {
 .inicio-periodos .btn-periodo {
     padding: 0.55rem 0.9rem;
     border-radius: 12px;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
 }
 
 .inicio-cards-grid {
@@ -409,14 +410,14 @@ main {
 .inicio-card-label {
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    font-size: 0.78rem;
+    font-size: var(--text-sm);
     opacity: 0.85;
     margin: 0;
     font-weight: 700;
 }
 
 .inicio-card-value {
-    font-size: 2.15rem;
+    font-size: var(--text-2xl);
     line-height: 1.1;
     font-weight: 800;
 }
@@ -424,11 +425,11 @@ main {
 .inicio-card-note {
     margin: 0;
     opacity: 0.9;
-    font-size: 0.86rem;
+    font-size: var(--text-sm);
 }
 
 .inicio-mini-note {
-    font-size: 0.76rem;
+    font-size: var(--text-xs);
     margin-top: 0.2rem;
     opacity: 0.75;
 }
@@ -462,7 +463,7 @@ main {
 .inicio-mini-card {
     background: var(--bg-white);
     border: 1px solid var(--border-light);
-    border-radius: 14px;
+    border-radius: var(--border-radius-lg);
     padding: 1rem;
     box-shadow: var(--shadow-sm);
 }
@@ -475,7 +476,7 @@ main {
 
 .inicio-mini-value {
     margin-top: 0.5rem;
-    font-size: 1.9rem;
+    font-size: var(--text-xl);
     line-height: 1.1;
     font-weight: 800;
 }
@@ -489,11 +490,11 @@ main {
 .inicio-hucha-separator {
     opacity: 0.35;
     font-weight: 400;
-    font-size: 1.4rem;
+    font-size: var(--text-lg);
 }
 
 .inicio-sub-huchas-value {
-    font-size: 1.3rem;
+    font-size: var(--text-lg);
     font-weight: 700;
     opacity: 0.75;
 }
@@ -527,7 +528,7 @@ main {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     line-height: 1.6;
     opacity: 0.85;
 }
@@ -568,13 +569,13 @@ main {
 
 .inicio-panel h3 {
     margin: 0;
-    font-size: 1.35rem;
+    font-size: var(--text-lg);
 }
 
 .inicio-panel p {
     margin: 0.2rem 0 0.8rem;
     color: #6b7280;
-    font-size: 0.9rem;
+    font-size: var(--text-base);
 }
 
 /* --- Sección próximos gastos en inicio --- */
@@ -596,7 +597,7 @@ main {
 }
 
 .inicio-proximos-panel h3 {
-    font-size: 0.9rem !important;
+    font-size: var(--text-base) !important;
     font-weight: 600 !important;
     color: var(--text-secondary);
     display: flex;
@@ -612,12 +613,12 @@ main {
 }
 
 .inicio-prox-subtitle {
-    font-size: 0.78rem;
+    font-size: var(--text-sm);
     color: var(--text-tertiary);
 }
 
 .inicio-prox-total {
-    font-size: 0.9rem;
+    font-size: var(--text-base);
     font-weight: 700;
     color: var(--danger);
 }
@@ -631,7 +632,7 @@ main {
     padding: 1rem;
     text-align: center;
     color: var(--text-tertiary);
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -644,7 +645,7 @@ main {
 
 .inicio-prox-more {
     padding: 0.45rem 0.9rem;
-    font-size: 0.78rem;
+    font-size: var(--text-sm);
     color: var(--text-tertiary);
     border-top: 1px solid var(--gray-100);
     text-align: center;
@@ -675,7 +676,7 @@ main {
 }
 
 .inicio-categoria-name {
-    font-size: 0.92rem;
+    font-size: var(--text-base);
     color: #1f2937;
 }
 
@@ -693,14 +694,14 @@ main {
 }
 
 .inicio-categoria-pct {
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     font-weight: 700;
     color: #374151;
 }
 
 .inicio-empty {
     color: #6b7280;
-    font-size: 0.9rem;
+    font-size: var(--text-base);
 }
 
 /* Sin el max-width de 980px, la regla azul del <h2> se quedaba a media
@@ -709,9 +710,16 @@ main {
     display: grid;
     gap: var(--spacing-2xl);
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    /* Sin esto las tarjetas se estiran a la altura de la más alta de su fila,
-       dejando ~120px muertos bajo un simple desplegable. */
-    align-items: start;
+    /* Las tarjetas con acción sí se igualan en altura, para que sus botones
+       caigan sobre la misma línea. */
+    align-items: stretch;
+}
+
+/* Las que no tienen botón visible conservan su altura natural: estirarlas era
+   lo que dejaba ~120px muertos bajo un simple desplegable. Se comprueba
+   :not([hidden]) porque el botón de prueba solo aparece si hay suscripción. */
+.ajustes-section:not(:has(button:not([hidden]))) {
+    align-self: start;
 }
 
 .ajustes-section {
@@ -734,7 +742,7 @@ main {
 }
 
 .ajustes-section h3 {
-    font-size: 1.05rem;
+    font-size: var(--text-md);
     display: flex;
     align-items: center;
     gap: var(--spacing-xs);
@@ -742,16 +750,36 @@ main {
     margin: 0;
 }
 
+.version-list {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 0.75rem;
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+.version-list dt {
+    color: var(--text-tertiary);
+    font-weight: 600;
+}
+
+.version-list dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
 .ajustes-nota {
     color: var(--text-secondary);
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     margin: 0;
     line-height: 1.5;
 }
 
 .ajustes-user-name {
     font-weight: 700;
-    font-size: 1.05rem;
+    font-size: var(--text-md);
     color: var(--primary);
     margin: 0;
 }
@@ -761,16 +789,29 @@ main {
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--border-medium);
     border-radius: var(--border-radius-sm);
-    font-size: 0.95rem;
+    font-size: var(--text-base);
     color: var(--text-primary);
     background: var(--bg-white);
 }
 
-.ajustes-backup-btn {
-    display: inline-flex;
+/* Los botones de Ajustes se dimensionaban según su texto: «Buscar
+   actualizaciones» medía 241px y «Descargar backup» 205px, y cada uno
+   terminaba en un sitio. Ahora ocupan el ancho de su tarjeta y se pegan al
+   fondo, de modo que comparten línea entre tarjetas de la misma fila. */
+.ajustes-section > button {
+    display: flex;
     align-items: center;
+    justify-content: center;
     gap: 0.5rem;
-    align-self: flex-start;
+    width: 100%;
+    margin-top: auto;
+}
+
+.ajustes-backup-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
 }
 
 .metrics-overlay {
@@ -811,7 +852,7 @@ main {
 
 .metrics-card-header h2 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: var(--text-md);
     font-weight: 700;
     color: #0f172a;
 }
@@ -843,7 +884,7 @@ main {
 
 .metrics-card-body h3 {
     margin: 1rem 0 0.5rem;
-    font-size: 0.98rem;
+    font-size: var(--text-base);
     font-weight: 700;
 }
 
@@ -946,11 +987,11 @@ main {
     }
 
     .inicio-card-value {
-        font-size: 1.7rem;
+        font-size: var(--text-xl);
     }
 
     .inicio-mini-value {
-        font-size: 1.5rem;
+        font-size: var(--text-lg);
     }
 
     .inicio-chart-wrap {
@@ -963,11 +1004,11 @@ main {
 }
 
 .font-size-11 {
-    font-size: 11px;
+    font-size: var(--text-xs);
 }
 
 .font-size-12 {
-    font-size: 12px;
+    font-size: var(--text-xs);
 }
 
 .color-secondary {
@@ -1041,7 +1082,7 @@ main {
 
 .modal-profit-text {
     margin: 5px 0;
-    font-size: 18px;
+    font-size: var(--text-md);
 }
 
 .btn-modal-cancel {
@@ -1074,7 +1115,7 @@ main {
 .cursor {
     cursor: pointer;
     transition: all 0.3s ease;
-    font-size: 14px;
+    font-size: var(--text-sm);
     font-weight: 500;
 }
 
@@ -1102,7 +1143,7 @@ main {
 
 .btn-small {
     padding: 6px 12px;
-    font-size: 13px;
+    font-size: var(--text-sm);
 }
 
 @media (max-width: 768px) {
@@ -1163,14 +1204,14 @@ main {
 .concepto-info {
     display: flex;
     gap: 15px;
-    font-size: 13px;
+    font-size: var(--text-sm);
     color: var(--text-secondary);
 }
 
 .concepto-badge {
     padding: 2px 8px;
     border-radius: 12px;
-    font-size: 12px;
+    font-size: var(--text-xs);
     font-weight: 500;
 }
 
@@ -1232,7 +1273,7 @@ body {
 .sidebar-logo {
     width: 46px;
     height: 46px;
-    border-radius: 14px;
+    border-radius: var(--border-radius-lg);
     color: #fff;
     background: var(--gradient-primary);
 }
@@ -1242,7 +1283,7 @@ body {
 .sidebar-user-btn {
     width: 48px;
     height: 48px;
-    border-radius: 14px;
+    border-radius: var(--border-radius-lg);
     background: rgba(148, 163, 184, 0.14);
     color: #dbeafe;
 }
@@ -1433,8 +1474,8 @@ main {
 
 .table-container {
     border: 1px solid rgba(var(--bg-primary-rgb), 0.18);
-    border-radius: 14px;
-    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--shadow-sm);
 }
 
 .table-container table {
@@ -1442,7 +1483,7 @@ main {
 }
 
 table {
-    border-radius: 14px;
+    border-radius: var(--border-radius-lg);
     box-shadow: none;
 }
 
@@ -1459,8 +1500,8 @@ table thead tr:first-child th {
 }
 
 table th {
-    padding: 0.95rem 1rem;
-    letter-spacing: 0.4px;
+    padding: 0.6rem 1rem;
+    letter-spacing: 0.6px;
 }
 
 table td {
@@ -1559,7 +1600,7 @@ table tbody tr:hover {
         position: absolute;
         right: 10px;
         bottom: 6px;
-        font-size: 0.72rem;
+        font-size: var(--text-xs);
         color: #64748b;
         pointer-events: none;
     }
@@ -1582,7 +1623,7 @@ table tbody tr:hover {
     #tablaAssets
 ) th {
     padding: 0.72rem 0.8rem;
-    font-size: 0.79rem;
+    font-size: var(--text-sm);
     letter-spacing: 0.28px;
 }
 
@@ -1602,7 +1643,7 @@ table tbody tr:hover {
     #tablaAssets
 ) td {
     padding: 0.7rem 0.8rem;
-    font-size: 0.88rem;
+    font-size: var(--text-base);
     line-height: 1.25;
 }
 
@@ -1661,7 +1702,7 @@ table tbody tr:hover {
     #tablaAssets
 ) select {
     min-height: 34px;
-    font-size: 0.84rem;
+    font-size: var(--text-sm);
     padding-top: 0.35rem;
     padding-bottom: 0.35rem;
 }
@@ -1669,7 +1710,7 @@ table tbody tr:hover {
 #tablaCuentaRemunerada .input-euro span,
 #tablaAssets .input-euro span {
     left: 8px;
-    font-size: 0.92rem;
+    font-size: var(--text-base);
 }
 
 #tablaCuentaRemunerada .input-euro input,
@@ -1693,12 +1734,12 @@ table tbody tr:hover {
 
 @media (max-width: 1280px) {
     :is(#tablaCuentaRemunerada, #tablaAssets) th {
-        font-size: 0.75rem;
+        font-size: var(--text-xs);
         padding: 0.64rem 0.66rem;
     }
 
     :is(#tablaCuentaRemunerada, #tablaAssets) td {
-        font-size: 0.84rem;
+        font-size: var(--text-sm);
         padding: 0.62rem 0.66rem;
     }
 }
@@ -1734,14 +1775,14 @@ table tbody tr:hover {
     border: 1px solid rgba(var(--bg-primary-rgb), 0.25);
     background: #ffffff;
     color: #334155;
-    font-size: 0.74rem;
+    font-size: var(--text-xs);
     font-weight: 700;
     letter-spacing: 0.15px;
     transition: transform 0.18s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
 }
 
 .fraccionar-gasto-chip i {
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     color: rgba(var(--bg-primary-rgb), 0.9);
 }
 
@@ -1774,7 +1815,7 @@ table tbody tr:hover {
 
 .fraccionar-gasto-multiplier {
     color: #64748b;
-    font-size: 0.76rem;
+    font-size: var(--text-xs);
     font-weight: 700;
 }
 
@@ -1813,7 +1854,7 @@ table tbody tr:hover {
 
 .table-filter-status {
     color: #334155;
-    font-size: 0.78rem;
+    font-size: var(--text-sm);
     font-weight: 600;
     line-height: 1.2;
 }
@@ -1821,6 +1862,45 @@ table tbody tr:hover {
 .table-filter-status.is-empty,
 .table-filter-status.is-no-results {
     color: #0f172a;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 500;
+}
+
+.table-filter-status.is-empty i,
+.table-filter-status.is-no-results i {
+    font-size: var(--text-md);
+    color: var(--text-tertiary, #94a3b8);
+}
+
+/* ── Fila de alta plegable ─────────────────────────────────────────── */
+table thead tr.insert-row.is-collapsed {
+    display: none;
+}
+
+.table-filter-add-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.34rem;
+    padding: 0.32rem 0.7rem !important;
+    min-height: 0 !important;
+    font-size: var(--text-xs) !important;
+    font-weight: 600;
+    border-radius: 999px;
+    border: 1px solid var(--primary, #16a34a);
+    background: var(--primary, #16a34a);
+    color: #fff;
+    cursor: pointer;
+}
+
+.table-filter-add-btn.is-active {
+    background: transparent;
+    color: var(--primary, #16a34a);
+}
+
+.table-filter-add-btn[hidden] {
+    display: none !important;
 }
 
 .table-filter-toolbar-actions {
@@ -1841,7 +1921,7 @@ table tbody tr:hover {
     color: #0f172a;
     min-height: 30px;
     padding: 0.25rem 0.52rem;
-    font-size: 0.74rem;
+    font-size: var(--text-xs);
     font-weight: 700;
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
@@ -1882,7 +1962,7 @@ tr.table-filter-row td.table-filter-cell.is-action {
     border-radius: 8px;
     background: #ffffff;
     color: #0f172a;
-    font-size: 0.79rem;
+    font-size: var(--text-sm);
     min-height: 32px;
     padding: 0.38rem 0.5rem;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -1923,7 +2003,7 @@ tr.table-filter-row td.table-filter-cell.is-action {
     }
 
     .table-filter-status {
-        font-size: 0.74rem;
+        font-size: var(--text-xs);
         flex: 1 1 220px;
     }
 
@@ -1936,13 +2016,13 @@ tr.table-filter-row td.table-filter-cell.is-action {
     .table-filter-export-btn,
     .table-filter-clear-btn {
         min-height: 28px;
-        font-size: 0.7rem;
+        font-size: var(--text-xs);
         padding: 0.22rem 0.42rem;
     }
 
     .table-column-filter-input,
     .table-column-filter-select {
-        font-size: 0.76rem;
+        font-size: var(--text-xs);
         min-height: 30px;
         padding: 0.3rem 0.42rem;
     }
@@ -1957,13 +2037,31 @@ tr.table-filter-row td.table-filter-cell.is-action {
     margin-top: 0.45rem;
 }
 
-/* ==================== CHART STYLE BOOST ==================== */
+/* El h3 que abre cada sub-pestaña repite palabra por palabra la píldora
+   activa que tiene 40px encima ("Gastos Mensuales" bajo el botón "Gastos
+   Mensuales"). Se oculta visualmente pero se mantiene en el árbol de
+   accesibilidad, que sí se apoya en él para estructurar el documento.
+   Solo afecta a los h3 que son primer hijo directo de .subtab; los de
+   Inversiones van dentro de una cabecera flex y aportan información
+   distinta ("Posiciones abiertas"), así que no entran aquí. */
+.subtab > h3:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Los canvas ya viven dentro de una tarjeta con su borde y su fondo: darles
+   otro borde, otro fondo y otro radio era una tercera caja anidada. Se deja
+   solo el espacio interior. */
 .inicio-panel canvas,
 #dashboard .chart-card canvas {
-    border-radius: 12px;
-    border: 1px solid rgba(var(--bg-primary-rgb), 0.14);
-    background: linear-gradient(170deg, rgba(255, 255, 255, 0.96) 0%, rgba(245, 251, 255, 0.88) 100%);
-    padding: 6px;
+    padding: 4px 0;
 }
 
 #chartPorcentajes {

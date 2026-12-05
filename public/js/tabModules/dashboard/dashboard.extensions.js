@@ -130,23 +130,55 @@
         wrapper.className = 'chart-card full-width';
         wrapper.style.marginTop = '4px';
         const subStyle = 'margin:0 0 8px;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-tertiary,#64748b);';
+        // Plegada por defecto: con sus 42 controles y dos gráficos ocupaba unos
+        // 700px al final de un Dashboard que ya medía 2000px. Quien la quiera
+        // la abre, y el estado se recuerda entre visitas.
         wrapper.innerHTML =
-            '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">' +
-                '<h3 style="margin:0;"><i class="fas fa-chart-bar icon-primary"></i> Comparativa interanual</h3>' +
-                '<div id="dashCompMetricSel" style="display:flex;gap:4px;margin-left:auto;flex-wrap:wrap;"></div>' +
-            '</div>' +
-            '<div id="dashTablaFiltros" style="margin:0 0 14px;"></div>' +
-            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:20px;">' +
-                '<div style="min-width:0;">' +
-                    '<p style="' + subStyle + '">Barras agrupadas por año</p>' +
-                    '<div style="position:relative;height:300px;"><canvas id="dashCompBar"></canvas></div>' +
+            '<button type="button" id="dashCompToggle" class="dash-comp-toggle" aria-expanded="false" aria-controls="dashCompBody">' +
+                '<i class="fas fa-chart-bar icon-primary" aria-hidden="true"></i>' +
+                '<span>Comparativa interanual</span>' +
+                '<i class="fas fa-chevron-down dash-comp-chevron" aria-hidden="true"></i>' +
+            '</button>' +
+            '<div id="dashCompBody" class="dash-comp-body" hidden>' +
+                '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">' +
+                    '<div id="dashCompMetricSel" style="display:flex;gap:4px;margin-left:auto;flex-wrap:wrap;"></div>' +
                 '</div>' +
-                '<div style="min-width:0;">' +
-                    '<p style="' + subStyle + '">Líneas por año</p>' +
-                    '<div style="position:relative;height:300px;"><canvas id="dashCompLine"></canvas></div>' +
+                '<div id="dashTablaFiltros" style="margin:0 0 14px;"></div>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:20px;">' +
+                    '<div style="min-width:0;">' +
+                        '<p style="' + subStyle + '">Barras agrupadas por año</p>' +
+                        '<div style="position:relative;height:300px;"><canvas id="dashCompBar"></canvas></div>' +
+                    '</div>' +
+                    '<div style="min-width:0;">' +
+                        '<p style="' + subStyle + '">Líneas por año</p>' +
+                        '<div style="position:relative;height:300px;"><canvas id="dashCompLine"></canvas></div>' +
+                    '</div>' +
                 '</div>' +
             '</div>';
         grid.appendChild(wrapper);
+
+        const toggle = wrapper.querySelector('#dashCompToggle');
+        const body = wrapper.querySelector('#dashCompBody');
+        const abrirGuardado = localStorage.getItem('dashCompAbierta') === '1';
+
+        function aplicarEstado(abierta) {
+            body.hidden = !abierta;
+            toggle.setAttribute('aria-expanded', String(abierta));
+            wrapper.classList.toggle('is-open', abierta);
+            // Los gráficos se dibujan ocultos con tamaño 0; al abrir hay que
+            // decirles que se remidan.
+            if (abierta) {
+                [_chartCompBar, _chartCompLine].forEach((c) => { try { c && c.resize(); } catch (_) {} });
+            }
+        }
+
+        toggle.addEventListener('click', () => {
+            const abierta = body.hidden;
+            localStorage.setItem('dashCompAbierta', abierta ? '1' : '0');
+            aplicarEstado(abierta);
+        });
+
+        aplicarEstado(abrirGuardado);
     }
 
     function renderMonthlyTable(meses, ingresos, gastos, ahorros) {
@@ -195,13 +227,17 @@
         const container = document.getElementById('dashTablaFiltros');
         if (!container) return;
 
+        // Con 20-30 años seleccionados, pintar cada píldora del color primario
+        // creaba un muro de color que pesaba más que los propios gráficos.
+        // Seleccionado = relleno neutro oscuro; sin seleccionar = apagado.
+        // El color queda libre para lo que sí significa algo.
         function pill(active) {
             return 'cursor:pointer;border:1px solid ' +
-                (active ? 'var(--primary,#16a34a)' : 'var(--border-light,#e2e8f0)') + ';' +
-                'border-radius:999px;padding:2px 10px;font-size:0.77rem;font-weight:600;' +
-                'background:' + (active ? 'var(--primary,#16a34a)' : 'var(--bg-white,#fff)') + ';' +
-                'color:' + (active ? '#fff' : 'var(--text-secondary,#475569)') + ';' +
-                'transition:all 0.12s;';
+                (active ? 'var(--gray-700,#374151)' : 'var(--border-light,#e2e8f0)') + ';' +
+                'border-radius:999px;padding:2px 10px;font-size:var(--text-xs);font-weight:600;' +
+                'background:' + (active ? 'var(--gray-700,#374151)' : 'transparent') + ';' +
+                'color:' + (active ? '#fff' : 'var(--text-tertiary,#94a3b8)') + ';' +
+                'transition:background-color 120ms ease,color 120ms ease,border-color 120ms ease;';
         }
         const bulkStyle = 'cursor:pointer;border:1px solid var(--border-light,#e2e8f0);border-radius:999px;' +
             'padding:2px 9px;font-size:0.72rem;font-weight:600;background:transparent;color:var(--text-tertiary,#64748b);';
