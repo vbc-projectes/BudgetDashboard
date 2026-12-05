@@ -43,3 +43,10 @@ test.each([
 ])('datos incompletos → 400 (%#)', async (llamada, mensaje) => {
     await expect(llamada()).rejects.toMatchObject({ status: 400, message: mensaje });
 });
+
+test('BUG-42: guardar con id y sin categoria_id cambia el límite de esa fila', async () => {
+    const [p] = await service.getAll();
+    await expect(service.guardar({ id: p.id, limite_mensual: 70 })).resolves.toEqual({ success: true });
+    expect((await service.getAll())[0]).toMatchObject({ id: p.id, limite_mensual: 70 });
+    await expect(service.guardar({ id: p.id })).rejects.toMatchObject({ status: 400 });
+});

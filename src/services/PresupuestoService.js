@@ -22,8 +22,13 @@ class PresupuestoService {
         `);
     }
 
-    /** Alta o cambio del límite de una categoría (una fila por categoría). */
-    async guardar({ categoria_id, limite_mensual } = {}) {
+    /**
+     * Alta o cambio del límite de una categoría (una fila por categoría).
+     * Con `id` y sin `categoria_id` es el PUT /presupuestos/:id, que en Electron
+     * llega por este mismo canal (BUG-42).
+     */
+    async guardar({ id, categoria_id, limite_mensual } = {}) {
+        if (!categoria_id && id) return this.actualizarLimite(id, { limite_mensual });
         if (!categoria_id || !limite_mensual) throw badRequest('categoria_id y limite_mensual son requeridos');
         await dbRun(db,
             `INSERT INTO presupuestos_categoria (categoria_id, limite_mensual) VALUES (?, ?)

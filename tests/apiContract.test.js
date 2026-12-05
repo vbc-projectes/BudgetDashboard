@@ -85,3 +85,17 @@ test('REN-03: /sub_huchas/puntuales devuelve las aportaciones de todas las sub-h
     const todas = await res.json();
     expect(new Set(todas.map(p => p.sub_hucha_id))).toEqual(new Set(huchas.map(h => h.id)));
 });
+
+test('BUG-42: PUT /presupuestos/:id cambia el límite también en Electron', async () => {
+    const alta = (url, body, method = 'POST') => window.fetch(url, { method, body: JSON.stringify(body) });
+    await alta('/add/categoria', { nombre: 'Presupuesto BUG-42', tipo: 'gasto' });
+    const { gastos } = await (await window.fetch('/categorias')).json();
+    const cat = gastos.find(c => c.nombre === 'Presupuesto BUG-42');
+    await alta('/presupuestos', { categoria_id: cat.id, limite_mensual: 100 });
+    const leer = async () => (await (await window.fetch('/presupuestos')).json()).find(p => p.categoria_id === cat.id);
+    const { id } = await leer();
+
+    const res = await alta('/presupuestos/' + id, { limite_mensual: 80 }, 'PUT');
+    expect(res.ok).toBe(true);
+    expect(await leer()).toMatchObject({ id, limite_mensual: 80 });
+});
