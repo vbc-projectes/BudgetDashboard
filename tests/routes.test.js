@@ -272,17 +272,18 @@ describe('categorias routes', () => {
 
     test('POST /add/categoria rejects missing nombre', async () => {
         const c = loadCategoriasRoutes();
-        const res = mockRes();
-        await c['POST /add/categoria']({ body: {} }, res, jest.fn());
-        expect(res.status).toHaveBeenCalledWith(400);
-        expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: expect.any(String) }));
+        const res = mockRes(); const next = jest.fn();
+        await c['POST /add/categoria']({ body: {} }, res, next);
+        // Adaptador fino (D1): el 400 lo pone errorHandler a partir de err.status.
+        expect(next).toHaveBeenCalledWith(expect.objectContaining({ status: 400, message: 'Nombre y tipo son requeridos' }));
+        expect(res.json).not.toHaveBeenCalled();
     });
 
     test('POST /add/categoria rejects invalid tipo', async () => {
         const c = loadCategoriasRoutes();
-        const res = mockRes();
-        await c['POST /add/categoria']({ body: { nombre: 'Test', tipo: 'otro' } }, res, jest.fn());
-        expect(res.status).toHaveBeenCalledWith(400);
+        const res = mockRes(); const next = jest.fn();
+        await c['POST /add/categoria']({ body: { nombre: 'Test', tipo: 'otro' } }, res, next);
+        expect(next).toHaveBeenCalledWith(expect.objectContaining({ status: 400 }));
     });
 
     test('POST /add/categoria inserts and returns success', async () => {
@@ -295,16 +296,16 @@ describe('categorias routes', () => {
     test('POST /add/categoria returns 400 on UNIQUE constraint', async () => {
         const uniqueErr = new Error('UNIQUE constraint failed');
         const c = loadCategoriasRoutes(undefined, jest.fn().mockRejectedValue(uniqueErr));
-        const res = mockRes();
-        await c['POST /add/categoria']({ body: { nombre: 'Luz', tipo: 'gasto' } }, res, jest.fn());
-        expect(res.status).toHaveBeenCalledWith(400);
+        const res = mockRes(); const next = jest.fn();
+        await c['POST /add/categoria']({ body: { nombre: 'Luz', tipo: 'gasto' } }, res, next);
+        expect(next).toHaveBeenCalledWith(expect.objectContaining({ status: 400, message: 'La categoría ya existe para este tipo' }));
     });
 
     test('POST /update/categoria rejects missing id', async () => {
         const c = loadCategoriasRoutes();
-        const res = mockRes();
-        await c['POST /update/categoria']({ body: { nombre: 'Nuevo' } }, res, jest.fn());
-        expect(res.status).toHaveBeenCalledWith(400);
+        const res = mockRes(); const next = jest.fn();
+        await c['POST /update/categoria']({ body: { nombre: 'Nuevo' } }, res, next);
+        expect(next).toHaveBeenCalledWith(expect.objectContaining({ status: 400 }));
     });
 
     test('POST /update/categoria updates and returns success', async () => {
@@ -316,9 +317,9 @@ describe('categorias routes', () => {
 
     test('POST /delete/categoria rejects missing id', async () => {
         const c = loadCategoriasRoutes();
-        const res = mockRes();
-        await c['POST /delete/categoria']({ body: {} }, res, jest.fn());
-        expect(res.status).toHaveBeenCalledWith(400);
+        const res = mockRes(); const next = jest.fn();
+        await c['POST /delete/categoria']({ body: {} }, res, next);
+        expect(next).toHaveBeenCalledWith(expect.objectContaining({ status: 400 }));
     });
 
     test('POST /delete/categoria deletes and returns success', async () => {

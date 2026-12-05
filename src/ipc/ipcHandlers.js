@@ -30,6 +30,7 @@ const MensualService = require('../services/MensualService');
 const HuchaService = require('../services/HuchaService');
 const { importBatch } = require('../services/ImportService');
 const SubHuchaService = require('../services/SubHuchaService');
+const CategoriaService = require('../services/CategoriaService');
 const yahooFinanceService = require('../services/yahooFinanceService');
 const CuentaRemuneradaService = require('../services/CuentaRemuneradaService');
 const {
@@ -58,6 +59,7 @@ const ingresosMensualesService = new MensualService('ingresos_mensuales');
 const impuestosPuntualesService = new PuntualService('impuestos_puntuales');
 const impuestosMensualesService = new MensualService('impuestos_mensuales');
 const huchaService = new HuchaService();
+const categoriaService = new CategoriaService();
     const subHuchaService = new SubHuchaService();
 const gastosRealesService = new PuntualService('gastos_reales');
 const ingresosRealesService = new PuntualService('ingresos_reales');
@@ -199,57 +201,11 @@ function registerIpcHandlers() {
     });
 
     // ============= CATEGORIAS =============
-    
-    safeHandle('add-categoria', async (event, data) => {
-        const { nombre, tipo } = data;
-        
-        if (!nombre || !tipo) {
-            throw new Error('Nombre y tipo son requeridos');
-        }
-        
-        if (!['gasto', 'ingreso', 'impuestos'].includes(tipo)) {
-            throw new Error('Tipo de categoría inválido');
-        }
-        
-        try {
-            await dbRun(db, "INSERT INTO categorias (nombre, tipo) VALUES (?, ?)", [nombre.trim(), tipo]);
-            return { success: true, message: 'Categoría agregada' };
-        } catch (err) {
-            if (err.message.includes('UNIQUE')) {
-                throw new Error('La categoría ya existe para este tipo');
-            }
-            throw err;
-        }
-    });
-
-    safeHandle('get-categorias', async () => {
-        const gastos = await dbAll(db, "SELECT * FROM categorias WHERE tipo='gasto' ORDER BY nombre");
-        const ingresos = await dbAll(db, "SELECT * FROM categorias WHERE tipo='ingreso' ORDER BY nombre");
-        const impuestos = await dbAll(db, "SELECT * FROM categorias WHERE tipo='impuestos' ORDER BY nombre");
-        return { 
-            gastos: gastos || [], 
-            ingresos: ingresos || [], 
-            impuestos: impuestos || [] 
-        };
-    });
-
-    safeHandle('update-categoria', async (event, data) => {
-        const { id, nombre } = data;
-        if (!id || !nombre) {
-            throw new Error('ID y nombre son requeridos');
-        }
-        await dbRun(db, "UPDATE categorias SET nombre = ? WHERE id = ?", [nombre.trim(), id]);
-        return { success: true, message: 'Categoría actualizada' };
-    });
-
-    safeHandle('delete-categoria', async (event, data) => {
-        const { id } = data;
-        if (!id) {
-            throw new Error('ID es requerido');
-        }
-        await dbRun(db, "DELETE FROM categorias WHERE id = ?", [id]);
-        return { success: true, message: 'Categoría eliminada' };
-    });
+    // Mismo servicio que routes/categorias.js (ARQ-01).
+    safeHandle('get-categorias', async () => categoriaService.getAgrupadas());
+    safeHandle('add-categoria', async (event, data) => categoriaService.add(data));
+    safeHandle('update-categoria', async (event, data) => categoriaService.update(data));
+    safeHandle('delete-categoria', async (event, data) => categoriaService.delete(data));
 
     // ============= GASTOS =============
     
