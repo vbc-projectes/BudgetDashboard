@@ -29,6 +29,10 @@ module.exports = {
         return isNaN(num) ? val : num; // string IP/preset passthrough if not numeric
     })(),
 
+    // Sesión web (cookie firmada). Si no se define, el servidor genera una clave
+    // aleatoria y la guarda en USERS_ROOT/.session-secret (SEG-01).
+    SESSION_SECRET: process.env.SESSION_SECRET || '',
+
     // Entorno
     NODE_ENV: process.env.NODE_ENV || 'development'
 };

@@ -66,6 +66,7 @@ function errorHandler(err, req, res, next) {
     const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
     res.status(status).json({
         error: err.message || 'Internal server error',
+        code: typeof err.code === 'string' && /^[A-Z_]+$/.test(err.code) ? err.code : undefined,
         details: config.NODE_ENV === 'development' ? err.stack : undefined
     });
 }

@@ -9,6 +9,8 @@ const { createEntityRoutes, createRealEntityRoutes } = require('./routeFactory')
 const PuntualService = require('../services/PuntualService');
 const MensualService = require('../services/MensualService');
 
+const { sessionMiddleware, requireUser } = require('../middleware/session');
+
 const router = express.Router();
 
 // ── Services for factory-generated routes ────────────────────────────
@@ -21,27 +23,13 @@ const impuestosMensualesService = new MensualService('impuestos_mensuales');
 const gastosRealesService      = new PuntualService('gastos_reales');
 const ingresosRealesService    = new PuntualService('ingresos_reales');
 
-// ── Factory routes (gastos / ingresos / impuestos / reales) ──────────
-router.use('/', createEntityRoutes('gasto', gastosPuntualesService, gastosMensualesService));
-router.use('/', createEntityRoutes('ingreso', ingresosPuntualesService, ingresosMensualesService));
-router.use('/', createEntityRoutes('impuesto', impuestosPuntualesService, impuestosMensualesService));
-router.use('/', createRealEntityRoutes('gasto_real', gastosRealesService));
-router.use('/', createRealEntityRoutes('ingreso_real', ingresosRealesService));
-
-// ── Domain routes ─────────────────────────────────────────────────────
-router.use('/', require('./categorias'));
-router.use('/', require('./hucha'));
-router.use('/', require('./cuentaRemunerada'));
-router.use('/', require('./assets'));
-router.use('/', require('./dashboard'));
+// ── Sesión (SEG-01, ARQ-05) ───────────────────────────────────────────
+// req.user sale de la cookie firmada. Rutas públicas: usuarios (abren sesión),
+// versión, salud y widget (token propio). Todo lo demás exige sesión y se
+// ejecuta contra la BD de ese usuario.
+router.use(sessionMiddleware);
 router.use('/', require('./users'));
-router.use('/', require('./importacion'));
-router.use('/', require('./bolsa'));
-router.use('/', require('./presupuestos'));
-router.use('/', require('./backup'));
 router.use('/', require('./widget'));
-router.use('/', require('./settings'));
-router.use('/', require('./push'));
 
 // Versión que sirve el servidor. La PWA la compara con la que tiene cacheada
 // en el dispositivo: si no coinciden, el móvil está corriendo una copia vieja.
@@ -64,5 +52,29 @@ router.get('/api/health', (req, res) => {
         },
     });
 });
+
+const data = express.Router();
+router.use(data);
+data.use(requireUser);
+
+// ── Factory routes (gastos / ingresos / impuestos / reales) ──────────
+data.use('/', createEntityRoutes('gasto', gastosPuntualesService, gastosMensualesService));
+data.use('/', createEntityRoutes('ingreso', ingresosPuntualesService, ingresosMensualesService));
+data.use('/', createEntityRoutes('impuesto', impuestosPuntualesService, impuestosMensualesService));
+data.use('/', createRealEntityRoutes('gasto_real', gastosRealesService));
+data.use('/', createRealEntityRoutes('ingreso_real', ingresosRealesService));
+
+// ── Domain routes ─────────────────────────────────────────────────────
+data.use('/', require('./categorias'));
+data.use('/', require('./hucha'));
+data.use('/', require('./cuentaRemunerada'));
+data.use('/', require('./assets'));
+data.use('/', require('./dashboard'));
+data.use('/', require('./importacion'));
+data.use('/', require('./bolsa'));
+data.use('/', require('./presupuestos'));
+data.use('/', require('./backup'));
+data.use('/', require('./settings'));
+data.use('/', require('./push'));
 
 module.exports = router;

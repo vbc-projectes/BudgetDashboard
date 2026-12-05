@@ -9,7 +9,16 @@ const originalFetch = window.fetch;
 
 // ── Web mode: no Electron available — use real fetch directly ─────────
 if (typeof window.electronAPI === 'undefined') {
-    window.API = { fetch: (url, opts) => originalFetch(url, opts) };
+    window.API = {
+        async fetch(url, opts) {
+            const res = await originalFetch(url, opts);
+            // Sin sesión (o caducada): avisar para volver al selector de usuario (SEG-01).
+            if (res.status === 401 && typeof url === 'string' && url.startsWith('/')) {
+                window.dispatchEvent(new CustomEvent('dbe:auth-required'));
+            }
+            return res;
+        }
+    };
     window.fetch = window.API.fetch.bind(window.API);
     console.log('✅ API Adapter cargado — modo web (fetch nativo)');
 } else {

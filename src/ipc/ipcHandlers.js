@@ -16,14 +16,14 @@ const {
     ensureUserFolders,
     readLastUser,
     saveLastUser,
-    readUserProfile,
+    publicProfile,
     setUserIcon,
     hasUserPin,
     setUserPin,
-    removeUserPin,
-    verifyUserPin
+    removeUserPin
 } = require('../config/userManager');
 const { normalizeUserIcon } = require('../utils/validation');
+const { checkPin, assertProfileAccess } = require('../services/userAuth');
 
 // Services
 const PuntualService = require('../services/PuntualService');
@@ -151,25 +151,27 @@ function registerIpcHandlers() {
 
     safeHandle('set-current-user', async (event, data) => {
         const name = normalizeUserName(data?.name);
+        checkPin(name, data?.pin);
         const paths = ensureUserFolders(name);
         await db.__setDbPath(paths.dbPath);
         await runMigrations();
         setActiveUser(name);
         logger.info(`Active user: ${name}`);
-        return { success: true, name, paths };
+        return { success: true, name };
     });
 
     safeHandle('get-user-profile', async (event, data) => {
         const name = normalizeUserName(data?.name);
-        return { profile: readUserProfile(name) };
+        return { profile: publicProfile(name) };
     });
 
     safeHandle('set-user-icon', async (event, data) => {
         const name = normalizeUserName(data?.name);
         const icon = normalizeUserIcon(data?.icon);
+        assertProfileAccess(name, { sessionUser: getActiveUser(), pin: data?.pin });
         ensureUserFolders(name);
-        const profile = setUserIcon(name, icon);
-        return { success: true, profile };
+        setUserIcon(name, icon);
+        return { success: true, profile: publicProfile(name) };
     });
 
     safeHandle('has-user-pin', async (event, data) => {
@@ -179,19 +181,25 @@ function registerIpcHandlers() {
 
     safeHandle('verify-user-pin', async (event, data) => {
         const name = normalizeUserName(data?.name);
-        const pin = String(data?.pin ?? '');
-        return { success: verifyUserPin(name, pin) };
+        try {
+            checkPin(name, data?.pin);
+        } catch (err) {
+            if (err.code === 'PIN_INVALID') return { success: false };
+            throw err;
+        }
+        return { success: true };
     });
 
     safeHandle('set-user-pin', async (event, data) => {
         const name = normalizeUserName(data?.name);
-        const pin = String(data?.pin ?? '');
-        setUserPin(name, pin);
+        if (hasUserPin(name)) checkPin(name, data?.currentPin);
+        setUserPin(name, String(data?.pin ?? ''));
         return { success: true };
     });
 
     safeHandle('remove-user-pin', async (event, data) => {
         const name = normalizeUserName(data?.name);
+        checkPin(name, data?.currentPin);
         removeUserPin(name);
         return { success: true };
     });

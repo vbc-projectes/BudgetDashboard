@@ -239,7 +239,8 @@ document.addEventListener('DOMContentLoaded', () => {
         gestorIdiomas.cambiarIdioma(idiomaGuardado);
     }
     setCurrency(monedaGuardada, { silent: true });
-    if (typeof hydrateRetencionDividendos === 'function') hydrateRetencionDividendos();
+    // La retención de dividendos es del usuario: se carga en applyUserSelection,
+    // tras abrir sesión (antes de elegir usuario no hay datos que leer).
 
     initTabAccessibility();
     initKeyboardNavigation();

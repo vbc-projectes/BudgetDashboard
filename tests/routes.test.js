@@ -341,10 +341,20 @@ describe('users routes', () => {
         const { router, captured } = makeRouterCapture();
         jest.doMock('express', () => ({ Router: () => router }));
         jest.doMock('../src/config/database', () => ({
-            __setDbPath: jest.fn().mockResolvedValue()
+            __setDbPath: jest.fn().mockResolvedValue(),
+            __setDefaultDb: jest.fn()
         }));
         jest.doMock('../src/database/migrationRunner', () => ({
             runMigrations: jest.fn().mockResolvedValue()
+        }));
+        jest.doMock('../src/middleware/session', () => ({
+            setSessionCookie: jest.fn(),
+            clearSessionCookie: jest.fn(),
+            bindUserDb: jest.fn().mockResolvedValue({})
+        }));
+        jest.doMock('../src/services/userAuth', () => ({
+            checkPin: jest.fn(),
+            assertProfileAccess: jest.fn()
         }));
         jest.doMock('../src/config/userManager', () => ({
             normalizeUserName: jest.fn(n => n || 'TestUser'),
@@ -352,7 +362,8 @@ describe('users routes', () => {
             ensureUserFolders: jest.fn().mockReturnValue({ dbPath: '/path/db.sqlite' }),
             readLastUser:      jest.fn().mockReturnValue('TestUser'),
             saveLastUser:      jest.fn(),
-            readUserProfile:   jest.fn().mockReturnValue({ icon: 'default' }),
+            publicProfile:     jest.fn().mockReturnValue({ icon: 'default', hasPin: false }),
+            hasUserPin:        jest.fn().mockReturnValue(false),
             setUserIcon:       jest.fn().mockReturnValue({ icon: '⭐' }),
             ...overrides
         }));
@@ -372,7 +383,7 @@ describe('users routes', () => {
     test('GET /users/current returns currentUser', () => {
         const c = loadUsersRoutes();
         const res = mockRes();
-        c['GET /users/current']({}, res);
+        c['GET /users/current']({ user: 'TestUser' }, res);
         expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ name: 'TestUser' }));
     });
 
@@ -402,7 +413,7 @@ describe('users routes', () => {
         const c = loadUsersRoutes();
         const res = mockRes();
         await c['GET /users/profile']({ query: { name: 'Carlos' } }, res, jest.fn());
-        expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ profile: { icon: 'default' } }));
+        expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ profile: { icon: 'default', hasPin: false } }));
     });
 
     test.each(['', '<img src=x onerror=alert(1)>'])('POST /users/icon rechaza %j con un error 400', async (icon) => {
@@ -418,7 +429,7 @@ describe('users routes', () => {
         const c = loadUsersRoutes();
         const res = mockRes();
         await c['POST /users/icon']({ body: { name: 'Carlos', icon: '⭐' } }, res, jest.fn());
-        expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true, profile: { icon: '⭐' } }));
+        expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true, profile: { icon: 'default', hasPin: false } }));
     });
 });
 

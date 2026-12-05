@@ -2,6 +2,19 @@
 let activeUser = null;
 let switchingUser = false;
 
+// Error de la API de usuarios con el código del servidor (PIN_INVALID, PIN_LOCKED…)
+async function _userApiError(r, fallback) {
+    const e = await r.json().catch(() => ({}));
+    const err = new Error(e.error || fallback);
+    err.code = e.code;
+    err.status = r.status;
+    return err;
+}
+
+function _esPinIncorrecto(err) {
+    return err?.code === 'PIN_INVALID' || /PIN incorrecto/.test(err?.message || '');
+}
+
 // Shim REST para modo web (sin Electron)
 const webUserAPI = {
     listUsers: async () => {
@@ -23,13 +36,13 @@ const webUserAPI = {
         if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || 'Error creando usuario'); }
         return r.json();
     },
-    setCurrentUser: async ({ name }) => {
+    setCurrentUser: async ({ name, pin }) => {
         const r = await fetch('/users/select', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name }),
+            body: JSON.stringify({ name, pin }),
         });
-        if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || 'Error seleccionando usuario'); }
+        if (!r.ok) throw await _userApiError(r, 'Error seleccionando usuario');
         return r.json();
     },
     getUserProfile: async ({ name }) => {
@@ -43,7 +56,7 @@ const webUserAPI = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name, icon }),
         });
-        if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || 'Error guardando icono'); }
+        if (!r.ok) throw await _userApiError(r, 'Error guardando icono');
         return r.json();
     },
     verifyUserPin: async ({ name, pin }) => {
@@ -55,22 +68,22 @@ const webUserAPI = {
         if (!r.ok) throw new Error('Error verificando PIN');
         return r.json();
     },
-    setUserPin: async ({ name, pin }) => {
+    setUserPin: async ({ name, pin, currentPin }) => {
         const r = await fetch('/users/set-pin', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, pin }),
+            body: JSON.stringify({ name, pin, currentPin }),
         });
-        if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || 'Error guardando PIN'); }
+        if (!r.ok) throw await _userApiError(r, 'Error guardando PIN');
         return r.json();
     },
-    removeUserPin: async ({ name }) => {
+    removeUserPin: async ({ name, currentPin }) => {
         const r = await fetch('/users/remove-pin', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name }),
+            body: JSON.stringify({ name, currentPin }),
         });
-        if (!r.ok) throw new Error('Error eliminando PIN');
+        if (!r.ok) throw await _userApiError(r, 'Error eliminando PIN');
         return r.json();
     },
 };
@@ -268,7 +281,7 @@ async function _nfRenderPicker() {
                 const r = await getUserAPI().getUserProfile({ name });
                 _nfProfiles[name] = {
                     icon:     r?.profile?.icon    || DEFAULT_USER_ICON,
-                    hasPin:   !!r?.profile?.pinHash,
+                    hasPin:   !!r?.profile?.hasPin,
                     colorIdx: idx % AVATAR_COLORS.length,
                 };
             } catch (_) {
@@ -343,9 +356,12 @@ async function _nfHandlePinKey(key) {
 
 async function _nfVerifyPin() {
     try {
-        const res = await getUserAPI().verifyUserPin({ name: _pin.user, pin: _pin.value });
-        if (res?.success) {
-            await applyUserSelection(_pin.user);
+        await applyUserSelection(_pin.user, { pin: _pin.value, rethrow: true });
+    } catch (err) {
+        if (!_esPinIncorrecto(err)) {
+            showUserError(err.message || 'No se pudo seleccionar el usuario');
+            _pin.value = '';
+            _nfUpdateDots();
         } else {
             const errEl  = document.getElementById('nfPinError');
             const dotsEl = document.getElementById('nfPinDots');
@@ -353,9 +369,6 @@ async function _nfVerifyPin() {
             if (dotsEl) { dotsEl.style.animation = 'pinShake 0.4s ease'; setTimeout(function () { dotsEl.style.animation = ''; }, 420); }
             setTimeout(function () { _pin.value = ''; _nfUpdateDots(); }, 620);
         }
-    } catch (_) {
-        _pin.value = '';
-        _nfUpdateDots();
     }
 }
 
@@ -515,13 +528,14 @@ function _nfRemovePin(name, btn) {
             return;
         }
         try {
-            const res = await getUserAPI().verifyUserPin({ name, pin });
-            if (!res?.success) {
+            try {
+                await getUserAPI().removeUserPin({ name, currentPin: pin });
+            } catch (err) {
+                if (!_esPinIncorrecto(err)) throw err;
                 const inp = document.getElementById('_nfPinInput');
                 if (inp) { inp.value = ''; inp.style.borderColor = '#e87c03'; inp.placeholder = 'PIN incorrecto'; inp.focus(); }
                 return;
             }
-            await getUserAPI().removeUserPin({ name });
             if (_nfProfiles[name]) _nfProfiles[name].hasPin = false;
             btn.classList.remove('has-pin');
             btn.textContent = traducir('usuarios.anadirPIN', '+ PIN');
@@ -641,15 +655,15 @@ function resetUserScopedState() {
     Object.keys(assetPriceCache).forEach((ticker) => delete assetPriceCache[ticker]);
 }
 
-async function applyUserSelection(name, { auto = false } = {}) {
+async function applyUserSelection(name, { auto = false, pin, rethrow = false } = {}) {
     if (!name) return;
-    if (name === activeUser) {
+    if (name === activeUser && pin === undefined) {
         if (!auto) toggleUserOverlay(false);
         return;
     }
     try {
         switchingUser = true;
-        await getUserAPI().setCurrentUser({ name });
+        await getUserAPI().setCurrentUser({ name, pin });
         activeUser = name;
         localStorage.setItem('currentUser', name);
         setUserLabel(name);
@@ -661,6 +675,7 @@ async function applyUserSelection(name, { auto = false } = {}) {
         switchingUser = false;
         await loadTab('inicio');
     } catch (err) {
+        if (rethrow) throw err;
         showUserError(err.message || 'No se pudo seleccionar el usuario');
         toggleUserOverlay(true);
     } finally {
@@ -733,6 +748,16 @@ async function initUserSelection() {
             }
         });
     }
+
+    // ── Sesión caducada (401 de la API en modo web): volver al selector ──
+    window.addEventListener('dbe:auth-required', function () {
+        if (switchingUser) return;
+        const overlay = document.getElementById('userOverlay');
+        if (overlay && !overlay.classList.contains('hidden')) return;
+        activeUser = null;
+        _nfRenderPicker();
+        toggleUserOverlay(true);
+    });
 
     // ── Mostrar picker al arrancar ──
     await _nfRenderPicker();

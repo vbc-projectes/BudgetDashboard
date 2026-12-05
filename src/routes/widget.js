@@ -17,17 +17,20 @@ const { dbAll } = require('../utils/dbHelpers');
 const { getAhorrosMes } = require('../services/dashboardService');
 const CuentaRemuneradaService = require('../services/CuentaRemuneradaService');
 const yahooFinanceService = require('../services/yahooFinanceService');
+const { requireUser } = require('../middleware/session');
 
 const router = express.Router();
 
-// ── Middleware de token opcional ──────────────────────────────────────────────
+// ── Acceso: WIDGET_TOKEN o sesión web (SEG-01) ───────────────────────────────
+// Con token, el widget lee la BD del último usuario elegido. Sin token
+// configurado ya no es público: hace falta una sesión del navegador.
 function checkToken(req, res, next) {
     const required = process.env.WIDGET_TOKEN;
-    if (!required) return next();
     const fromQuery  = req.query.token;
     const fromHeader = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-    if (fromQuery === required || fromHeader === required) return next();
-    res.status(401).json({ error: 'Unauthorized' });
+    if (required && (fromQuery === required || fromHeader === required)) return next();
+    if (req.user) return requireUser(req, res, next);
+    res.status(401).json({ error: required ? 'Unauthorized' : 'Define WIDGET_TOKEN para usar el widget sin sesión' });
 }
 
 const round2 = v => Math.round((v || 0) * 100) / 100;
