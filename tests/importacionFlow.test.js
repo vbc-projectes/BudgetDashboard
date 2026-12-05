@@ -1,0 +1,192 @@
+const fs = require('fs');
+const path = require('path');
+const { JSDOM } = require('jsdom');
+
+describe('importacion bancaria full flow', () => {
+    let dom;
+    let window;
+    let fetchMock;
+
+    const flushAsync = async (ticks = 6) => {
+        for (let i = 0; i < ticks; i += 1) {
+            await Promise.resolve();
+        }
+    };
+
+    beforeEach(() => {
+        jest.resetModules();
+
+        const htmlPath = path.join(__dirname, '../public/Pestañas/importacionBancaria/importacionBancaria.html');
+        const html = fs.readFileSync(htmlPath, 'utf8');
+
+        dom = new JSDOM(`<!doctype html><html><body>${html}</body></html>`, {
+            url: 'http://localhost',
+            runScripts: 'outside-only'
+        });
+
+        window = dom.window;
+
+        fetchMock = jest.fn(async (url, options = {}) => {
+            if (url === '/categorias') {
+                return {
+                    json: async () => ({
+                        gastos: [{ id: 11, nombre: 'Alimentacion' }],
+                        ingresos: [{ id: 22, nombre: 'Salario' }]
+                    })
+                };
+            }
+
+            if (url === '/dashboard') {
+                return {
+                    json: async () => ({
+                        gastos_reales: [],
+                        ingresos_reales: []
+                    })
+                };
+            }
+
+            if (url === '/import/gasto_real' || url === '/import/ingreso_real') {
+                const payload = JSON.parse(options.body || '{"datos":[]}');
+                return {
+                    json: async () => ({
+                        success: true,
+                        exitosos: Array.isArray(payload.datos) ? payload.datos.length : 0,
+                        fallidos: 0
+                    })
+                };
+            }
+
+            throw new Error(`Unexpected fetch call: ${url}`);
+        });
+
+        window.fetch = fetchMock;
+        window.showAlert = jest.fn();
+        window.notifyInfo = jest.fn();
+        window.notifySuccess = jest.fn();
+        window.notifyError = jest.fn();
+        window.formatCurrency = (value) => `EUR ${Number(value).toFixed(2)}`;
+        window.cargarResumenPeriodos = jest.fn();
+
+        window.traducciones = { es: {} };
+        window.idiomaActual = 'es';
+
+        window.TabTextUtils = {
+            normalizarTexto: (texto) => String(texto || '').toLowerCase().trim(),
+            escapeHtml: (texto) => String(texto || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')
+        };
+
+        window.ImportacionCoreUtils = {
+            obtenerTraduccion: (clave) => clave,
+            parseImporte: (valor) => Number(valor),
+            inferirTipo: (normalizar, valorTipo, importe) => {
+                const tipo = normalizar(valorTipo || '');
+                if (tipo.includes('ing')) return 'ingreso';
+                if (tipo.includes('gas')) return 'gasto';
+                return Number(importe) >= 0 ? 'ingreso' : 'gasto';
+            }
+        };
+
+        window.ImportacionCategoriaUtils = {
+            crearMapaConceptosGuardados: () => new Map(),
+            resolverCategoriaSugerida: () => ({ categoriaId: null, origen: null })
+        };
+
+        window.ImportacionCharts = {
+            actualizarKpisAnalisis: jest.fn(),
+            generarGraficoCategoria: jest.fn(),
+            generarGraficoIngresoVsGasto: jest.fn(),
+            generarGraficoEvolucionSaldo: jest.fn(),
+            generarGraficoMovimientosPorMes: jest.fn()
+        };
+
+        window.ImportacionSavedFiles = {};
+
+        const corePath = path.join(__dirname, '../public/js/tabModules/importacion/importacion.core.js');
+        const coreCode = fs.readFileSync(corePath, 'utf8');
+        window.eval(coreCode);
+    });
+
+    afterEach(() => {
+        if (dom && dom.window) {
+            dom.window.close();
+        }
+    });
+
+    test('goes from analysis save to category assignment and persists to DB endpoints', async () => {
+        window.estadoImportacion.datosMapados = [
+            {
+                fecha: new Date('2026-01-10T12:00:00Z'),
+                concepto: 'Supermercado',
+                importe: 54.2,
+                tipo: 'gasto'
+            },
+            {
+                fecha: new Date('2026-01-12T12:00:00Z'),
+                concepto: 'Nomina',
+                importe: 1500,
+                tipo: 'ingreso'
+            }
+        ];
+        window.estadoImportacion.conceptosSeleccionados = ['Supermercado', 'Nomina'];
+        window.estadoImportacion.nombreArchivoOrigen = 'extract.csv';
+        window.estadoImportacion.archivoNuevo = false;
+
+        window.cargarImportacionBancaria();
+
+        window.document.getElementById('btnGuardarEnBD').click();
+        await flushAsync(20);
+
+        expect(window.estadoImportacion.guardarEnBdPendiente).toBe(true);
+
+        const selects = window.document.querySelectorAll('.categoria-select');
+        expect(selects.length).toBe(2);
+
+        window.document.getElementById('btnConfirmarCategorias').click();
+        await flushAsync(20);
+
+        expect(window.estadoImportacion.guardarEnBdPendiente).toBe(false);
+
+        const gastoCall = fetchMock.mock.calls.find(([url]) => url === '/import/gasto_real');
+        const ingresoCall = fetchMock.mock.calls.find(([url]) => url === '/import/ingreso_real');
+
+        expect(gastoCall).toBeTruthy();
+        expect(ingresoCall).toBeTruthy();
+
+        const gastoPayload = JSON.parse(gastoCall[1].body);
+        const ingresoPayload = JSON.parse(ingresoCall[1].body);
+
+        expect(gastoPayload).toEqual({
+            datos: [
+                {
+                    fecha: '2026-01-10',
+                    descripcion: 'Supermercado',
+                    monto: 54.2,
+                    categoria_id: 11,
+                    archivo_origen: 'extract.csv'
+                }
+            ]
+        });
+
+        expect(ingresoPayload).toEqual({
+            datos: [
+                {
+                    fecha: '2026-01-12',
+                    descripcion: 'Nomina',
+                    monto: 1500,
+                    categoria_id: 22,
+                    archivo_origen: 'extract.csv'
+                }
+            ]
+        });
+
+        const successAlert = window.showAlert.mock.calls.some(([mensaje]) =>
+            String(mensaje).includes('Guardados: 2/2 registros')
+        );
+        expect(successAlert).toBe(true);
+    });
+});
