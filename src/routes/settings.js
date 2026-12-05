@@ -5,16 +5,12 @@
 
 const express = require('express');
 const SettingsService = require('../services/SettingsService');
+const responder = require('./responder');
 
 const router = express.Router();
 const settings = new SettingsService();
 
-router.get('/settings/:key', async (req, res, next) => {
-    try { res.json(await settings.get(req.params.key)); } catch (err) { next(err); }
-});
-
-router.post('/settings/:key', async (req, res, next) => {
-    try { res.json(await settings.set(req.params.key, (req.body || {}).value)); } catch (err) { next(err); }
-});
+router.get('/settings/:key', responder(req => settings.get(req.params.key)));
+router.post('/settings/:key', responder(req => settings.set(req.params.key, (req.body || {}).value)));
 
 module.exports = router;

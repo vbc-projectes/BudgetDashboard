@@ -5,14 +5,10 @@
 
 const express = require('express');
 const CuentaRemuneradaCrudService = require('../services/CuentaRemuneradaCrudService');
+const responder = require('./responder');
 
 const router = express.Router();
 const cr = new CuentaRemuneradaCrudService();
-
-/** Envuelve una llamada al servicio: responde con su resultado o pasa el error. */
-const responder = fn => async (req, res, next) => {
-    try { res.json(await fn(req)); } catch (err) { next(err); }
-};
 
 router.get('/cuenta_remunerada', responder(() => cr.getAll()));
 router.post('/add/cuenta_remunerada', responder(req => cr.add(req.body)));

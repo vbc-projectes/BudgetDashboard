@@ -5,24 +5,14 @@
 
 const express = require('express');
 const PresupuestoService = require('../services/PresupuestoService');
+const responder = require('./responder');
 
 const router = express.Router();
 const presupuestos = new PresupuestoService();
 
-router.get('/presupuestos', async (req, res, next) => {
-    try { res.json(await presupuestos.getAll()); } catch (err) { next(err); }
-});
-
-router.post('/presupuestos', async (req, res, next) => {
-    try { res.json(await presupuestos.guardar(req.body)); } catch (err) { next(err); }
-});
-
-router.put('/presupuestos/:id', async (req, res, next) => {
-    try { res.json(await presupuestos.actualizarLimite(req.params.id, req.body)); } catch (err) { next(err); }
-});
-
-router.delete('/presupuestos/:id', async (req, res, next) => {
-    try { res.json(await presupuestos.delete(req.params.id)); } catch (err) { next(err); }
-});
+router.get('/presupuestos', responder(() => presupuestos.getAll()));
+router.post('/presupuestos', responder(req => presupuestos.guardar(req.body)));
+router.put('/presupuestos/:id', responder(req => presupuestos.actualizarLimite(req.params.id, req.body)));
+router.delete('/presupuestos/:id', responder(req => presupuestos.delete(req.params.id)));
 
 module.exports = router;

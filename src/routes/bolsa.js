@@ -5,6 +5,7 @@
 'use strict';
 
 const express = require('express');
+const responder = require('./responder');
 const BolsaService = require('../services/BolsaService');
 const yahooFinanceService = require('../services/yahooFinanceService');
 const logger = require('../utils/logger');
@@ -13,9 +14,7 @@ const router = express.Router();
 const bolsaService = new BolsaService();
 
 // ── Operaciones ────────────────────────────────────────────────────────
-router.get('/bolsa/operaciones', async (req, res, next) => {
-    try { res.json(await bolsaService.getOperaciones()); } catch (err) { next(err); }
-});
+router.get('/bolsa/operaciones', responder(() => bolsaService.getOperaciones()));
 
 router.post('/bolsa/operaciones', async (req, res, next) => {
     try {
@@ -35,9 +34,7 @@ router.delete('/bolsa/operaciones/:id', async (req, res, next) => {
 });
 
 // ── Dividendos ─────────────────────────────────────────────────────────
-router.get('/bolsa/dividendos', async (req, res, next) => {
-    try { res.json(await bolsaService.getDividendos()); } catch (err) { next(err); }
-});
+router.get('/bolsa/dividendos', responder(() => bolsaService.getDividendos()));
 
 router.post('/bolsa/dividendos', async (req, res, next) => {
     try { await bolsaService.addDividendo(req.body); res.json({ success: true }); } catch (err) { next(err); }
@@ -60,22 +57,14 @@ router.post('/bolsa/sync-dividendos', async (req, res, next) => {
 });
 
 // ── Posiciones y resumen ───────────────────────────────────────────────
-router.get('/bolsa/posiciones', async (req, res, next) => {
-    try { res.json(await bolsaService.getPosiciones()); } catch (err) { next(err); }
-});
+router.get('/bolsa/posiciones', responder(() => bolsaService.getPosiciones()));
 
-router.get('/bolsa/resumen', async (req, res, next) => {
-    try { res.json(await bolsaService.getResumen()); } catch (err) { next(err); }
-});
+router.get('/bolsa/resumen', responder(() => bolsaService.getResumen()));
 
-router.get('/bolsa/estadisticas', async (req, res, next) => {
-    try { res.json(await bolsaService.getEstadisticasOperaciones()); } catch (err) { next(err); }
-});
+router.get('/bolsa/estadisticas', responder(() => bolsaService.getEstadisticasOperaciones()));
 
 // ── Cuenta Remunerada — saldo diario vinculado a bolsa ──────────────────
-router.get('/bolsa/cuenta-remunerada/saldo-diario', async (req, res, next) => {
-    try { res.json(await bolsaService.getSaldoDiarioCR(req.query.retencionDivPct)); } catch (err) { next(err); }
-});
+router.get('/bolsa/cuenta-remunerada/saldo-diario', responder(req => bolsaService.getSaldoDiarioCR(req.query.retencionDivPct)));
 
 // ── Ticker history (DB-cached) ─────────────────────────────────────────
 // Returns cached history for a ticker. Fetches from Yahoo if stale/missing.

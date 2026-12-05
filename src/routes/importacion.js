@@ -6,6 +6,7 @@
 'use strict';
 
 const express = require('express');
+const responder = require('./responder');
 const PuntualService = require('../services/PuntualService');
 const importFiles = require('../services/importFilesService');
 const { importBatch } = require('../services/ImportService');
@@ -35,12 +36,8 @@ router.post('/api/importacion/guardar', (req, res, next) => {
 });
 
 // ── Batch data import endpoints ───────────────────────────────────────
-router.post('/import/gasto_real', async (req, res, next) => {
-    try { res.json(await importBatch(gastosRealesService, req.body?.datos, { dedupTable: 'gastos_reales' })); } catch (err) { next(err); }
-});
+router.post('/import/gasto_real', responder(req => importBatch(gastosRealesService, req.body?.datos, { dedupTable: 'gastos_reales' })));
 
-router.post('/import/ingreso_real', async (req, res, next) => {
-    try { res.json(await importBatch(ingresosRealesService, req.body?.datos, { dedupTable: 'ingresos_reales' })); } catch (err) { next(err); }
-});
+router.post('/import/ingreso_real', responder(req => importBatch(ingresosRealesService, req.body?.datos, { dedupTable: 'ingresos_reales' })));
 
 module.exports = router;
