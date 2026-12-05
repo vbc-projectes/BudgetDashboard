@@ -1,6 +1,12 @@
 // ===== MANEJO DE PERÍODOS Y RESUMEN =====
 let periodoActual = '1mes';
 let cargandoResumen = false;
+// CAL-08: tras un fallo se reintenta con espera creciente (5 s, 10 s, 20 s) y
+// luego se para; el refresco periódico o el botón ⟳ vuelven a empezar.
+const RESUMEN_REINTENTO_BASE_MS = 5000;
+const RESUMEN_REINTENTOS_MAX = 3;
+const RESUMEN_REFRESCO_MS = 5 * 60 * 1000;
+let reintentosResumen = 0;
 let _actualizarResumenController = null; // AbortController for inner detail fetches
 
 async function cargarResumenPeriodos() {
@@ -247,6 +253,7 @@ async function cargarResumenPeriodos() {
         actualizarResumen(periodoActual);
         renderInicioInsights();
         console.debug('✅ Resumen de períodos cargado con período:', periodoActual);
+        reintentosResumen = 0;
 
     } catch (error) {
 
@@ -254,11 +261,15 @@ async function cargarResumenPeriodos() {
         console.error('❌ Error cargando resumen de períodos:', error);
 
         // Notify the user that data could not be loaded
+        const reintentar = reintentosResumen < RESUMEN_REINTENTOS_MAX;
+        const esperaMs = RESUMEN_REINTENTO_BASE_MS * 2 ** reintentosResumen;
         const banner = document.getElementById('resumen-error-banner');
         if (banner) {
-            banner.textContent = 'Error cargando datos. Reintentando en 5 s…';
+            banner.textContent = reintentar
+                ? `Error cargando datos. Reintentando en ${Math.round(esperaMs / 1000)} s…`
+                : 'Error cargando datos.';
             banner.style.display = 'block';
-            setTimeout(() => { banner.style.display = 'none'; }, 5000);
+            setTimeout(() => { banner.style.display = 'none'; }, RESUMEN_REINTENTO_BASE_MS);
         }
 
         // Mostrar valores por defecto si hay error
@@ -282,11 +293,15 @@ async function cargarResumenPeriodos() {
         const subHuchasListErr = document.getElementById('sub-huchas-list');
         if (subHuchasListErr) subHuchasListErr.innerHTML = '';
 
-        // Reintentar en 5 segundos
-        setTimeout(() => {
-            cargandoResumen = false;
-            cargarResumenPeriodos();
-        }, 5000);
+        if (reintentar) {
+            reintentosResumen++;
+            setTimeout(() => {
+                cargandoResumen = false;
+                cargarResumenPeriodos();
+            }, esperaMs);
+        } else {
+            reintentosResumen = 0;
+        }
     } finally {
         cargandoResumen = false;
     }
@@ -297,5 +312,5 @@ setInterval(() => {
     if (!cargandoResumen && document.getElementById('total-ingresos')) {
         cargarResumenPeriodos();
     }
-}, 5 * 60 * 1000);
+}, RESUMEN_REFRESCO_MS);
 

@@ -1,5 +1,10 @@
 
-function cargarDashboardForm() {
+// CAL-08: si el HTML de la pestaña aún no está, se reintenta un máximo de veces
+// (antes, para siempre cada 100 ms aunque el usuario ya estuviera en otra pestaña).
+const DASHBOARD_DOM_REINTENTO_MS = 100;
+const DASHBOARD_DOM_REINTENTOS_MAX = 20;
+
+function cargarDashboardForm(intento = 0) {
 const dashboardCoreUtils = window.DashboardCoreUtils || {};
 const dashboardDateRangeController = window.DashboardDateRangeController || {};
 const dashboardChartHelpers = window.DashboardChartHelpers || {};
@@ -361,8 +366,11 @@ const setupQuickPeriodListener = () => {
     dashHasta = document.getElementById('dashHasta');
 
     if (!dashDesde || !dashHasta || (!filtroGastoCategoria && !dashboardConfig.allowMissingCategoryFilter)) {
-        console.warn('⚠️ Elementos del dashboard no encontrados. Reinintentando en 100ms...');
-        setTimeout(() => cargarDashboardForm(), 100);
+        if (intento >= DASHBOARD_DOM_REINTENTOS_MAX) {
+            console.warn('⚠️ Elementos del dashboard no encontrados; se deja de reintentar.');
+            return;
+        }
+        setTimeout(() => cargarDashboardForm(intento + 1), DASHBOARD_DOM_REINTENTO_MS);
         return;
     }
 

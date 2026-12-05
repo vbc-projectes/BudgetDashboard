@@ -3,6 +3,8 @@
  * Centraliza lógica común de CRUD, edición inline, formateo de montos
  */
 class TransactionManager {
+    static CATEGORIAS_CACHE_MS = 30000;
+
     constructor(config) {
         this.entityName = config.entityName; // 'gastos', 'ingresos', 'impuestos'
         this.entityNameSingular = config.entityNameSingular || config.entityName; // 'gasto', 'ingreso', 'impuesto' para endpoints
@@ -47,7 +49,7 @@ class TransactionManager {
     // completa de todos los <select> del tab por cada fila que se edita.
     async loadCategories() {
         const now = Date.now();
-        if (this._categoriesCache && (now - (this._categoriesCacheTime || 0)) < 30000) {
+        if (this._categoriesCache && (now - (this._categoriesCacheTime || 0)) < TransactionManager.CATEGORIAS_CACHE_MS) {
             return this._categoriesCache;
         }
 

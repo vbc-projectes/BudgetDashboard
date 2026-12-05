@@ -121,6 +121,9 @@ const _bar = {
 // BUG-19: cada carga tiene un número; si mientras espera empieza otra, la vieja
 // se abandona y no toca el DOM (antes ganaba la que terminaba última).
 let tabLoadSeq = 0;
+// Duraciones de las transiciones de #tab-content (styles/01-base.css).
+const TAB_SALIDA_MS = 220;
+const TAB_ENTRADA_MS = 300;
 
 async function loadTab(tabId) {
     const seq = ++tabLoadSeq;
@@ -145,7 +148,7 @@ async function loadTab(tabId) {
         // Fade-out con clase CSS + arrancar barra de progreso
         _bar.start();
         tabContent.classList.add('tab-leaving');
-        await new Promise(resolve => setTimeout(resolve, 220));
+        await new Promise(resolve => setTimeout(resolve, TAB_SALIDA_MS));
         if (!vigente()) return;
 
         const nextTabPath = TAB_TEMPLATE_PATHS[tabId] || `Pestañas/${tabId}/${tabId}.html`;
@@ -218,7 +221,7 @@ async function loadTab(tabId) {
             window.scrollTo({ top: savedPosition, behavior: 'instant' });
             tabContent.classList.add('tab-entering');
             _bar.done();
-            setTimeout(() => tabContent.classList.remove('tab-entering'), 300);
+            setTimeout(() => tabContent.classList.remove('tab-entering'), TAB_ENTRADA_MS);
         }));
 
     } catch (error) {
