@@ -1,3 +1,8 @@
+const TABLE_FILTER_STATE_KEY = 'dashboardTableFilterStateV1';
+// tabla → { observer }. Map y no WeakMap (BUG-18): __tableSearchCleanup necesita
+// recorrerlo y vaciarlo, y WeakMap no tiene forEach ni clear.
+const tableSearchRegistry = new Map();
+
 function getTableFilterStore() {
     try {
         const raw = localStorage.getItem(TABLE_FILTER_STATE_KEY);

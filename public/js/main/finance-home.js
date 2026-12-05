@@ -943,6 +943,4 @@ async function initPushNotificacionesUI() {
     });
 }
 
-const tableSearchRegistry = new WeakMap();
-const TABLE_FILTER_STATE_KEY = 'dashboardTableFilterStateV1';
 
