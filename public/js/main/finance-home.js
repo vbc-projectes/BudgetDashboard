@@ -643,8 +643,9 @@ async function renderInicioPresupuestos(desde, hasta) {
 }
 
 function initInicio() {
+    // REN-01: cargarResumenPeriodos ya pinta los insights; llamarlo también aquí
+    // pedía dos veces /ahorros-mes (×2), /categorias-periodo y /dashboard.
     cargarResumenPeriodos();
-    renderInicioInsights();
 }
 
 /**
