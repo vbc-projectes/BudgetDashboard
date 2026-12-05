@@ -40,7 +40,7 @@ The app ships as **two runtimes from one codebase**:
 
 `public/js/apiConfig.js` is the frontend adapter that makes this transparent: it detects `window.electronAPI` and routes calls through IPC; otherwise it falls through to native `fetch`. Every frontend API call goes through `window.fetch` (overridden by apiConfig) so no frontend code knows which runtime it is on.
 
-The same **service layer** (`src/services/`) is called by both `src/ipc/ipcHandlers.js` (Electron) and `src/routes/` (web). Never duplicate logic between them.
+The same **service layer** (`src/services/`) is called by both `src/ipc/canales/` (Electron) and `src/routes/` (web). Never duplicate logic between them.
 
 ## Architecture layers
 
@@ -68,7 +68,7 @@ src/
     dashboardService.js    ← All aggregation queries; has 1-min resumen cache
     yahooFinanceService.js ← Yahoo Finance + stooq fallback; tiered in-memory cache
   migrations/              ← Numbered sequential files; auto-run on startup
-  ipc/ipcHandlers.js       ← Registers all Electron IPC channels
+  ipc/ipcHandlers.js       ← Registers the Electron IPC channels from ipc/canales/{domain}.js
   database/migrationRunner.js ← Discovers and applies pending migrations
 ```
 
@@ -112,7 +112,7 @@ The order of `<script>` tags in `public/index.html` is load-order–sensitive:
 
 ## Multi-user pattern
 
-Each user is completely isolated: separate SQLite file, separate upload folder. In **Electron** the active user is tracked in memory (`ipcHandlers.js`) and persisted to `usuarios/.current_user.json`. In **web** mode, the server starts with the last-used user and only one user is active at a time (single-process).
+Each user is completely isolated: separate SQLite file, separate upload folder. In **Electron** the active user is tracked in memory (`src/ipc/usuarioActivo.js`) and persisted to `usuarios/.current_user.json`. In **web** mode, the server starts with the last-used user and only one user is active at a time (single-process).
 
 ## Yahoo Finance / external data
 
