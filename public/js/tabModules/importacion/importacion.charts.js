@@ -135,7 +135,7 @@
             datosRaw.forEach(d => {
                 const fechaStr = d[estadoImportacion.mapeo.fecha];
                 const fecha = parseDate(fechaStr, estadoImportacion.formatoFecha);
-                const fechaKey = fecha ? fecha.toISOString().split('T')[0] : 'sin-fecha';
+                const fechaKey = fecha ? global.DashboardCoreUtils.formatearFechaInput(fecha) : 'sin-fecha'; // BUG-03
 
                 if (!datosPorFecha[fechaKey]) datosPorFecha[fechaKey] = { saldo: null };
                 const saldoValor = parseImporte(d[columnasSaldo]);

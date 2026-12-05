@@ -1,3 +1,6 @@
+// BUG-03 solo se ve con un huso horario por delante de UTC (España).
+process.env.TZ = 'Europe/Madrid';
+
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
@@ -107,6 +110,8 @@ describe('importacion bancaria full flow', () => {
 
         window.ImportacionSavedFiles = {};
 
+        window.eval(fs.readFileSync(path.join(__dirname, '../public/js/tabModules/utils/dashboardCoreUtils.js'), 'utf8'));
+
         const corePath = path.join(__dirname, '../public/js/tabModules/importacion/importacion.core.js');
         const coreCode = fs.readFileSync(corePath, 'utf8');
         window.eval(coreCode);
@@ -189,5 +194,24 @@ describe('importacion bancaria full flow', () => {
             String(mensaje).includes('Guardados: 2/2 registros')
         );
         expect(successAlert).toBe(true);
+    });
+
+    test('BUG-03: una fecha leída del extracto (medianoche local) se guarda en su día', async () => {
+        // parseDate devuelve new Date(año, mes, día): medianoche local, 23:00 UTC del día anterior.
+        window.estadoImportacion.datosMapados = [
+            { fecha: new window.Date(2026, 0, 1), concepto: 'Supermercado', importe: 10, tipo: 'gasto' }
+        ];
+        window.estadoImportacion.conceptosSeleccionados = ['Supermercado'];
+        window.estadoImportacion.nombreArchivoOrigen = 'extract.csv';
+        window.estadoImportacion.archivoNuevo = false;
+
+        window.cargarImportacionBancaria();
+        window.document.getElementById('btnGuardarEnBD').click();
+        await flushAsync(20);
+        window.document.getElementById('btnConfirmarCategorias').click();
+        await flushAsync(20);
+
+        const gastoCall = fetchMock.mock.calls.find(([url]) => url === '/import/gasto_real');
+        expect(JSON.parse(gastoCall[1].body).datos[0].fecha).toBe('2026-01-01');
     });
 });

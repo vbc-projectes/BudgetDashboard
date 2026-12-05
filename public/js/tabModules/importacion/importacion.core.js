@@ -218,6 +218,9 @@ function actualizarKpisAnalisis(datos = []) {
 }
 
 const { parseImporte } = importacionCoreUtils;
+// BUG-03: las fechas del extracto son medianoche local; toISOString() (UTC) las
+// movía al día anterior en España. Siempre formatear en local.
+const { formatearFechaInput: fechaLocalISO } = window.DashboardCoreUtils;
 const inferirTipo = (valorTipo, importe) => importacionCoreUtils.inferirTipo(normalizarTexto, valorTipo, importe);
 
 function actualizarPanelValidacion() {
@@ -357,8 +360,8 @@ function aplicarRangoFechasAnalisis(minDate, maxDate, force = false) {
     const hastaInput = document.getElementById('analisisHasta');
     if (!desdeInput || !hastaInput) return;
 
-    const minISO = minDate.toISOString().split('T')[0];
-    const maxISO = maxDate.toISOString().split('T')[0];
+    const minISO = fechaLocalISO(minDate);
+    const maxISO = fechaLocalISO(maxDate);
     desdeInput.min = minISO;
     desdeInput.max = maxISO;
     hastaInput.min = minISO;
@@ -1387,7 +1390,7 @@ function exportarDatos() {
         if (!fecha) return '';
         const date = (fecha instanceof Date) ? fecha : new Date(fecha);
         if (Number.isNaN(date.getTime())) return '';
-        return date.toISOString().split('T')[0];
+        return fechaLocalISO(date);
     };
     
     // Crear CSV
@@ -1441,7 +1444,7 @@ function descargarErroresValidacion() {
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `importacion_errores_${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = `importacion_errores_${fechaLocalISO(new Date())}.csv`;
     link.click();
     URL.revokeObjectURL(link.href);
 }
@@ -1740,7 +1743,7 @@ async function guardarEnBaseDatos() {
         }
 
         const registro = {
-            fecha: d.fecha ? d.fecha.toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+            fecha: fechaLocalISO(d.fecha || new Date()),
             descripcion: d.concepto,
             monto: d.importe,
             categoria_id: categoriaId,
