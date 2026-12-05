@@ -22,7 +22,6 @@ RUN npm install --omit=dev --ignore-scripts \
 COPY src/ ./src/
 COPY public/ ./public/
 COPY server.js ./
-COPY preload.js ./
 
 # Data directory — override with a Docker volume for persistence
 ENV USERS_ROOT=/app/usuarios
