@@ -1,5 +1,21 @@
 const { app: electronApp, BrowserWindow, Menu } = require('electron');
 const path = require('path');
+const { prepararDatosEscritorio } = require('./src/config/datosEscritorio');
+
+// BUG-27: la app instalada guarda los datos en userData (escribible y estable
+// entre actualizaciones), no en el directorio de trabajo. Antes de cargar
+// cualquier módulo que lea la configuración. En desarrollo (npm start) se sigue
+// usando usuarios/ del repositorio, como en modo web.
+if (electronApp.isPackaged) {
+    const { usersRoot, migradoDesde } = prepararDatosEscritorio(electronApp.getPath('userData'), {
+        ubicacionesAntiguas: [
+            path.join(process.cwd(), 'usuarios'),
+            path.join(path.dirname(process.execPath), 'usuarios')
+        ]
+    });
+    console.log(`📁 Datos en ${usersRoot}${migradoDesde ? ` (copiados desde ${migradoDesde})` : ''}`);
+}
+
 const { registerIpcHandlers } = require('./src/ipc/ipcHandlers');
 
 let mainWindow;

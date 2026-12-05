@@ -40,12 +40,12 @@ npm install
 |----------|---------|---------|
 | `PORT` | `3000` | Web server port |
 | `NODE_ENV` | `development` | `production` hides stack traces |
-| `USERS_ROOT` | `usuarios` | Folder with one sub-folder per user |
+| `USERS_ROOT` | `usuarios` (installed desktop app: `<userData>/usuarios`) | Folder with one sub-folder per user |
 | `DB_PATH` | `finanzas.db` | Database used before a user is selected (tests use `:memory:`) |
 | `QUERY_LIMIT` | `2000` | Max rows per table returned by `/dashboard` |
 | `CORS_ORIGIN` | `*` | Restrict to your domain in production |
 | `TRUST_PROXY` | `1` in production | Hop count when running behind a reverse proxy |
-| `LOG_LEVEL` | `info` | `error`, `warn`, `info` or `debug` |
+| `LOG_LEVEL` | `info` | `silent`, `error`, `warn`, `info` or `debug` |
 | `WIDGET_TOKEN` | — | Optional token for `GET /widget/summary` |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | auto-generated | Web Push keys; stored in `usuarios/.vapid-keys.json` if not set |
 
@@ -56,7 +56,7 @@ See `.env.example`.
 - Each user has `usuarios/<name>/finanzas/finanzas.db` (SQLite) and `usuarios/<name>/uploads/` (saved bank files).
 - Database migrations in `src/migrations/` run automatically at startup and when switching users.
 - There is no cloud sync. Back up the `usuarios/` folder, or use the in-app backup.
-- Desktop updates: copy the `usuarios/` folder before updating and put it back afterwards.
+- Installed desktop app: data lives in Electron's per-user `userData` folder (under `%APPDATA%` on Windows, `~/Library/Application Support` on macOS, `~/.config` on Linux), so updates no longer touch it. On the first start after upgrading, an existing `usuarios/` folder in the working directory or next to the executable is copied there; the old folder is kept, with a `DATOS-MOVIDOS.txt` note saying where the data went. `npm start` (development) keeps using the repository's `usuarios/`.
 
 ## Development
 
