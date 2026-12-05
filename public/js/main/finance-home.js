@@ -1006,21 +1006,13 @@ async function initPushNotificacionesUI() {
                     userVisibleOnly: true,
                     applicationServerKey: urlBase64ToUint8Array(publicKey)
                 });
-                await fetch('/push/subscribe', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ subscription: sub.toJSON() })
-                });
+                await window.TabUiCommonUtils.postJson('/push/subscribe', { subscription: sub.toJSON() });
                 mostrarBotonPrueba(true);
                 showEstado('Notificaciones activadas: cada día a las 8:00 (y los lunes, también las de la semana). Pulsa «Enviar notificación de prueba» para comprobarlo ahora.');
             } else {
                 const sub = await reg.pushManager.getSubscription();
                 if (sub) {
-                    await fetch('/push/unsubscribe', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ endpoint: sub.endpoint })
-                    });
+                    await window.TabUiCommonUtils.postJson('/push/unsubscribe', { endpoint: sub.endpoint });
                     await sub.unsubscribe();
                 }
                 mostrarBotonPrueba(false);

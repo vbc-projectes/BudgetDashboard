@@ -88,6 +88,23 @@
     }
 
     /**
+     * POST JSON que lanza un Error (con el mensaje del servidor si lo hay) cuando
+     * la respuesta no es 2xx. Devuelve el cuerpo JSON (o null).
+     */
+    async function postJson(url, body) {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+            throw new Error(data?.error || data?.message || `HTTP ${res.status}`);
+        }
+        return data;
+    }
+
+    /**
      * Parte común de los formularios de alta: envía las peticiones, vacía los
      * campos, recarga las tablas y el resumen, y avisa al usuario.
      * @param {Object} cfg
@@ -96,13 +113,18 @@
      * @param {Array<{loadData: Function}>} [cfg.recargar]  managers a recargar
      * @param {string} cfg.exito          texto de la notificación
      * @param {Function} [cfg.despues]   pasos extra tras recargar
+     * @returns {Promise<boolean>} false si el servidor rechazó alguna petición
+     *          (se avisa y el formulario se deja como estaba para corregirlo)
      */
     async function guardarAlta({ peticiones, limpiar = [], recargar = [], exito, despues }) {
-        await Promise.all(peticiones.map(({ url, body }) => fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
-        })));
+        try {
+            await Promise.all(peticiones.map(({ url, body }) => postJson(url, body)));
+        } catch (err) {
+            const prefijo = getText('mensajes.errorGuardar', 'No se pudo guardar');
+            if (typeof global.showAlert === 'function') global.showAlert(`${prefijo}: ${err.message}`, 'Error');
+            recargar.forEach(m => m.loadData()); // en un lote parcial, mostrar lo que sí entró
+            return false;
+        }
         limpiar.forEach(id => {
             const el = document.getElementById(id);
             if (el) el.value = '';
@@ -111,12 +133,14 @@
         if (typeof despues === 'function') despues();
         if (typeof global.cargarResumenPeriodos === 'function') global.cargarResumenPeriodos();
         if (typeof global.notifySuccess === 'function') global.notifySuccess(exito);
+        return true;
     }
 
     global.TabUiCommonUtils = {
         getText,
         esMesYYYYMM,
         guardarAlta,
+        postJson,
         initSubtabs,
         initOldToggle,
         formatCurrencyNoConvert,

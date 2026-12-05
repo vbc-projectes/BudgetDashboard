@@ -554,7 +554,13 @@
                 ops.push(fetch('/presupuestos/' + presupId, { method: 'DELETE' }));
             }
         });
-        await Promise.all(ops);
+        const respuestas = await Promise.all(ops);
+        const fallo = respuestas.find(r => !r.ok);
+        if (fallo) {
+            // BUG-33: no cerrar ni decir 'guardados' si el servidor rechazó alguno
+            if (typeof showAlert === 'function') showAlert(`No se pudieron guardar los presupuestos (HTTP ${fallo.status})`, 'Error');
+            return;
+        }
         closeInfoPanel();
         if (typeof renderInicioInsights === 'function') renderInicioInsights();
         if (typeof notifySuccess === 'function') notifySuccess('Presupuestos guardados');
