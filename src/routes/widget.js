@@ -17,6 +17,7 @@ const { dbAll } = require('../utils/dbHelpers');
 const { getAhorrosMes } = require('../services/dashboardService');
 const CuentaRemuneradaService = require('../services/CuentaRemuneradaService');
 const yahooFinanceService = require('../services/yahooFinanceService');
+const BolsaService = require('../services/BolsaService');
 const { requireUser } = require('../middleware/session');
 
 const router = express.Router();
@@ -69,27 +70,10 @@ router.get('/widget/summary', checkToken, async (req, res, next) => {
                 hucha_cr = parseFloat(crData?.saldo) || 0;
             } catch (_) {}
 
-            // 2c. Bolsa — posiciones abiertas a precio de mercado (coste como fallback)
-            const posiciones = await dbAll(db, `
-                SELECT ticker, SUM(CASE WHEN tipo='compra' THEN cantidad ELSE -cantidad END) AS cantidad,
-                       SUM(CASE WHEN tipo='compra' THEN cantidad*precio_unitario+comision ELSE -(cantidad*precio_unitario-comision) END) AS coste_total
-                FROM operaciones_bolsa
-                GROUP BY ticker
-                HAVING cantidad > 0
-            `);
-
-            for (const pos of posiciones) {
-                try {
-                    const precio = await yahooFinanceService.getPrice(pos.ticker);
-                    if (precio && Number.isFinite(precio)) {
-                        hucha_bolsa += (parseFloat(pos.cantidad) || 0) * precio;
-                    } else {
-                        hucha_bolsa += parseFloat(pos.coste_total) || 0;
-                    }
-                } catch (_) {
-                    hucha_bolsa += parseFloat(pos.coste_total) || 0;
-                }
-            }
+            // 2c. Bolsa — posiciones abiertas a precio de mercado (coste como fallback).
+            // BUG-06: antes llamaba a yahooFinanceService.getPrice, que no existe, y
+            // valoraba siempre a coste.
+            hucha_bolsa = await new BolsaService().getValorMercado(yahooFinanceService);
 
             total_hucha = hucha_principal + hucha_cr + hucha_bolsa;
         } catch (_) {}

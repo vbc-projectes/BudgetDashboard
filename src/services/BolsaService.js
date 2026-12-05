@@ -241,6 +241,23 @@ class BolsaService {
         return posicionesAbiertas;
     }
 
+    /**
+     * Valor de mercado de las posiciones abiertas, con las mismas posiciones que
+     * la pestaña Hucha. Sin precio, una posición vale su coste.
+     * @param {{ getAssetPrice: (t: string) => Promise<{currentPrice:number}> }} yahooFinanceService
+     */
+    async getValorMercado(yahooFinanceService) {
+        const posiciones = await this.getPosiciones();
+        const valores = await Promise.all(posiciones.map(async (p) => {
+            try {
+                const precio = Number((await yahooFinanceService.getAssetPrice(p.ticker))?.currentPrice);
+                if (Number.isFinite(precio) && precio > 0) return p.cantidad * precio;
+            } catch (_) { /* sin precio: a coste */ }
+            return p.coste_total;
+        }));
+        return valores.reduce((s, v) => s + v, 0);
+    }
+
     // ── Resumen global ─────────────────────────────────────────────────
     async getResumen() {
         const { map, posicionesAbiertas } = await this._replayOperaciones();
