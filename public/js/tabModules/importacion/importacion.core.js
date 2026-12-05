@@ -845,15 +845,21 @@ function handleFileSelect(file) {
     }
 }
 
+// La librería de Excel (~880 KB) se carga solo cuando hace falta (REN-05).
+const XLSX_SRC = 'libs/xlsx.full.min.js';
+
 function leerExcel(file) {
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
         try {
             actualizarProgreso(40, 'Leyendo Excel');
             const data = e.target.result;
-            // Usamos XLSX que debe estar cargado globalmente
-            if (typeof XLSX === 'undefined') {
+            try {
+                await window.TabUiCommonUtils.cargarScript(XLSX_SRC);
+            } catch (err) {
+                console.warn('[importacion]', err);
                 showAlert(traducir('importacion.errorXlsxNoEstaCargado'));
+                document.getElementById('fileProgress').style.display = 'none';
                 return;
             }
             const workbook = XLSX.read(data, { type: 'array' });

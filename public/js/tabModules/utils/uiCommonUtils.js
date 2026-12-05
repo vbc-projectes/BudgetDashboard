@@ -136,8 +136,32 @@
         return true;
     }
 
+    const scriptsCargados = new Map(); // src → Promise
+
+    /**
+     * Carga un <script> bajo demanda, una sola vez (REN-05: librerías grandes
+     * que solo usa una pestaña). Si falla, se puede volver a intentar.
+     */
+    function cargarScript(src) {
+        if (!scriptsCargados.has(src)) {
+            scriptsCargados.set(src, new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = src;
+                s.onload = () => resolve();
+                s.onerror = () => {
+                    scriptsCargados.delete(src);
+                    s.remove();
+                    reject(new Error(`No se pudo cargar ${src}`));
+                };
+                document.head.appendChild(s);
+            }));
+        }
+        return scriptsCargados.get(src);
+    }
+
     global.TabUiCommonUtils = {
         getText,
+        cargarScript,
         esMesYYYYMM,
         guardarAlta,
         postJson,
