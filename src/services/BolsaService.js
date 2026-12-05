@@ -496,8 +496,11 @@ class BolsaService {
         );
         const stats = [];
         let totalAdded = 0, totalUpdated = 0;
-        // Track which Yahoo-resolved tickers were already processed to avoid duplicate dividend rows
-        const processedResolvedTickers = new Set();
+        // Ticker de Yahoo → primer ticker de la app que lo usó en esta sincronización.
+        // Los alias (p. ej. AAA y AAA.DE) suman sus acciones a la fila de ese ticker.
+        const tickerPrincipal = new Map();
+        // Filas "ticker|fecha" escritas en esta sincronización (base para sumar alias).
+        const escritasEnEsteSync = new Set();
 
         for (const { ticker } of allTickers) {
             // Todas las operaciones de este ticker en una única consulta — se reutiliza
@@ -524,59 +527,47 @@ class BolsaService {
             const events         = result.events || [];
             const resolvedTicker = (result.resolvedTicker || ticker).toUpperCase();
 
-            const alreadyProcessed = processedResolvedTickers.has(resolvedTicker);
-            processedResolvedTickers.add(resolvedTicker);
+            if (!tickerPrincipal.has(resolvedTicker)) tickerPrincipal.set(resolvedTicker, ticker);
+            const principal = tickerPrincipal.get(resolvedTicker);
 
             let added = 0, updated = 0, skipped = 0;
             for (const ev of events) {
                 const sharesHeld = BolsaService._sharesHeldFromOps(tickerOps, ev.date);
                 if (sharesHeld <= 0) { skipped++; continue; }
 
-                if (alreadyProcessed) {
-                    // Another app ticker for the same underlying stock was already processed.
-                    // Add this ticker's shares to the existing row for that date.
-                    const extraAmount = parseFloat((ev.dividendPerShare * sharesHeld).toFixed(2));
-                    const existing = await dbGet(db,
-                        `SELECT id FROM dividendos WHERE fecha = ? AND source = 'auto' LIMIT 1`,
-                        [ev.date]
-                    );
-                    if (existing) {
-                        await dbRun(db,
-                            `UPDATE dividendos SET importe_bruto = importe_bruto + ? WHERE id = ?`,
-                            [extraAmount, existing.id]
-                        );
-                        updated++;
-                    } else {
-                        // Edge case: no row yet for this date — insert normally
-                        const importeBruto = parseFloat((ev.dividendPerShare * sharesHeld).toFixed(2));
-                        await dbRun(db,
-                            `INSERT INTO dividendos (ticker, empresa, fecha, importe_bruto, retencion, notas, source, importe_por_accion)
-                             VALUES (?, ?, ?, ?, 0, 'Auto-sincronizado', 'auto', ?)`,
-                            [ticker, empresa, ev.date, importeBruto, ev.dividendPerShare]
-                        );
-                        added++;
-                    }
-                } else {
-                    const importeBruto = parseFloat((ev.dividendPerShare * sharesHeld).toFixed(2));
-                    // Check existence before UPSERT to correctly track add vs update
-                    const prevRow = await dbGet(db,
-                        `SELECT id FROM dividendos WHERE ticker = ? AND fecha = ?`,
-                        [ticker, ev.date]
-                    );
-                    // UPSERT: insert or update existing row for the same (ticker, fecha)
+                const importeBruto = parseFloat((ev.dividendPerShare * sharesHeld).toFixed(2));
+
+                // BUG-21: un alias suma a la fila del ticker principal (no a cualquier
+                // dividendo de esa fecha) y solo si esta misma sincronización la acaba
+                // de escribir; si no, cada sincronización volvería a sumar.
+                if (principal !== ticker && escritasEnEsteSync.has(`${principal}|${ev.date}`)) {
                     await dbRun(db,
-                        `INSERT INTO dividendos (ticker, empresa, fecha, importe_bruto, retencion, notas, source, importe_por_accion)
-                         VALUES (?, ?, ?, ?, 0, 'Auto-sincronizado', 'auto', ?)
-                         ON CONFLICT(ticker, fecha) DO UPDATE SET
-                             importe_bruto       = excluded.importe_bruto,
-                             empresa             = excluded.empresa,
-                             notas               = excluded.notas,
-                             source              = excluded.source,
-                             importe_por_accion  = excluded.importe_por_accion`,
-                        [ticker, empresa, ev.date, importeBruto, ev.dividendPerShare]
+                        `UPDATE dividendos SET importe_bruto = importe_bruto + ? WHERE ticker = ? AND fecha = ? AND source = 'auto'`,
+                        [importeBruto, principal, ev.date]
                     );
-                    if (prevRow) updated++; else added++;
+                    updated++;
+                    continue;
                 }
+
+                // Check existence before UPSERT to correctly track add vs update
+                const prevRow = await dbGet(db,
+                    `SELECT id FROM dividendos WHERE ticker = ? AND fecha = ?`,
+                    [ticker, ev.date]
+                );
+                // UPSERT: insert or update existing row for the same (ticker, fecha)
+                await dbRun(db,
+                    `INSERT INTO dividendos (ticker, empresa, fecha, importe_bruto, retencion, notas, source, importe_por_accion)
+                     VALUES (?, ?, ?, ?, 0, 'Auto-sincronizado', 'auto', ?)
+                     ON CONFLICT(ticker, fecha) DO UPDATE SET
+                         importe_bruto       = excluded.importe_bruto,
+                         empresa             = excluded.empresa,
+                         notas               = excluded.notas,
+                         source              = excluded.source,
+                         importe_por_accion  = excluded.importe_por_accion`,
+                    [ticker, empresa, ev.date, importeBruto, ev.dividendPerShare]
+                );
+                escritasEnEsteSync.add(`${ticker}|${ev.date}`);
+                if (prevRow) updated++; else added++;
             }
             stats.push({ ticker, added, updated, skipped });
             totalAdded   += added;
