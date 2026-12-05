@@ -1,0 +1,483 @@
+# AUDIT.md — Auditoría completa de DashboardEconomic
+
+> Fecha: 2026-12-05 · Rama: `develop` (commit `7cf2611` + cambios locales sin commitear) · Alcance: todo el repo salvo `node_modules/`, `dist/`, `build/`, `coverage/`, `usuarios/`, `.git/`.
+> Fases 1 y 2 en **solo lectura**: el único archivo creado es este.
+
+---
+
+## 1. Resumen ejecutivo
+
+La base es funcional y tiene una capa de servicios razonable. Tiene 147 tests en verde, pero el mantenimiento tiene tres problemas de fondo:
+
+1. **Doble runtime sin contrato común.** `src/ipc/ipcHandlers.js` (Electron) y `src/routes/*` (web) reimplementan el mismo SQL, y `public/js/apiConfig.js` traduce URLs a canales IPC a mano. Ya hay funciones que se comportan distinto o que solo funcionan en uno de los dos modos.
+2. **Frontend sin módulos**, con unos 45 scripts globales, ficheros de 1.400 a 2.000 líneas, 5 escapadores HTML y 8 formateadores de moneda distintos.
+3. **Higiene del repositorio.** `tests/` y `Documentacion/` están en `.gitignore`, así que los tests no están versionados y el CI no los ejecuta. En cambio, `coverage/` y logs sí están versionados.
+
+**Los 5 problemas más graves:**
+
+| # | Problema | Dónde |
+|---|----------|-------|
+| 1 | **Modo web sin autenticación.** El PIN solo se comprueba en la UI. `/users/profile` devuelve el `pinHash`, un SHA-256 sin sal de 4 dígitos que se revierte en milisegundos. `/backup/download` descarga la BD completa. El usuario activo es global al proceso. | `src/routes/users.js`, `src/routes/backup.js`, `src/config/userManager.js:106` |
+| 2 | **XSS almacenado en casi todas las tablas.** Se cuela, entre otros, por el texto de los extractos bancarios importados, que escribe un tercero. No hay CSP en Electron y los scripts de CDN se cargan sin versión fija ni SRI. | `importacion.charts.js:112`, `importacion.core.js:284`, `users-window.js:120-126`, y ~40 puntos más |
+| 3 | **Corrupción o pérdida de datos en la importación bancaria.** En web nunca importa los movimientos *reales*: todos salen como duplicados. Las fechas se guardan con 1 día de menos (UTC). El borrador de un usuario puede guardarse en la BD de otro. | `src/routes/importacion.js:294`, `importacion.core.js:1783`, `importacion.core.js:122` |
+| 4 | **Electron y web divergen.** El guardado de archivos de importación está roto en web. En Electron se pierde la retención de dividendos y faltan los canales de dividendos. Hay ~25 handlers con SQL duplicado. | `importacion.savedFiles.js:212`, `ipcHandlers.js:1075`, `apiConfig.js:177` |
+| 5 | **Tests y documentación fuera de git y sin CI de calidad.** No hay linter. La cobertura (46 % de líneas) está por debajo del umbral del propio `jest.config.js` (50 %). Las rutas de importación, backup, widget y push tienen 0 % de cobertura. | `.gitignore:4,6`, `jest.config.js:9`, `.github/workflows/release.yml` |
+
+> ⚠️ **Conflicto con la regla "no cambiar el comportamiento funcional".** Muchos hallazgos son *bugs*, y arreglarlos cambia el comportamiento. Por eso el plan (sección 5) separa:
+> - **Fases A–D:** refactor sin cambio funcional.
+> - **Pista B (bugs):** cambios que requieren tu aprobación explícita, uno por uno.
+
+---
+
+## 2. Fase 1 — Reconocimiento
+
+### 2.1 Stack
+
+| Aspecto | Valor |
+|---|---|
+| Lenguaje | JavaScript (CommonJS en backend; scripts clásicos globales en frontend, sin bundler) |
+| Runtime | Node 22 (Docker/CI), Electron 40 |
+| Backend | Express 4, sqlite3 5.1.6, multer 2, web-push 3, yahoo-finance2 3 |
+| Frontend | Vanilla JS + Chart.js (CDN), chartjs-plugin-annotation/datalabels (CDN), Font Awesome (CDN), noUiSlider y SheetJS (vendorizados en `public/libs/`) |
+| Gestor deps | npm (`package-lock.json`) |
+| Entradas | `main.js` (Electron) · `server.js` (web/Docker) · `preload.js` (bridge IPC) · `public/index.html` + `public/main.js` (SPA) |
+| Tests | Jest 29 (`tests/`, 13 suites; jsdom en un test). **No versionados** |
+| Lint / tipos | **Ninguno** (sin ESLint, sin TS/JSDoc check) |
+| Config | `src/config/config.js` (env vars), `.env.example`, `Documentacion/.env.example` (duplicado, no versionado), `docker-compose.yml`, `Dockerfile` |
+| CI | `.github/workflows/release.yml`: solo build y release al hacer push de un tag `v*.*.*`. No hay job de tests ni de lint |
+| Build | electron-builder (NSIS / AppImage+deb / DMG) |
+| Scripts auxiliares | `scriptVersion.js` (bump, tag, build y Docker interactivo), `scripts/generate_sample_db.js` (no referenciado) |
+
+### 2.2 Línea base (antes de cualquier cambio)
+
+| Herramienta | Resultado |
+|---|---|
+| `npm test` | ✅ 13/13 suites, **147/147 tests**, ~41 s |
+| `npx jest --coverage` | ❌ Sale con error por umbral: líneas **46,08 %** (umbral 50), funciones **42,08 %** (umbral 50) |
+| Linter | No existe |
+| `npm audit --omit=dev` | 18 vulnerabilidades (2 críticas, 9 altas). Las relevantes en runtime son **multer** (alta, directa), **body-parser/qs/proxy-addr** (vía express), y todas tienen arreglo sin cambio de versión mayor. La cadena de **sqlite3 → node-gyp/tar** (críticas) solo se arregla con sqlite3@6 (versión mayor) |
+| `npm outdated` | electron 40.1 → 40.10 (parche), multer 2.1 → 2.5, yahoo-finance2 3.13 → 3.15; versiones mayores disponibles en express 5, jest 30, sqlite3 6 |
+
+Cobertura por zona: `routes/` 21 %; `assets.js`, `backup.js`, `bolsa.js`, `cuentaRemunerada.js`, `importacion.js`, `presupuestos.js`, `push.js`, `settings.js` y `widget.js` **0 %**; `BolsaService` 24 %; `pushNotificationScheduler` 0 %; `vapid.js` 0 %.
+
+### 2.3 Mapa del proyecto actual
+
+```
+DashBoardEconomic/
+├── main.js                 Electron: crea ventana, registra IPC  ─┐
+├── preload.js              ~120 métodos electronAPI → ipcRenderer │ Electron
+├── server.js               Express: estáticos + rutas + scheduler ─┐ Web
+├── src/
+│   ├── config/
+│   │   ├── config.js        env vars (PORT, DB_PATH, USERS_ROOT, QUERY_LIMIT, CORS…)
+│   │   ├── database.js      Proxy sobre UNA conexión sqlite3 global (__setDbPath)
+│   │   ├── userManager.js   carpetas por usuario, perfil, PIN (sha256)
+│   │   └── vapid.js         claves Web Push (env o usuarios/.vapid-keys.json)
+│   ├── database/migrationRunner.js   migraciones secuenciales en transacción
+│   ├── migrations/001…023            esquema
+│   ├── middleware/index.js           CORS/CSP manual, timeout, errores
+│   ├── routes/              (web) index.js monta: routeFactory(gastos/ingresos/impuestos/reales),
+│   │                         categorias, hucha, cuentaRemunerada, assets, dashboard, users,
+│   │                         importacion, bolsa, presupuestos, backup, widget, settings, push
+│   ├── ipc/ipcHandlers.js   (Electron) 1.174 líneas, ~125 canales — duplica routes/
+│   ├── services/            BaseService ← Puntual/MensualService; Hucha, SubHucha, Bolsa,
+│   │                         CuentaRemunerada, dashboardService (agregados + 2 cachés),
+│   │                         yahooFinanceService (precios/FX/históricos + cachés),
+│   │                         pushNotificationScheduler (cron 08:00, solo web)
+│   └── utils/               calculations.js, dbHelpers.js, logger.js
+├── public/
+│   ├── index.html           shell SPA + ~45 <script> en orden crítico
+│   ├── main.js              router de pestañas (loadTab → innerHTML + init*)
+│   ├── sw.js, manifest.json PWA (solo web)
+│   ├── idiomas/             es,en,ca,pt,fr,eu + idiomas.js (gestorIdiomas)
+│   ├── Temas/temas.js       27 temas → variables CSS inline
+│   ├── styles/01…04 + style.css (@import)
+│   ├── libs/                nouislider, xlsx
+│   ├── js/
+│   │   ├── apiConfig.js     override de fetch → electronAPI (tabla URL→canal a mano)
+│   │   ├── TransactionManager.js, customModal.js
+│   │   ├── currencyFormatter.js, dataTableManager.js   ← módulos ES muertos
+│   │   ├── main/            finance-home, periodos-resumen, table-filters,
+│   │   │                     users-window, globalSearch, utilidades-globales
+│   │   └── tabModules/      dashboard/*, importacion/*, ingresos/*, gastos/*, hucha/*, utils/*
+│   └── Pestañas/{tab}/      fragmentos HTML + JS de entrada (bolsa/ y assets/ no se cargan)
+├── tests/                   ⚠ ignorado por git
+├── Documentacion/           ⚠ ignorado por git
+├── coverage/                ⚠ versionado (45 ficheros generados)
+└── scripts/, scriptVersion.js, comandosBuild.txt, *.log, server-*.txt, finanzas.db
+```
+
+**Dependencias entre módulos (backend):**
+
+```
+routes/*  ──┐                      ┌─► services/* ─► utils/calculations
+            ├─► config/database ◄──┤               └─► yahooFinanceService (red)
+ipc/*     ──┘   (conexión global)  └─► (routes/ipc también ejecutan SQL directo ✗)
+config/userManager ◄── routes/users, routes/importacion, ipc, server.js, scheduler
+dashboardService → CuentaRemuneradaService ← BolsaService
+```
+
+No hay dependencias circulares en `src/`. En el frontend todo es global y las dependencias son implícitas por orden de carga. Ejemplos: `ingresos.core.js:271` usa la `const tabUiCommonUtils` declarada en `hucha.core.js:6`, y la función global `t` está definida dos veces.
+
+---
+
+## 3. Tabla de hallazgos
+
+Leyenda:
+- **Sev:** C = Crítica, A = Alta, M = Media, B = Baja.
+- **Esf:** S / M / L.
+- **Riesgo:** riesgo del *cambio* propuesto.
+- **🐞** = es un bug; arreglarlo cambia el comportamiento (requiere aprobación, ver §5 Pista B).
+- **(dudoso)** = no se puede confirmar estáticamente.
+
+### 3.1 Seguridad (SEG)
+
+| ID | Sev | Ubicación | Problema | Propuesta | Esf | Riesgo |
+|---|---|---|---|---|---|---|
+| SEG-01 🐞 | C | `src/routes/users.js:59-64,92-107`; `src/routes/backup.js:10-21`; `server.js` | El servidor web no tiene ninguna autenticación. `/users/select` cambia de usuario sin PIN, `/users/set-pin` y `/users/remove-pin` no piden el PIN actual, y `/backup/download` sirve la BD entera. Con `CORS_ORIGIN="*"` (`docker-compose.yml:31`) y el puerto 3000 publicado, cualquiera en la red lee o modifica los datos | Sesión por cliente (cookie firmada) y PIN exigido en el servidor para select, set, remove, backup y todas las rutas de datos. Alternativa mínima: token obligatorio para todo, como `WIDGET_TOKEN` | M | Medio |
+| SEG-02 🐞 | C | `src/routes/users.js:61-64` → `userManager.js:79-88`; uso en `users-window.js:281` | `/users/profile` (y el canal IPC `get-user-profile`) devuelve el perfil completo con `pinHash`. Un SHA-256 sin sal de 4 dígitos se revierte en menos de 10 000 intentos | Exponer solo `{icon, hasPin}`, hash con `crypto.scrypt` y sal, y limitar intentos en `/users/verify-pin` | S | Medio |
+| SEG-03 🐞 | A | `public/js/main/users-window.js:120-126` (se usa en `:234,294,329,386,469,487`); `src/routes/users.js:66-75` | `icon` va a `innerHTML` sin escapar, también dentro de `class=`. `/users/icon` acepta cualquier string. Es un XSS almacenado que se ejecuta en la pantalla de selección de perfil | Lista blanca de iconos en el servidor y construir el avatar con `textContent` y `classList` | S | Bajo |
+| SEG-04 🐞 | A | `importacion.charts.js:112`; `importacion.core.js:284-286` | El concepto de un extracto bancario (lo escribe un tercero: Bizum, transferencia) se inserta en `innerHTML`. En `importacion.core.js:1219` ese mismo dato sí se escapa | `escapeHtml` / `textContent` | S | Bajo |
+| SEG-05 🐞 | A | `inversiones.js:131-144,524-531,681-682,905-909,959,1058,1081`; `hucha.core.js:54,75,153`; `hucha.subhuchas.js:121,163,206`; `categorias.js:58`; `dashboard.extensions.js:442,491,587`; `finance-home.js:236,735`; `ingresos.core.js:287-334` | Datos del usuario o de CSV importados (ticker, empresa, ISIN, notas, conceptos, nombres de categoría) se insertan en `innerHTML` y en atributos `value="${…}"` / `data-*` sin escapar | Un único `TabTextUtils.escapeHtml` aplicado en todos estos puntos (~40) | M | Bajo |
+| SEG-06 | A | `public/index.html:25-29`; `main.js:30-35` | Chart.js y datalabels se cargan del CDN **sin versión** (`/npm/chart.js` siempre resuelve a la última) y ninguno tiene `integrity`. Electron no define CSP, aunque `index.html:6-7` diga lo contrario. Código remoto sin fijar corre con acceso a `electronAPI`. Además, la app de escritorio no funciona sin conexión | Vendorizar en `public/libs/` (como ya se hace con xlsx y noUiSlider) y añadir CSP en Electron (`session.webRequest.onHeadersReceived` o `<meta>`) | S | Bajo |
+| SEG-07 | M | `src/middleware/index.js:16` | La CSP web incluye `'unsafe-inline'` en `script-src` y por tanto no frena ningún XSS | Tras mover los `onclick` inline, eliminar `'unsafe-inline'` | M | Medio |
+| SEG-08 | M | `src/routes/index.js:53-66` | `/api/health` devuelve sin autenticación la IP del cliente y las cabeceras `x-forwarded-*` | Reducir a `{status:'ok'}` o protegerlo | S | Bajo |
+| SEG-09 | M | `src/routes/users.js:51-56`; `ipcHandlers.js:241` | `/users/select` devuelve `paths`: rutas absolutas del servidor | No devolver `paths` (el frontend no lo usa, a confirmar) | S | Bajo |
+| SEG-10 | M | `package.json` deps; `npm audit` | multer (alta) y express/body-parser/qs/proxy-addr con CVEs que tienen arreglo sin cambio de versión mayor | `npm update multer express` y volver a pasar los tests | S | Bajo |
+| SEG-11 | B | `public/js/customModal.js:49-51` | `showToast` usa `innerHTML` con mensajes que incluyen `err.message` y rutas | `textContent` | S | Bajo |
+| SEG-12 | B | `public/js/main/table-filters.js:254-282` | El CSV exportado no neutraliza `= + - @` (inyección de fórmulas en Excel; las descripciones bancarias son externas) y no lleva BOM | Prefijar con `'` y añadir BOM | S | Bajo |
+| SEG-13 | M (dudoso) | historial git: `finanzas.db` (commit `c4b3af4`), `usuarios/*/profile.json` | Una BD con 23 filas (categorías y movimientos) y perfiles de usuario quedaron en el historial del repo `github.com/cpacheco-perello/DashBoardEconomic`. Si son datos reales y el repo es público, se están filtrando | Confirmar si son datos reales; si lo son, `git filter-repo` y force-push (decisión tuya) | M | Alto |
+| SEG-14 | B | `public/js/main/finance-home.js:46-62` | En cada arranque llama a `api.exchangerate-api.com` desde el cliente aunque la moneda sea EUR (envía la IP a un tercero) y sin comprobar `res.ok` | Pedir FX solo si la moneda no es EUR, y a través del backend | S | Bajo |
+
+### 3.2 Bugs funcionales detectados (BUG), todos 🐞
+
+| ID | Sev | Ubicación | Problema | Propuesta | Esf | Riesgo |
+|---|---|---|---|---|---|---|
+| BUG-01 | C | `src/routes/importacion.js:294` | `db.prepare(...).get(hash)` en node-sqlite3 es asíncrono y devuelve el `Statement`, que siempre es truthy (verificado). En web, `/import/gasto_real` e `/import/ingreso_real` marcan **todas** las filas como duplicadas y no importan nada, aunque responden `success:true` | `await dbGet(db, …)` y test de ruta | S | Bajo |
+| BUG-02 | A | `src/services/BaseService.js:55-103` | `add()` ignora `hash_dedup` (y `notas`), así que el índice único de la migración 019 nunca se llena y la deduplicación no puede funcionar aunque se arregle BUG-01. Electron (`ipcHandlers.js:445-451`) ni siquiera deduplica | Añadir `hash_dedup` en `add` y unificar la importación de los dos runtimes en un `ImportService` | S | Medio |
+| BUG-03 | C | `importacion.core.js:1783` (también `:396-397,1428`, `importacion.charts.js:140`) sobre fechas de `importacion.mapping.js:132` | `toISOString()` sobre una fecha local a medianoche: en España cada movimiento importado se guarda **un día antes**, y el día 1 cae en el mes anterior | Formatear la fecha en local (`DashboardCoreUtils.formatearFechaInput`). Los datos ya importados no se corrigen solos | S | Medio |
+| BUG-04 | C | `importacion.core.js:122,205`; `users-window.js:635` | `estadoImportacion` se captura una sola vez. Al cambiar de usuario, el borrador del usuario A sigue visible y puede guardarse en la BD de B | Leer siempre `window.estadoImportacion` o `resetEstadoImportacion()` | S | Medio |
+| BUG-05 | A | `importacion.savedFiles.js:212-216,245-248` vs `src/routes/importacion.js:164-176` | En web se envía `FormData` a `/api/importacion/guardar`, que espera JSON base64 (no hay parser multipart). Guardar archivos de importación **no funciona en web** | Enviar JSON base64 como en Electron, o usar `/api/importacion/upload` | S | Bajo |
+| BUG-06 | A | `src/routes/widget.js:670` | Llama a `yahooFinanceService.getPrice`, que no existe (exports en `yahooFinanceService.js:943`). El `TypeError` se captura y la bolsa del widget siempre se valora a coste | Usar `getAssetPrice(t).currentPrice`; mejor aún, reutilizar `BolsaService` | S | Bajo |
+| BUG-07 | A | `ipcHandlers.js:1075-1077`; `apiConfig.js:184`; `preload.js:158` vs `src/routes/bolsa.js:248-253` | En Electron se pierde `retencionDivPct` del saldo diario de la CR: la misma pantalla muestra cifras distintas según el runtime | Pasar el parámetro por las tres capas | S | Bajo |
+| BUG-08 | M | `apiConfig.js:177,255-256` | `bolsaAdd/Update/DeleteDividendo` no existen en `preload.js` ni en IPC. En Electron dan `TypeError` (hoy solo los usa `Pestañas/bolsa`, que no se carga) | Añadir los canales o quitar las entradas | S | Bajo |
+| BUG-09 | M | `apiConfig.js:188` vs `:222-223` | La entrada EXACT de `/dashboard/anomalias` hace inalcanzable el `case` que lee `?meses` | Eliminar la entrada EXACT | S | Bajo |
+| BUG-10 | M | `public/js/main/finance-home.js:881` | `/api/version` no está mapeada en IPC, así que en Electron la versión siempre sale "desconocida" | Canal `get-app-version` | S | Bajo |
+| BUG-11 | A | `inversiones.js:11-27,80` | `window._inv` (operaciones, posiciones, precios) no se resetea al cambiar de usuario: el nuevo usuario ve la cartera del anterior durante 60 s | Limpiar en `resetUserScopedState` | S | Bajo |
+| BUG-12 | A | `inversiones.js:808` (duplicados en `:800,806`) | El ISIN `US92343V1044` (Verizon) está mapeado a `V` (Visa), y el comentario lo admite. Las operaciones de Verizon importadas se registran como Visa | Eliminar la entrada | S | Bajo |
+| BUG-13 | A | `inversiones.js:178-191` | Si un precio no llega, su valor sale del total pero su coste sigue en "invertido", y se muestra una pérdida falsa | Usar el coste como valor de respaldo (como `hucha.core.js:87`) | S | Bajo |
+| BUG-14 | A | `gastos.calendar.js:51-68` vs `src/utils/calculations.js:182,215` | El IPC en el calendario cuenta años naturales y el backend aniversarios completos: los importes del calendario no cuadran con el dashboard | Usar el importe calculado en backend | M | Medio |
+| BUG-15 | A | `finance-home.js:71-74`; `utilidades-globales.js:7`; `dashboardCoreUtils.js:19` | Con USD seleccionado, los importes en EUR se muestran con "$" **sin convertir** | Convertir por defecto o quitar la opción USD | S | Medio |
+| BUG-16 | A | `periodos-resumen.js:89-92` vs `finance-home.js:645-648` | Dos funciones escriben los mismos KPIs con definiciones de periodo distintas (meses móviles frente a naturales); gana la que acaba última y el valor parpadea | Una sola fuente por KPI | M | Medio |
+| BUG-17 | M | `customModal.js:198-204` | Enter siempre confirma, aunque el foco esté en "No": puede borrar registros | Ignorar Enter si el foco está en cancelar | S | Bajo |
+| BUG-18 | M | `finance-home.js:1081`; `table-filters.js:628-633`; `main.js:168-170` | `WeakMap` no tiene `forEach`/`clear`: `__tableSearchCleanup` siempre lanza error (silenciado) y los `MutationObserver` se acumulan | `Map` y moverlo a `table-filters.js` | S | Bajo |
+| BUG-19 | M | `globalSearch.js:139-145` + `public/main.js:70-81` | Alt+1..8 está registrado dos veces y lanza `loadTab` en paralelo (doble fetch y carrera en el DOM). `loadTab` no tiene token de cancelación (`main.js:121-219`) | Quitar el duplicado y añadir `loadSeq` | S | Bajo |
+| BUG-20 | M | `ingresos.core.js:368-370` | `#modalCRConfig` se mueve a `<body>` en cada visita y nunca se elimina: aparecen IDs duplicados y se leen inputs del modal viejo | Crear el modal una sola vez o limpiarlo al salir | S | Bajo |
+| BUG-21 | M | `src/services/BolsaService.js:575-590` | En la sincronización de dividendos con ticker alias, el `UPDATE` busca `WHERE fecha=? AND source='auto'` **sin filtrar por ticker**: puede sumar el dividendo a otra empresa con la misma fecha | Filtrar por el ticker principal | S | Medio |
+| BUG-22 | M | `src/services/dashboardService.js:801-811` | Los agregados de `/resumen-periodos` usan `LIMIT 1000` fijo: con más registros, los totales se truncan sin aviso. `/dashboard` limita a `QUERY_LIMIT=2000` por tabla (`:57-71`) y el frontend agrega sobre datos truncados | Quitar el `LIMIT` en las agregaciones; paginar las tablas | S | Medio |
+| BUG-23 | M | 22 usos en `src/` (p. ej. `widget.js:629`, `BolsaService.js:175`, `assets.js:20`) y 18 en `public/` | "Hoy" se calcula con `toISOString().slice(0,10)` (UTC): entre las 00:00 y las 02:00 en España sale el día anterior. Otros módulos ya usan la fecha local (`pushNotificationScheduler.js:26`, `CuentaRemuneradaService._toLocalDateStr`) | `utils/dates.js` con `toLocalYMD()` único | M | Medio |
+| BUG-24 | M | `src/routes/routeFactory.js:193` vs `src/routes/importacion.js:395-401` | `/import/gasto_puntual` e `/import/ingreso_puntual` están registradas dos veces; gana la de la factoría, así que las de `importacion.js` son inalcanzables (y con otra semántica) | Borrar las de `importacion.js` (sin cambio funcional) | S | Bajo |
+| BUG-25 | M | Transacciones `BEGIN/COMMIT` sobre la conexión global: `routeFactory.js:203`, `importacion.js:288`, `cuentaRemunerada.js:194`, `BolsaService.js:436`, `ipcHandlers.js:117` | node-sqlite3 no serializa por petición. Un `cacheTickerHistory` en segundo plano (`bolsa.js:197`) y una importación simultánea dan "cannot start a transaction within a transaction", o meten sentencias ajenas en la transacción | Helper `withTransaction()` con cola (mutex) o `db.serialize` | M | Medio |
+| BUG-26 | M | `BolsaService.js:53-65,92-104`; `assets.js:15-27`; `bolsa.js:171-186` | Escrituras en segundo plano a través del proxy `db`: si el usuario cambia entre medias, se escriben en la BD del **otro** usuario (incluido un `UPDATE … WHERE id=?` con un id ajeno) | Capturar la conexión (`db.__getDb()`) al inicio de la operación | S | Medio |
+| BUG-27 | M | `src/config/userManager.js:6-8`, `config.js:7-10`, `main.js` | En Electron, `usuarios/` y `finanzas.db` se resuelven contra `process.cwd()`, no contra `app.getPath('userData')`. En macOS el cwd suele ser `/` (no se puede escribir) y en actualizaciones hay que copiar `usuarios/` a mano (lo admite el README) | `userData` con migración de la carpeta antigua | M | Alto |
+| BUG-28 | M | i18n: `uiCommonUtils.js:5-6` vs `idiomas/idiomas.js:133` | `let gestorIdiomas` no es propiedad de `window`, así que `getText` siempre devuelve el texto de respaldo: **la pestaña Hucha entera sale siempre en español** | `window.gestorIdiomas = …` | S | Bajo |
+| BUG-29 | M | 35 usos de `obtenerTexto(k) \|\| 'fallback'` (p. ej. `dashboard.core.js:632`); `idiomas.js:84-103` | `obtenerTexto` devuelve la clave cuando falta, así que el respaldo nunca se usa y se ve "dashboard.sinComparativa" en crudo. Además faltan 40-46 claves en pt/fr/eu/ca (cabeceras de Bolsa e Inversiones, títulos de modales) y no hay respaldo a `es` | Respaldo idioma → es → clave en `idiomas.js`, completar claves y un único `tr()` | M | Bajo |
+| BUG-30 | B | `temas.js:407` vs `finance-home.js:841` | Tema por defecto `verde` en uno y `azul` en el otro: el selector de Ajustes muestra un tema distinto al aplicado | Usar `gestorTemas.obtenerTemaActual()` | S | Bajo |
+| BUG-31 | B | `02-dashboard.css:85-87`; 34 sombras verdes fijas (`01:813,1019,…`, `04:49`) | La cabecera del Dashboard y los focos ignoran el tema (azul o verde fijos) | `var(--primary)` / `rgba(var(--bg-primary-rgb),α)` | M | Bajo |
+| BUG-32 | B | `globalSearch.js:15` | `z-index:99999` tapa los modales (10000) y los toasts (10020) | Escala de z-index en `:root` | S | Bajo |
+| BUG-33 | B | `finance-home.js:829-834,1016-1057`; `TransactionManager.js:68,105`; `gastos.js:80,113,175,220`; `impuestos.js:53,88`; `ingresos.core.js:84-462`; `dashboard.extensions.js:553-566` | Llamadas `fetch` sin comprobar `res.ok`: limpian el formulario y muestran "guardado" aunque el servidor falle | Helper `postJson()` que lance error si `!ok` | M | Bajo |
+
+### 3.3 Arquitectura y estructura (ARQ)
+
+| ID | Sev | Ubicación | Problema | Propuesta | Esf | Riesgo |
+|---|---|---|---|---|---|---|
+| ARQ-01 | A | `src/ipc/ipcHandlers.js` (1.174 l.) vs `src/routes/*` | Contradice la regla de `CLAUDE.md` ("never duplicate logic"). El SQL y la validación de categorías (`:284-335` vs `categorias.js`), CR (`:548-700` vs `cuentaRemunerada.js`, 200 líneas casi idénticas), assets (`:702-830` vs `assets.js`), presupuestos (`:1112-1132`), settings (`:1156-1169`), import (`:85-156` vs `routeFactory.js:82-101` y `importacion.js:279-316`) y la gestión de usuario activo (`:64-74` vs `users.js:24-27`) están duplicados. Ya hay divergencias (BUG-02, BUG-07, la validación de ticker solo en web en `bolsa.js:262`, y `presupuestos` que valida en web pero no en IPC) | Crear `CategoriaService`, `CuentaRemuneradaService` (CRUD), `AssetService`, `PresupuestoService`, `SettingsService`, `ImportService` y `UserSessionService`, y dejar routes e IPC como adaptadores finos | L | Medio |
+| ARQ-02 | A | `apiConfig.js:87-301` + `preload.js` + `ipcHandlers.js` + `routes/` | Cuatro listas paralelas mantenidas a mano (URL ↔ método ↔ canal ↔ ruta). Ningún test verifica que coincidan | Un único contrato `src/shared/apiContract.js` (método, ruta, canal, parámetros) del que derivan preload, IPC y el mapa de apiConfig, más un test de paridad | L | Medio |
+| ARQ-03 | M | `users-window.js:5-82`; `dashboard.dateRangeController.js:56`; `importacion.savedFiles.js:8-240`; `globalSearch.js:156` | Cuatro módulos se saltan apiConfig y llaman directamente a `window.electronAPI` (por eso se produce BUG-05). `CLAUDE.md` afirma lo contrario. Hay entradas de apiConfig muertas (`:166-172,242-246`) | Que todo pase por `fetch` | M | Medio |
+| ARQ-04 | M | `src/routes/assets.js:41-114`, `cuentaRemunerada.js` completo, `presupuestos.js`, `settings.js`, `widget.js:649-679` | Lógica de negocio y SQL en la capa de rutas (venta de asset no transaccional `:99-111`, categoría "Assets" autocreada, valoración de bolsa reimplementada en el widget) | Moverla a servicios (va con ARQ-01) | M | Medio |
+| ARQ-05 | M | `src/config/database.js`; `routes/users.js:24-27`; `ipcHandlers.js:64-74` | Estado global de proceso: una conexión y un usuario activo. En web, dos navegadores con usuarios distintos se pisan, y una petición en curso puede leer la BD del usuario cambiado | Decisión de arquitectura: conexión por usuario (pool `Map<user,db>`) resuelta por sesión. Va con SEG-01 | L | Alto |
+| ARQ-06 | M | `widget.js:595-600` y `periodos-resumen.js` / `hucha.core.js:40-86` | El "total hucha" se calcula en tres sitios (dos en frontend y uno en el widget); el comentario del widget admite que "replica exactamente" el frontend | Endpoint o servicio `getTotalHucha()` | M | Medio |
+| ARQ-07 | M | `gastos.calendar.js:51-68`; `dashboard.core.js:787-809`; `hucha.subhuchas.js:23-48` | Cálculos de negocio (IPC, interés de la CR, saldo de sub-huchas) duplicados en la UI con fórmulas distintas a las del backend (origen de BUG-14) | Que el backend devuelva los importes ya calculados | M | Medio |
+| ARQ-08 | M | `dashboard.core.js` (1.767 l., una closure; `actualizarDashboard` `:688-1495` ≈ 800 l.) | Fetch, KPIs, CR, selects, datasets, opciones de Chart.js y 6 gráficos en una sola función | Dividir en `dashboard.data.js` (puro, testeable), `.kpis.js`, `.charts.js` y el orquestador | L | Medio |
+| ARQ-09 | M | `importacion.core.js` (2.054 l., ~100 funciones globales) | Nombres globales genéricos (`parseDate`, `mostrarSeccion`, `t`); `const showAlert` (`:18`) hace sombra a `window.showAlert` con otra firma | IIFE `window.ImportacionBancaria`, más `wizard`, `categorias` y `persistencia` | L | Medio |
+| ARQ-10 | M | `inversiones.js` (1.393 l.) | Cálculo de P&L histórico mezclado con Chart.js (`_renderEvolutionChart :290-509`), importación CSV (`:777-1010`) y gráfico de la CR | `inversiones.calc.js` (puro), `.import.js`, `.cr.js`, `.charts.js` | L | Bajo |
+| ARQ-11 | M | `finance-home.js` (1.083 l.) | Siete responsabilidades: caché de precios, moneda/FX, Inicio, Ajustes, versión/SW, push y el estado de los filtros de tabla | `currency.js`, `inicio.js`, `ajustes.js`, `pwa-ui.js` | M | Bajo |
+| ARQ-12 | B | `public/main.js:121-219` | `loadTab` es una cadena de `if` por pestaña | Registro `{tabId: initFn}` | S | Bajo |
+| ARQ-13 | B | `public/Pestañas/` vs `public/js/tabModules/` | El código de una pestaña está repartido en dos árboles; 4 ficheros son stubs de 5 líneas (`Pestañas/{dashboard,hucha,ingresos,importacionBancaria}/*.js`); la carpeta tiene "ñ" en la ruta | Unificar en `public/tabs/{tab}/` (ver §4) | M | Medio |
+| ARQ-14 | B | `src/services/dashboardService.js:27-29,1143-1161`; `CuentaRemuneradaService.js:22-35`; `yahooFinanceService.js:16-29` | Cuatro mecanismos de caché distintos, sin invalidar al escribir (salvo la CR) | Una utilidad `ttlCache` común con invalidación por evento de escritura | M | Medio |
+
+### 3.4 Duplicación (DUP)
+
+| ID | Sev | Ubicación | Problema | Propuesta | Esf | Riesgo |
+|---|---|---|---|---|---|---|
+| DUP-01 | M | `routeFactory.js:82-101` ≡ `ipcHandlers.js:85-106` | `validateImportItem` copiado (el comentario lo reconoce) | `src/utils/validation.js` | S | Bajo |
+| DUP-02 | M | `routeFactory.js:193-225`, `importacion.js:279-316`, `ipcHandlers.js:108-156` | Tres implementaciones de la importación por lotes | `ImportService.importBatch()` | S | Bajo |
+| DUP-03 | M | `assets.js:16-27` ≡ `bolsa.js:171-186` ≡ `ipcHandlers.js:1018-1028`; `bolsa.js:257-280` ≡ `ipcHandlers.js:1058-1073` | Refresco del histórico de un ticker (y el endpoint de histórico) copiados tres y dos veces | `BolsaService.refreshTickerHistory(ticker, {wait})` | S | Bajo |
+| DUP-04 | M | `assets.js:41-48` ≡ `ipcHandlers.js:718-722,738-742` | `getOrCreateAssetCategory` copiado tres veces | `AssetService` | S | Bajo |
+| DUP-05 | M | `dashboardService.js:745-770,1006,1065,1085` vs `calculations.js:215 esMensualActivo` | Iteración mes a mes con frecuencia e IPC reimplementada en línea cuatro veces | Usar `esMensualActivo` y `calcularMontoIpc` | M | Medio |
+| DUP-06 | M | 5 escapadores: `TransactionManager.js:23-32`, `finance-home.js:514,581`, `textUtils.js:12-17` (convierte `0` en `''`), `gastos.calendar.js:300` (no escapa `'`) | Implementaciones divergentes | Una sola función `TabTextUtils.escapeHtml` con `??` | S | Bajo |
+| DUP-07 | M | 8 o más formateadores de moneda con `es-ES`/EUR fijos: `utilidades-globales.js:6`, `dashboardCoreUtils.js:17`, `periodos-resumen.js:347`, `TransactionManager.js:34`, `uiCommonUtils.js:12`, `inversiones.js:30`, `gastos.calendar.js:70`, `dashboard.extensions.js:5`, `hucha.core.js:14`, `hucha.subhuchas.js:15`, `ingresos.core.js:270` | Cada uno con un respaldo distinto (`€0,00` frente a `€0.00`) | `window.formatCurrency` como única fuente | S | Medio (ver BUG-15) |
+| DUP-08 | M | `gastos.js:62-252`, `ingresos.core.js:71-171`, `impuestos.js:41-105` | Formularios de alta copiados (leer, validar, POST, limpiar, recargar, notificar); el regex `YYYY-MM` aparece cuatro veces | `TransactionManager.bindAddForm(cfg)` | M | Medio |
+| DUP-09 | M | "Mostrar antiguos": `gastos.js:254-316`, `ingresos.core.js:489-555`, `impuestos.js:107-135`. Sub-pestañas: seis copias (`gastos.js:319`, `ingresos.core.js:558`, `hucha.core.js:259`, `categorias.js:288`, `impuestos.js:138`, `inversiones.js:97`) | Bloques idénticos | `TabUiCommonUtils.initSubtabs()` / `initOldToggle()` | S | Bajo |
+| DUP-10 | M | `categorias.js:170-272` | Tres handlers de alta idénticos que solo cambian `tipo` | Una función | S | Bajo |
+| DUP-11 | M | `dashboard.core.js:812-977` ≈ `:1525-1767` | Datasets de gastos por mes y categoría duplicados; `:1538` además ignora `endpoints.gastosMes` | `construirDatasetsGastosMes()` | M | Bajo |
+| DUP-12 | B | `finance-home.js:203-208,424-437,634-638` (cuatro veces la fórmula de resumen; `sumField` tres veces); `:467-546` ≈ `:551-600` | Resumen y renderers de "próximos gastos" casi idénticos | `resumirMeses(rows)` y un renderer parametrizado | S | Bajo |
+| DUP-13 | B | Seis envoltorios de i18n: `_t`, `_tFH`, `t` (dos veces), `TransactionManager.t`, `obtenerTextoInterfaz`, `getPeriodLabel`; 50 repeticiones de `typeof gestorIdiomas !== 'undefined' ? …` en `dashboard.core.js` | Solo dos funcionan bien (ver BUG-29) | Un único `tr(key, fallback)` | S | Bajo |
+| DUP-14 | B | `inversiones.js:815-844` y `importacion.core.js:907-992` (parsers CSV); `uiCommonUtils.parseLocaleAmount` y `importacionCoreUtils.parseImporte` | Dos parsers de CSV y dos de importe, ninguno soporta saltos de línea entre comillas | Usar SheetJS (ya cargado) y un único parser de importe | S | Medio |
+| DUP-15 | B | Precio: `inversiones.js:61 _getPrice` vs `finance-home.js:5 getAssetPrice`; FX en `finance-home.js:46` vs `yahooFinanceService.js:532` | Cachés de precio y FX paralelas | Un único servicio de precios | S | Bajo |
+| DUP-16 | B | `src/routes/push.js:527-542` ≈ `pushNotificationScheduler.js:113-128` | Envío de push con borrado ante 404/410 duplicado | `pushService.sendToSubscriptions()` | S | Bajo |
+| DUP-17 | B | `scripts/generate_sample_db.js:7+` | Redefine el esquema a mano en lugar de usar las migraciones (deriva de esquema asegurada) | Generar sobre `runMigrations()` | S | Bajo |
+| DUP-18 | B | CSS: `01:564`≡`04:1466`, `01:1506`≡`04:1589`, `03:1049`≡`04:549`, `03:1080`≡`04:1238`, `04:395-405`≡`04:1324-1334`, `@keyframes spin` en `01:509` y `02:33` | Bloques idénticos | Borrar las copias | S | Bajo |
+| DUP-19 | B | `.env.example` vs `Documentacion/.env.example` | Dos ficheros de ejemplo de configuración | Mantener solo el de la raíz | S | Bajo |
+
+### 3.5 Código muerto (MUE)
+
+| ID | Sev | Ubicación | Problema | Propuesta | Esf | Riesgo |
+|---|---|---|---|---|---|---|
+| MUE-01 | M | `public/js/currencyFormatter.js` (115 l.), `public/js/dataTableManager.js` (221 l.) | Módulos ES (`export`) que nadie carga ni importa | Eliminar | S | Bajo |
+| MUE-02 | M | `public/Pestañas/bolsa/*` (767 l.), `public/Pestañas/assets/*` (195 l.) | No se cargan desde `index.html` ni desde `TAB_TEMPLATE_PATHS` (`main.js:8-18`). `inversiones.js` es su reescritura | Eliminar | S | Bajo |
+| MUE-03 | M (dudoso) | `public/js/tabModules/ingresos/ingresos.assets.js` (460 l.) + test `tabModulesFeatureModules.test.js:13` | Solo lo consume el `assets.js` muerto; `#tablaAssets` solo existe en `assets.html` | Eliminar junto con su test si la vista de assets no vuelve. **Confirmar** | S | Bajo |
+| MUE-04 | B (dudoso) | Backend solo usado por las vistas muertas: `/bolsa/desglose-sector`, `/bolsa/estadisticas-fiscales`, `/asset-metadata`, mutaciones de `/bolsa/dividendos`, rutas `/assets` + `/sell/asset` y la tabla `assets` (migrada a `operaciones_bolsa` en la 010) | Superficie de API sin consumidor | Decidir si se mantiene como API (el widget y terceros podrían usarla) | M | Medio |
+| MUE-05 | B | `ipcHandlers.js:175-183` | "Limpiar caché de dashboardService": asigna propiedades del módulo, pero la caché es un `let` interno (`dashboardService.js:27-29`), así que no hace nada | Eliminar | S | Bajo |
+| MUE-06 | B | `BaseService.getByCategory` (`:203`), `MensualService.getActiveDuring` (`:58`); `getByPeriod` y `getTotalByPeriod` solo se usan en tests | Métodos sin uso en producción | Eliminar los dos primeros; revisar los otros | S | Bajo |
+| MUE-07 | B | `src/config/config.js:17-19` (`CACHE_DURATION`, `EXCHANGE_RATE_CACHE`) | Claves de configuración sin uso; los servicios redefinen sus TTL en local (`dashboardService.js:729`, `yahooFinanceService.js:16`) | Usar la configuración o borrar las claves | S | Bajo |
+| MUE-08 | B | `periodos-resumen.js:7-50`; `utilidades-globales.js:28-87`; `finance-home.js:84`; `dashboard.core.js:653-660`; `dashboard.extensions.js:10-13`; `hucha.core.js:298-303`; `users-window.js:232,235,665`; `periodos-resumen.js:329` (`mostrarNotificacion` inexistente); `importacion.core.js:57,65` (`obtenerTraduccion`, `t` sobrescrita); `utils/importacionCoreUtils.js:4-20` (lee globales que no existen); `temas.js:408` (`CSS_PROPERTIES`, `obtenerTemas`, `existeTema`) | Funciones o ramas sin referencias | Eliminar | S | Bajo |
+| MUE-09 | B | `dashboard.core.js:59-117`; `importacion.core.js:77-89,248-258` | Respaldos que reimplementan utilidades "por si no se cargaron" (siempre se cargan antes); el de `:91` usa UTC | Usar `window.DashboardCoreUtils` directamente | S | Bajo |
+| MUE-10 | B | `public/js/customModal.js:207-217` | Bloque comentado | Eliminar | S | Bajo |
+| MUE-11 | B | i18n: 146 de 676 claves de `es.js` sin uso (secciones enteras `botones`, `tabs`, `confirmaciones`, `dashboardReal`); duplicados en `pt.js:283-286/326-329` y `fr.js:337-338`; namespaces `taxes.*` e `impuestos.*` | Coste de traducción multiplicado por 6 | Eliminar y unificar | M | Bajo |
+| MUE-12 | B | CSS: ~48 selectores sin uso (`.header-container`, `.navbar`, `.card-stat`, `.form-group`, `.nf-av-*`, `.sidebar-logo` definido tres veces…). `toast-*`/`badge-*` son dudosos (dinámicos). `04-layout-refinements.css:1243-1255` tiene variables `:root` que los estilos en línea de `temas.js` siempre pisan | Código CSS inerte | Eliminar | M | Bajo |
+| MUE-13 | B | `package.json`: `cors`, `electron-rebuild` | Dependencias sin uso (CORS implementado a mano en `middleware/index.js:7`; `postinstall` usa `electron-builder install-app-deps`) | Desinstalar | S | Bajo |
+| MUE-14 | B | `Dockerfile:24` (`COPY preload.js`) | El modo web no usa `preload.js` | Quitar | S | Bajo |
+
+### 3.6 Calidad, errores y configuración (CAL)
+
+| ID | Sev | Ubicación | Problema | Propuesta | Esf | Riesgo |
+|---|---|---|---|---|---|---|
+| CAL-01 | M | Backend: 27 `catch` vacíos o `.catch(() => {})` (p. ej. `widget.js:640,657,682`, `assets.js:25-26`, `bolsa.js:275`, `ipcHandlers.js:1069`, `BolsaService.js:62-64`, `yahooFinanceService.js:872,895`). Frontend: `main.js:163,169`, `finance-home.js:786,883,1008`, `inversiones.js:74,93,318`, `gastos.calendar.js:19`, `users-window.js:366-369` | Los fallos (red, BD) desaparecen y las pantallas salen vacías como si no hubiera datos | Como mínimo `logger.warn` / `notifyError` | S | Bajo |
+| CAL-02 | M | `routeFactory.js:145,185,263` | `update` devuelve 500 ante errores de validación mientras `add`/`delete` devuelven 400; el resto de rutas usan `next(err)` y por tanto 500 | Errores tipados (`ValidationError` → 400) en `errorHandler` | S | Bajo |
+| CAL-03 | B | `BaseService.js:184` | `update()` sin campos genera `UPDATE t SET  WHERE id=?` (error de sintaxis SQL) | Validar `updates.length` | S | Bajo |
+| CAL-04 | B | `BolsaService.js:70-74` | `updateOperacion` no valida `tipo` ni importes (`add` sí) y `ticker.trim()` falla con `TypeError` si falta | Reutilizar la validación de `add` | S | Bajo |
+| CAL-05 | B | `yahooFinanceService.js:513-551` | `obtenerTasaCambio` usa `arguments[0]` en lugar de parámetros; el `fetch` no tiene timeout (el resto sí, `:248,271`); solo cachea USD→EUR; tasa de respaldo fija `0.92` (`:14`) | Parámetros con nombre, `AbortSignal.timeout`, caché por par | S | Bajo |
+| CAL-06 | B | Migraciones `001-020` usan `console.log` (24 llamadas) en lugar de `logger` | Ruido en los tests (ver la salida de jest) y sin niveles | `logger.info` (sin tocar el SQL de las migraciones) | S | Bajo |
+| CAL-07 | B | Frontend: `console.log` de depuración (`importacion.core.js` ×30, `dashboard.core.js` ×9, `inversiones.js:1126` "Debug", `main.js:175,180`, `apiConfig.js:14,307`, `utilidades-globales.js:89` dice "main.js cargado") | Ruido | Logger con flag `DEBUG` | S | Bajo |
+| CAL-08 | B | Números mágicos: `main.js:142` (220 ms), `TransactionManager.js:64` (30000), `periodos-resumen.js:59,360` (10000/5000, reintento cada 5 s **sin límite** `:323-363`), `dashboard.core.js:425-428` (reintento cada 100 ms sin límite), `finance-home.js:491,564` (`MAX_ITEMS` duplicado) | Bucles de reintento infinitos y constantes sin nombre | Constantes con nombre, backoff y número máximo de intentos | S | Bajo |
+| CAL-09 | B | `inversiones.js:606-936` | `alert`/`confirm` nativos en lugar de `showAlert`/`showConfirm` | Unificar | S | Bajo |
+| CAL-10 | B | Nombres: entradas de pestaña con cuatro convenciones (`inicializarTaxes`, `cargarGastosForm`, `initInversiones`, `cargarHucha`); IDs del DOM en kebab y camelCase; assets en inglés (`company`, `shares`) frente a bolsa en español (`empresa`, `cantidad`); `importacionBancaria/` frente a `importacion/` | Inconsistencia de idioma y estilo | Convención documentada: código en español, `init{Tab}()`, IDs en kebab | M | Medio |
+| CAL-11 | B | `localStorage` sin prefijo de usuario: `hucha.subhuchas.js:51`, `importacion.core.js:124-125` | Preferencias que se mezclan entre usuarios (los ids coinciden entre BDs) | Prefijar con el usuario | S | Bajo |
+| CAL-12 | B | `package.json:35` `appId: com.tuempresa…`; `build.win.icon: assets/icon.ico` y `main.js:17-21`: **la carpeta `assets/` no existe** | Valor de plantilla e iconos que no se encuentran (el build usa el icono por defecto) | Crear `assets/` con iconos o quitar las referencias | S | Bajo |
+| CAL-13 | B | `config.js` vs `vapid.js:15-17` vs `userManager.js:6-8` | `USERS_ROOT` se resuelve dos veces con el mismo código; `WIDGET_TOKEN`, `LOG_LEVEL` y `VAPID_*` se leen de `process.env` fuera de `config.js` | Centralizar todo en `config.js` | S | Bajo |
+
+### 3.7 Rendimiento (REN)
+
+| ID | Sev | Ubicación | Problema | Propuesta | Esf | Riesgo |
+|---|---|---|---|---|---|---|
+| REN-01 | A | `finance-home.js:765-768` + `periodos-resumen.js:319-320` | Cada visita a Inicio carga dos veces `/ahorros-mes` ×2, `/categorias-periodo` y `/dashboard` (el volcado completo de la BD) | Una sola función que orqueste la carga | S | Bajo |
+| REN-02 | A | `TransactionManager.js:105` ×2 + `gastos.calendar.js:13`; `dashboard.core.js:727`; `importacion.core.js:1503`; `TransactionManager.js:425` | `/dashboard` (todas las tablas) se pide tres veces en Gastos, otra vez después de cada edición, y para leer solo `cuenta_remunerada` | `DashboardDataStore` compartido con invalidación, o endpoints específicos | M | Medio |
+| REN-03 | M | `periodos-resumen.js:110-156,221-242`; `hucha.core.js:83-93`; `inversiones.js:123,178` | `/bolsa/posiciones` se pide dos veces; los precios en bucle secuencial o sin límite de concurrencia; N+1 en sub-huchas (`hucha.subhuchas.js:66-81` incluye una petición que se descarta) | `Promise.all` con límite y un endpoint agregado | M | Bajo |
+| REN-04 | M | `src/routes/widget.js:668-679` | Precio por posición en serie (N peticiones de red) | `Promise.all` o `BolsaService` | S | Bajo |
+| REN-05 | M | `public/index.html:256` | `xlsx.full.min.js` (880 KB) se carga de forma síncrona en cada arranque y solo lo usa Importación | Carga diferida | S | Bajo |
+| REN-06 | M | Listeners de `idiomaActualizado` que se suman en cada visita: `gastos.js:368`, `ingresos.core.js:583`, `impuestos.js:162` | Fuga de memoria (retienen managers y DOM desmontados) | Registrar una sola vez o limpiar con `__tabCleanup` | S | Bajo |
+| REN-07 | B | `inversiones.js:343-350,404-409` | `getPriceFill` ordena las claves en cada iteración del bucle fechas × tickers | Ordenar una vez | S | Bajo |
+| REN-08 | B | `dashboard.core.js:255-269,841-856` | Cada cambio de fecha vuelve a pedir `/categorias` y reconstruye el select dos veces | Cachear | S | Bajo |
+| REN-09 | B | `apiConfig.js:94-194` | El objeto EXACT (~90 closures) se reconstruye en cada llamada | Constante de módulo | S | Bajo |
+| REN-10 | B | `public/style.css` (`@import` ×4) y `sw.js:15` | Los `@import` en cadena se descargan en serie; el SW solo precachea `style.css` y no los 4 módulos | Cuatro `<link>` y añadirlos a `APP_SHELL` | S | Bajo |
+| REN-11 | M | `sw.js:9,67-94` | `CACHE_VERSION` se sube a mano; JS en stale-while-revalidate frente a fragmentos HTML siempre frescos (versiones mezcladas tras desplegar); se cachea la navegación aunque no sea `ok`; `notificationclick` no navega a `data.url` | Versión inyectada desde `package.json`, network-first para el JS propio, `if (response.ok)` | M | Medio |
+
+### 3.8 Tests, documentación y repositorio (TST / DOC / REP)
+
+| ID | Sev | Ubicación | Problema | Propuesta | Esf | Riesgo |
+|---|---|---|---|---|---|---|
+| REP-01 | **C** | `.gitignore:6` (`tests/`), quitado del índice en `493e4b2` | **Los 13 ficheros de tests no están versionados**: se pierden si se pierde el disco y el CI no puede ejecutarlos | Quitar `tests/` de `.gitignore` y commitear | S | Bajo |
+| REP-02 | A | `.gitignore:4` (`documentacion/`) | `Documentacion/` (4 guías, ~1.300 líneas) no está versionada | Versionarla (o fusionarla en `docs/`) | S | Bajo |
+| REP-03 | M | `coverage/` (45 ficheros), `server-out.txt`, `server-err.txt` versionados; `scriptVersion.js` y `CLAUDE.md` en `.gitignore` pero versionados (la regla no tiene efecto) | Artefactos en git y un `.gitignore` incoherente | `git rm --cached coverage server-*.txt`; ignorar `coverage/`; quitar del ignore lo que sí se quiere versionar | S | Bajo |
+| REP-04 | B | Raíz: `build.log`, `start-full.log`, `yahooFinanceService.test.log`, `comandosBuild.txt`, `finanzas.db`, `build/` vacío | Ruido local (ignorado, pero desordena la raíz); `finanzas.db` es la BD por defecto cuando no hay usuario | Borrar en local; `comandosBuild.txt` → sección del README | S | Bajo |
+| TST-01 | A | `.github/workflows/release.yml` | El único workflow construye releases sin ejecutar tests; no hay CI en push ni en PR | Workflow `ci.yml`: `npm ci && npm run lint && npm test` en push y PR a `develop`/`main`; release con `needs: test` | S | Bajo |
+| TST-02 | A | — | No hay linter | ESLint (flat config, `eslint:recommended`, globals de browser y node por carpeta) y `npm run lint`. Corregir solo errores reales (`no-undef`, `no-unused-vars`) | M | Bajo |
+| TST-03 | A | Cobertura 0 %: `routes/importacion.js`, `widget.js`, `backup.js`, `push.js`, `cuentaRemunerada.js`, `bolsa.js`; `pushNotificationScheduler.js` | Justo donde están BUG-01, BUG-05 y BUG-06 | Tests de ruta con `supertest` sobre `server.js` y BD `:memory:` | M | Bajo |
+| TST-04 | M | `jest.config.js:9-11` | El umbral 50/50 no se cumple: `jest --coverage` falla siempre, así que el umbral no sirve para nada | Subir la cobertura o fijar el umbral en la línea base actual (46/42) y subirlo poco a poco | S | Bajo |
+| TST-05 | M | `tests/routes.test.js:23-33` | Las rutas se prueban con un router simulado que captura handlers: no se valida el orden de montaje ni las colisiones (no habría detectado BUG-24) | Al menos un test de integración HTTP | M | Bajo |
+| TST-06 | M | — | No hay test de paridad entre `preload.js`, `ipcHandlers` y `apiConfig` (habría detectado BUG-07, BUG-08 y BUG-10) | Test que cargue los tres y compare canales | S | Bajo |
+| TST-07 | B | `tests/cuentaRemuneradaService.test.js` (memoria: "mocks en el orden exacto de `dbAll`") | Tests acoplados al orden interno de las consultas: frágiles ante cualquier refactor | Migrar a BD `:memory:` real con datos de ejemplo | M | Bajo |
+| DOC-01 | M | `README.md:48` | Marcador de conflicto `=======` olvidado. Faltan: modo web/Docker, instalación (`npm install`, `npm start`, `npm run start:web`), tests, variables de entorno, estructura y migraciones | Reescribir el README | S | Bajo |
+| DOC-02 | B | `CLAUDE.md` ("Every frontend API call goes through window.fetch") | Falso: hay cuatro módulos que llaman a `electronAPI` directamente (ARQ-03) | Actualizarlo tras ARQ-03 | S | Bajo |
+| DOC-03 | B | `src/services/*`, `src/routes/*` | JSDoc presente en `BaseService` pero ausente en `BolsaService`, `dashboardService` (funciones públicas de agregación) y en la API REST | JSDoc en las funciones públicas de servicio y un `docs/API.md` generado desde el contrato (ARQ-02) | M | Bajo |
+
+### 3.9 CSS / Temas (CSS)
+
+| ID | Sev | Ubicación | Problema | Propuesta | Esf | Riesgo |
+|---|---|---|---|---|---|---|
+| CSS-01 | M | `04-layout-refinements.css` (2.082 l.) | 78 conflictos dentro del propio fichero. Por ejemplo, el bloque `.sidebar` de `:136-224` lo pisa entero `:1268-1294`. Cientos de líneas muertas | Fusionar cada selector en un solo bloque | M | Medio |
+| CSS-02 | M | 52 conflictos entre ficheros (01→04: 38; 02→04: 10): tablas `01:1257-1565` frente a `04:1486-1532`, `.switch`, `main`, `body`, KPIs | Las capas se anulan: los valores de 01 y 02 están muertos | Llevar el valor final al fichero del componente y borrar el override | L | Medio |
+| CSS-03 | B | 69 `!important` (04: 28; 02: 20), 535 colores fijos fuera de variables | Imposible tematizar o sobrescribir | Usar variables y subir la especificidad | M | Medio |
+| CSS-04 | B | `temas.js:309` (`neon.light` oscuro); `temas.js:499-503` (gradientes con verde y rojo fijos); `temas.js:464` y `04:1261` (dos dueños del fondo de `body`); `temas.js:538,552-565` (notificación sin i18n con estilo en línea duplicado) | Incoherencias del sistema de temas | Ver propuesta en el informe de i18n/CSS | S | Bajo |
+
+---
+
+## 4. Estructura propuesta
+
+Objetivo: **una sola fuente por concepto** (contrato de API, servicios, utilidades de frontend), con adaptadores finos por runtime. Los puntos de entrada se quedan en la raíz porque electron-builder y el Dockerfile dependen de ellos.
+
+```
+DashBoardEconomic/
+├── main.js, preload.js, server.js        (entradas; preload generado/derivado del contrato)
+├── assets/                                NUEVO: iconos de build (icon.ico/.icns/.png)
+├── docs/                                  ← Documentacion/* + API.md + este AUDIT.md (versionado)
+├── scripts/                               ← scriptVersion.js, generate_sample_db.js (sobre migraciones)
+├── src/
+│   ├── shared/
+│   │   └── apiContract.js                 NUEVO: [{method, path, channel, params}] — fuente única
+│   ├── config/                            config.js (TODAS las env vars: +WIDGET_TOKEN, VAPID_*, LOG_LEVEL,
+│   │                                      paths resueltos una vez), database.js, userManager.js, vapid.js
+│   ├── database/                          migrationRunner.js, transaction.js (NUEVO: withTransaction + mutex)
+│   ├── migrations/                        (sin cambios: nunca editar migraciones aplicadas)
+│   ├── services/
+│   │   ├── BaseService.js, PuntualService.js, MensualService.js
+│   │   ├── CategoriaService.js            NUEVO ← SQL de routes/categorias + ipc
+│   │   ├── CuentaRemuneradaService.js     + CRUD/aportaciones/ajustes/tipos ← routes + ipc
+│   │   ├── AssetService.js                NUEVO ← routes/assets + ipc (si se mantiene, ver MUE-04)
+│   │   ├── PresupuestoService.js          NUEVO
+│   │   ├── SettingsService.js             NUEVO
+│   │   ├── ImportService.js               NUEVO ← importBatch ×3 + validateImportItem ×2 + dedup
+│   │   ├── UserSessionService.js          NUEVO ← usuario activo + switch BD (routes/users + ipc)
+│   │   ├── BolsaService.js                + refreshTickerHistory (← assets/bolsa/ipc)
+│   │   ├── HuchaService.js, SubHuchaService.js (+ getTotalHucha ← widget/frontend)
+│   │   ├── dashboard/                     dashboardService.js dividido: data.js, resumen.js, extensiones.js
+│   │   ├── market/yahooFinanceService.js
+│   │   └── push/pushService.js + pushNotificationScheduler.js
+│   ├── routes/                            adaptadores HTTP finos (≤ 1 línea por handler)
+│   ├── ipc/
+│   │   ├── index.js                       registra a partir de apiContract
+│   │   └── window.js, backup.js           solo lo específico de Electron
+│   ├── middleware/
+│   └── utils/                             calculations.js, dates.js (NUEVO: toLocalYMD), validation.js,
+│                                          ttlCache.js (NUEVO), dbHelpers.js, logger.js
+├── public/
+│   ├── index.html, main.js (router con registro {tab: init}), sw.js, manifest.json
+│   ├── libs/                              + chart.js, plugins, font-awesome (vendorizados, versión fija)
+│   ├── idiomas/, Temas/
+│   ├── styles/                            01-base, 02-components, 03-tabs (04 fusionado y eliminado)
+│   ├── js/core/                           NUEVO: apiConfig.js (mapa desde contrato), http.js (postJson),
+│   │                                      i18n.js (tr), format.js (escapeHtml, formatCurrency, fechas),
+│   │                                      dataStore.js (caché /dashboard), customModal.js, TransactionManager.js
+│   ├── js/shell/                          ← js/main/* dividido: inicio.js, ajustes.js, currency.js,
+│   │                                      pwa-ui.js, periodos-resumen.js, table-filters.js,
+│   │                                      users-window.js, globalSearch.js
+│   └── tabs/{dashboard,gastos,ingresos,impuestos,hucha,categorias,importacion,inversiones,ajustes,inicio}/
+│        {tab}.html + {tab}.*.js           ← fusiona Pestañas/{tab}/ + js/tabModules/{tab}/
+└── tests/                                 VERSIONADO; + integration/ (supertest), contract.test.js
+```
+
+**Qué se mueve a dónde (resumen):**
+
+| Origen | Destino |
+|---|---|
+| SQL de `routes/{categorias,cuentaRemunerada,assets,presupuestos,settings}.js` y de `ipcHandlers.js` | `services/*Service.js` |
+| `importBatch` (`routeFactory`, `importacion.js`, `ipcHandlers`) + `validateImportItem` ×2 | `services/ImportService.js`, `utils/validation.js` |
+| `fetchAndCacheHistory` ×3 | `BolsaService.refreshTickerHistory` |
+| Tabla EXACT de `apiConfig.js` + `preload.js` + nombres de canales de `ipcHandlers.js` | `src/shared/apiContract.js` (expuesto a `public/js/core/` como JSON generado o servido) |
+| `toISOString().slice(0,10)` ×40, `_toLocalDateStr`, `toYMD` | `src/utils/dates.js` / `public/js/core/format.js` |
+| 5 `escapeHtml` + 8 `formatCurrency` + 6 wrappers de i18n | `public/js/core/format.js`, `public/js/core/i18n.js` |
+| `public/Pestañas/{tab}/` + `public/js/tabModules/{tab}/` | `public/tabs/{tab}/` |
+| `Documentacion/`, `comandosBuild.txt` | `docs/`, README |
+| `currencyFormatter.js`, `dataTableManager.js`, `Pestañas/{bolsa,assets}`, stubs de 5 líneas | eliminados |
+
+> El renombrado de `public/Pestañas/` → `public/tabs/` toca las rutas de `main.js:8-18`, `index.html` y `sw.js`. Es opcional y va en la última fase de reestructuración.
+
+---
+
+## 5. Plan de ejecución
+
+Reglas comunes a todas las fases:
+- Un commit por cambio lógico.
+- Tras cada fase: `npm run lint` (desde A1) y `npm test`. Los tests deben dar **≥ 147 en verde** y la cobertura no puede bajar de la línea base (46,08 % de líneas).
+- Lo nuevo que aparezca se anota aquí, en §6.
+
+### Pista principal: refactor sin cambio funcional
+
+**Fase A — Higiene y herramientas** *(riesgo mínimo; no toca runtime)*
+- A1. Versionar `tests/` y `Documentacion/` (→ `docs/`). Quitar `coverage/` y `server-*.txt` del índice. Coherencia del `.gitignore` (REP-01..03).
+- A2. Añadir ESLint con `npm run lint` (TST-02). Primera pasada solo con reglas que detectan errores reales. No se reformatea código masivamente.
+- A3. Workflow `ci.yml` (lint + test en push/PR) y `needs: test` en release (TST-01).
+- A4. Umbral de cobertura igual a la línea base (TST-04).
+- A5. README: quitar `=======` y añadir instalación, modos, tests, env y Docker (DOC-01).
+
+**Fase B — Código muerto** *(riesgo bajo)*
+- B1. Eliminar `currencyFormatter.js`, `dataTableManager.js`, `Pestañas/bolsa`, `Pestañas/assets` y los stubs de 5 líneas con sus `<script>` (MUE-01, MUE-02, ARQ-13 parcial).
+- B2. Funciones muertas del frontend (MUE-08, MUE-09, MUE-10) y backend (MUE-05, MUE-06, MUE-07).
+- B3. Rutas `/import/*_puntual` inalcanzables de `importacion.js` (BUG-24: ya son inalcanzables, así que no hay cambio funcional).
+- B4. Dependencias `cors` y `electron-rebuild`; `COPY preload.js` en el Dockerfile (MUE-13, MUE-14).
+- B5. Claves i18n muertas y duplicadas; selectores CSS sin uso y bloques duplicados (MUE-11, MUE-12, DUP-18).
+- ⏸ Requiere confirmación: `ingresos.assets.js` + test (MUE-03) y la API de assets/sector/fiscal (MUE-04).
+
+**Fase C — Duplicación** *(riesgo bajo-medio; refactor puro con tests)*
+- C1. Backend: `utils/validation.js`, `ImportService.importBatch` (conservando las dos semánticas actuales por runtime hasta la Pista B), `BolsaService.refreshTickerHistory`, `getOrCreateAssetCategory`, `pushService` (DUP-01..04, DUP-16).
+- C2. `dashboardService`: usar `esMensualActivo` y `calcularMontoIpc` en lugar de los bucles en línea, con tests de equivalencia antes y después (DUP-05).
+- C3. Frontend core: `escapeHtml` y `tr()` únicos, *preservando la salida actual* (DUP-06, DUP-13). `formatCurrency` único solo donde el resultado es idéntico (DUP-07 parcial).
+- C4. Helpers de UI: `initSubtabs`, `initOldToggle`, `bindAddForm`, categorías, `resumirMeses`, renderer de "próximos" y datasets de gastos (DUP-08..12).
+- C5. `scripts/generate_sample_db.js` sobre migraciones (DUP-17); un solo `.env.example` (DUP-19).
+
+**Fase D — Reestructuración** *(riesgo medio)*
+- D1. Extraer los servicios nuevos y adelgazar `routes/` e `ipcHandlers.js` (ARQ-01, ARQ-04). Se hace dominio a dominio, un commit cada uno, con tests de servicio previos.
+- D2. Dividir `ipcHandlers.js` por dominio; centralizar la configuración (CAL-13); `ttlCache` común (ARQ-14).
+- D3. Dividir `finance-home.js`, `dashboard.core.js`, `importacion.core.js` e `inversiones.js` (ARQ-08..11); router por registro (ARQ-12).
+- D4. Fusionar `04-layout-refinements.css` en sus ficheros base (CSS-01, CSS-02).
+- D5. (Opcional) `Pestañas/` + `tabModules/` → `public/tabs/` (ARQ-13).
+
+**Fase E — Arquitectura** *(riesgo más alto)*
+- E1. `apiContract.js` como fuente única y test de paridad (ARQ-02, TST-06). Todo el frontend pasa por `fetch` (ARQ-03).
+- E2. Tests de integración HTTP (TST-03, TST-05) y migrar los tests de CR a BD real (TST-07).
+- E3. Vendorizar CDN y CSP en Electron (SEG-06). Mover los `onclick` inline y quitar `'unsafe-inline'` (SEG-07).
+
+### Pista B: bugs y cambios de comportamiento *(requiere tu aprobación, ID a ID)*
+
+Estos cambios **sí alteran el comportamiento** (corrigen errores). Se proponen como commits independientes con un test que reproduzca el bug antes de arreglarlo.
+
+| Prioridad | IDs | Motivo |
+|---|---|---|
+| **P0: seguridad** | SEG-01, SEG-02, SEG-03, SEG-04, SEG-05, SEG-10 | Exposición de datos y XSS |
+| **P0: integridad de datos** | BUG-01, BUG-02, BUG-03, BUG-04, BUG-25, BUG-26 | Importación rota o corrupta y escrituras en la BD equivocada |
+| **P1: divergencias Electron/web** | BUG-05, BUG-07, BUG-08, BUG-09, BUG-10 | Funciones rotas en un runtime |
+| **P1: cifras incorrectas** | BUG-06, BUG-11, BUG-12, BUG-13, BUG-14, BUG-15, BUG-16, BUG-21, BUG-22, BUG-23 | La UI muestra importes erróneos |
+| **P2: UX y robustez** | BUG-17, BUG-18, BUG-19, BUG-20, BUG-28, BUG-29, BUG-33, CAL-01..05 | Errores visibles o silenciados |
+| **P3: cosmético** | BUG-30, BUG-31, BUG-32, CSS-03, CSS-04, REN-* | Tema, z-index, rendimiento |
+| **Decisión de producto** | BUG-27 (`userData`), ARQ-05 (usuario por sesión), SEG-13 (reescribir historial git), MUE-04 (API sin consumidor) | Tienen impacto en despliegues existentes o en el historial |
+
+---
+
+## 6. Registro de ejecución
+
+### Decisiones aprobadas (2026-12-05)
+
+- Pista principal: fases A–E completas.
+- Pista B: **todos** los bugs (P0–P3).
+- Decisiones de producto autorizadas:
+  - eliminar la vista y la API de assets (MUE-03, MUE-04);
+  - datos de Electron en `userData` (BUG-27);
+  - sesión por navegador en web (ARQ-05);
+  - autenticación web con PIN verificado en el servidor y sesión con cookie firmada (SEG-01).
+- **No** autorizado: reescribir el historial de git (SEG-13).
+- Trabajo en la rama `audit/refactor`. El trabajo en curso previo se commiteó en `develop` (`56c16ff`). Se avanza fase a fase.
+
+### Fase A — Higiene y herramientas ✅
+
+| Commit | Cambio |
+|---|---|
+| `84f4008` | `coverage/` y `server-*.txt` fuera del índice; `.gitignore` coherente (REP-03) |
+| `9958e88` | `tests/` versionado; `Documentacion/` → `docs/`; se descarta el `.env.example` duplicado (REP-01, REP-02, DUP-19) |
+| `4cac44a` | ESLint 9 + `npm run lint` (TST-02) |
+| `b215cbc` | Correcciones de lint sin cambio funcional: claves duplicadas con valor idéntico, escapes de regex, imports sin uso |
+| `9ce3656` | `ci.yml` (lint + test con cobertura); la release exige `test` (TST-01) |
+| `4d573d4` | Umbral de cobertura igual a la línea base (TST-04) |
+| *(README)* | README reescrito (DOC-01) |
+
+**Resultado al cerrar la fase:**
+- Tests: 147/147 ✅.
+- Cobertura: líneas 46,03 % (base 46,08 %). La bajada se debe solo a que se quitaron líneas de import ya cubiertas; supera el umbral de 46.
+- Lint: 26 errores, todos de código muerto (variables o funciones sin uso y 2 módulos ES sin cargar). Se resuelven en la Fase B. Hasta entonces el CI fallará en el paso de lint, así que no conviene hacer push de la rama hasta terminar B.
+
+**Hallazgos nuevos durante la Fase A:**
+
+| ID | Sev | Ubicación | Problema | Propuesta | Esf | Riesgo |
+|---|---|---|---|---|---|---|
+| BUG-34 🐞 | A | `public/Pestañas/inversiones/inversiones.js` (mapa ISIN, `'US0605051046': 'BA'`) | `US0605051046` es el ISIN de **Bank of America** (BAC), no de Boeing (BA, `US0970231058`): las operaciones importadas de BAC se registran como Boeing | Corregir el mapa (`US0605051046` → `BAC`; añadir `US0970231058` → `BA`) | S | Bajo |
+| REP-05 | B | `scriptVersion.js:227-252,363` + `.github/workflows/release.yml:183-190` | La release de GitHub se crea dos veces: `scriptVersion` llama a `gh release create` y, al hacer push del tag, el workflow publica otra con `softprops/action-gh-release`. Además `scriptVersion` compila en local (`npm run dist`) lo mismo que compila el CI | Elegir un único responsable: el CI compila y publica, y el script solo sube la versión, crea el tag, hace push y publica Docker | S | Bajo |
