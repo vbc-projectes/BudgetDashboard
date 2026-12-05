@@ -81,25 +81,31 @@ class GestorIdiomas {
         console.log('✅ Traducciones aplicadas al HTML');
     }
 
+    /** Valor de `clave` (con puntos) en `idioma`, o undefined si no existe. */
+    buscar(idioma, clave) {
+        let valor = TRADUCCIONES[idioma];
+        for (const parte of clave.split('.')) {
+            if (!valor || typeof valor !== 'object') return undefined;
+            valor = valor[parte];
+        }
+        return typeof valor === 'string' && valor ? valor : undefined;
+    }
+
+    /**
+     * Texto de `clave` en el idioma activo; si falta, en español; si tampoco
+     * existe, `fallback` (o la propia clave).
+     */
+    tr(clave, fallback) {
+        if (typeof TRADUCCIONES === 'undefined') return fallback ?? clave;
+        const valor = this.buscar(this.idiomaActual, clave) ?? this.buscar('es', clave);
+        if (valor !== undefined) return valor;
+        console.warn(`⚠️ Clave no encontrada: ${clave} en idioma ${this.idiomaActual}`);
+        return fallback ?? clave;
+    }
+
+    /** Como tr() sin respaldo: devuelve la clave si no hay traducción. */
     obtenerTexto(clave) {
-        if (!TRADUCCIONES) {
-            console.error('❌ TRADUCCIONES no está cargado');
-            return clave;
-        }
-
-        const partes = clave.split('.');
-        let valor = TRADUCCIONES[this.idiomaActual];
-
-        for (const parte of partes) {
-            if (valor && typeof valor === 'object') {
-                valor = valor[parte];
-            } else {
-                console.warn(`⚠️ Clave no encontrada: ${clave} en idioma ${this.idiomaActual}`);
-                return clave;
-            }
-        }
-
-        return valor || clave;
+        return this.tr(clave);
     }
 
     cambiarIdioma(idioma) {
@@ -132,6 +138,14 @@ class GestorIdiomas {
 // Instancia global
 // `var` (no `let`): tiene que ser window.gestorIdiomas para los módulos que lo buscan ahí (BUG-28)
 var gestorIdiomas;
+
+/**
+ * Traducción con respaldo, usable desde cualquier módulo aunque el gestor aún
+ * no exista: idioma activo → español → `fallback` → clave.
+ */
+function tr(clave, fallback) {
+    return gestorIdiomas ? gestorIdiomas.tr(clave, fallback) : (fallback ?? clave);
+}
 
 // Inicializar cuando esté listo
 document.addEventListener('DOMContentLoaded', () => {
