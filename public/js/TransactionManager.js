@@ -82,6 +82,20 @@ class TransactionManager {
         tbody.innerHTML = Array.from({ length: filas }, () => `<tr class="skeleton-row">${celdas}</tr>`).join('');
     }
 
+    /**
+     * BUG-22: /dashboard trae como mucho QUERY_LIMIT filas por tabla. Si alguna de
+     * las de esta pestaña llegó al límite, se avisa en vez de mostrarla incompleta
+     * sin más.
+     */
+    avisarSiTruncada(data) {
+        const truncadas = Array.isArray(data?._truncado) ? data._truncado : [];
+        const propias = Object.values(this.endpoints || {}).filter(e => truncadas.includes(e));
+        if (!propias.length || typeof window.showToast !== 'function') return;
+        const n = Math.max(...propias.map(e => (data[e] || []).length));
+        const texto = traducir('tablas.truncada', 'Se muestran solo los {n} registros más recientes de esta tabla.');
+        window.showToast(texto.replace('{n}', n), 'warning', 6000);
+    }
+
     // ===== CARGAR DATOS =====
     async loadData() {
         Object.values(this.tables || {}).forEach((selector) => {
@@ -90,6 +104,7 @@ class TransactionManager {
 
         const res = await fetch('/dashboard');
         const data = await res.json();
+        this.avisarSiTruncada(data);
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);

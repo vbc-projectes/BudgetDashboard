@@ -476,6 +476,7 @@ TRADUCCIONES.ca = {
         // ===== TAULES =====
         tablas: {
             sinResultados: 'Sense resultats',
+            truncada: 'Només es mostren els {n} registres més recents d\'aquesta taula.',
             fecha: 'Data',
             descripcion: 'Descripció',
             monto: 'Import',

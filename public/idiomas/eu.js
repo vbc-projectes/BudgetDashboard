@@ -461,6 +461,7 @@ TRADUCCIONES.eu = {
         // ===== TABLAS =====
         tablas: {
             sinResultados: 'Emaitzarik ez',
+            truncada: 'Taula honetako azken {n} erregistroak bakarrik erakusten dira.',
             fecha: 'Data',
             descripcion: 'Deskribapena',
             monto: 'Zenbatekoa',

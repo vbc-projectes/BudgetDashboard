@@ -484,6 +484,7 @@ TRADUCCIONES.en = {
         // ===== TABLAS =====
         tablas: {
             sinResultados: 'No results',
+            truncada: 'Only the {n} most recent records of this table are shown.',
             fecha: 'Date',
             descripcion: 'Description',
             monto: 'Amount',

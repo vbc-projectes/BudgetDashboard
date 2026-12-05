@@ -89,7 +89,7 @@ async function getDashboardData() {
         monto_ajustado: calcularMontoIpc(g.monto, g.ipc_porcentaje, g.desde, hoy)
     }));
 
-    return {
+    const tablas = {
         gastos_puntuales,
         gastos_mensuales,
         ingresos_puntuales,
@@ -100,6 +100,10 @@ async function getDashboardData() {
         ingresos_reales,
         cuenta_remunerada: cuenta_remunerada_con_interes
     };
+    // BUG-22: cada tabla trae como mucho QUERY_LIMIT filas (las más recientes).
+    // _truncado dice cuáles llegaron al límite para que la interfaz lo avise.
+    const _truncado = Object.keys(tablas).filter(k => tablas[k].length >= config.QUERY_LIMIT);
+    return { ...tablas, _truncado };
 }
 
 /**
@@ -795,7 +799,8 @@ async function getResumenPeriodos() {
     const qGasP = buildMultiPeriodSumQuery('gastos_puntuales');
     const qImpP = buildMultiPeriodSumQuery('impuestos_puntuales');
 
-    // 8 queries en total (5 mensuales + 3 puntuales multi-periodo), en paralelo
+    // 8 queries en total (5 mensuales + 3 puntuales multi-periodo), en paralelo.
+    // BUG-22: sin LIMIT; con más filas que el límite los totales salían truncados.
     const [
         ingresosM,
         cuentasRemuneradas,
@@ -807,15 +812,15 @@ async function getResumenPeriodos() {
         impPRow,
         ingPBrutoAll
     ] = await Promise.all([
-        dbAll(db, `SELECT monto, desde, hasta FROM ingresos_mensuales LIMIT 1000`),
-        dbAll(db, `SELECT monto, aportacion_mensual, interes, retencion, desde, hasta FROM cuenta_remunerada LIMIT 1000`),
-        dbAll(db, `SELECT monto, desde, hasta, ipc_porcentaje, frecuencia_meses FROM gastos_mensuales LIMIT 1000`),
-        dbAll(db, `SELECT bruto, monto, desde, hasta FROM ingresos_mensuales WHERE bruto IS NOT NULL AND bruto != monto LIMIT 1000`),
-        dbAll(db, `SELECT monto, desde, hasta FROM impuestos_mensuales LIMIT 1000`),
+        dbAll(db, `SELECT monto, desde, hasta FROM ingresos_mensuales`),
+        dbAll(db, `SELECT monto, aportacion_mensual, interes, retencion, desde, hasta FROM cuenta_remunerada`),
+        dbAll(db, `SELECT monto, desde, hasta, ipc_porcentaje, frecuencia_meses FROM gastos_mensuales`),
+        dbAll(db, `SELECT bruto, monto, desde, hasta FROM ingresos_mensuales WHERE bruto IS NOT NULL AND bruto != monto`),
+        dbAll(db, `SELECT monto, desde, hasta FROM impuestos_mensuales`),
         dbAll(db, qIngP.sql, qIngP.params),
         dbAll(db, qGasP.sql, qGasP.params),
         dbAll(db, qImpP.sql, qImpP.params),
-        dbAll(db, `SELECT fecha, bruto, monto FROM ingresos_puntuales WHERE fecha <= ? AND bruto IS NOT NULL AND bruto != monto LIMIT 1000`, [hastaStr])
+        dbAll(db, `SELECT fecha, bruto, monto FROM ingresos_puntuales WHERE fecha <= ? AND bruto IS NOT NULL AND bruto != monto`, [hastaStr])
     ]);
 
     // Pre-calcular intereses de cuentas remuneradas por mes (evita recalcular en cada periodo)

@@ -461,6 +461,7 @@ TRADUCCIONES.fr = {
         // ===== TABLAS =====
         tablas: {
             sinResultados: 'Aucun résultat',
+            truncada: 'Seuls les {n} enregistrements les plus récents de ce tableau sont affichés.',
             fecha: 'Date',
             descripcion: 'Description',
             monto: 'Montant',
