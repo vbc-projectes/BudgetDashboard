@@ -141,55 +141,37 @@ window.showConfirm = function(message, title = 'Confirmar') {
     });
 };
 
-// Cerrar modal
+// Cerrar el modal y resolver la promesa pendiente (una sola vez).
 function closeModal() {
     modal.classList.remove('show');
 }
 
-// Eventos de botones
-modalConfirm.addEventListener('click', () => {
+function responder(valor) {
     closeModal();
     if (modalResolve) {
-        modalResolve(true);
+        modalResolve(valor);
         modalResolve = null;
     }
-});
+}
 
-modalCancel.addEventListener('click', () => {
-    closeModal();
-    if (modalResolve) {
-        modalResolve(false);
-        modalResolve = null;
-    }
-});
+modalConfirm.addEventListener('click', () => responder(true));
+modalCancel.addEventListener('click', () => responder(false));
 
 // Cerrar al hacer click fuera del modal
 modal.addEventListener('click', (e) => {
-    if (e.target === modal) {
-        closeModal();
-        if (modalResolve) {
-            modalResolve(false);
-            modalResolve = null;
-        }
-    }
+    if (e.target === modal) responder(false);
 });
 
-// Soporte para tecla Escape
+// Escape cancela. Enter confirma salvo que el foco esté en un botón del modal:
+// entonces actúa ese botón (BUG-17: Enter sobre "No" confirmaba un borrado).
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modal.classList.contains('show')) {
-        closeModal();
-        if (modalResolve) {
-            modalResolve(false);
-            modalResolve = null;
-        }
-    }
-    // Enter para confirmar
-    if (e.key === 'Enter' && modal.classList.contains('show')) {
-        closeModal();
-        if (modalResolve) {
-            modalResolve(true);
-            modalResolve = null;
-        }
+    if (!modal.classList.contains('show')) return;
+    if (e.key === 'Escape') {
+        responder(false);
+    } else if (e.key === 'Enter') {
+        if (e.target instanceof HTMLButtonElement && modal.contains(e.target)) return;
+        e.preventDefault();
+        responder(true);
     }
 });
 
