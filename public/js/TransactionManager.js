@@ -104,8 +104,7 @@ class TransactionManager {
             if (selector) this.renderSkeleton(document.querySelector(selector));
         });
 
-        const res = await fetch('/dashboard');
-        const data = await res.json();
+        const data = await window.DashboardStore.obtener();
         this.avisarSiTruncada(data);
 
         const today = new Date();

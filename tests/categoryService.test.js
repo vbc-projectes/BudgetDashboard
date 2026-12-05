@@ -14,6 +14,7 @@ function cargar(respuestas) {
         if (r instanceof Error) throw r;
         return { ok: true, json: async () => r };
     });
+    window.eval(fs.readFileSync(path.join(__dirname, '../public/js/datosCompartidos.js'), 'utf8'));
     window.eval(fs.readFileSync(path.join(__dirname, '../public/js/tabModules/utils/categoryService.js'), 'utf8'));
     return window;
 }
@@ -35,6 +36,13 @@ test('invalidar y cambiar de usuario obligan a pedirla de nuevo', async () => {
     window.dispatchEvent(new window.Event('dbe:user-changed'));
     expect((await window.TabCategoryService.fetchCategorias()).gastos[0].id).toBe(3);
     expect(window.fetch).toHaveBeenCalledTimes(3);
+});
+
+test('cualquier escritura (dbe:data-changed) invalida la caché', async () => {
+    const window = cargar([{ gastos: [] }, { gastos: [{ id: 5 }] }]);
+    await window.TabCategoryService.fetchCategorias();
+    window.dispatchEvent(new window.CustomEvent('dbe:data-changed', { detail: { url: '/add/categoria', method: 'POST' } }));
+    expect((await window.TabCategoryService.fetchCategorias()).gastos[0].id).toBe(5);
 });
 
 test('un fallo no se queda en la caché', async () => {

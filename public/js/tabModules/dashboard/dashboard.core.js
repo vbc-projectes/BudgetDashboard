@@ -30,7 +30,6 @@ const dashboardConfig = window.dashboardConfig || {};
 const endpoints = {
     ahorros: '/ahorros-mes',
     categorias: '/categorias-periodo',
-    dashboard: '/dashboard',
     rangoFechas: '/dashboard-rango-fechas',
     gastosMes: '/gastos-categoria-mes',
     impuestosMes: '/impuestos-mes',
@@ -891,7 +890,7 @@ function obtenerLabelsTraducidos() {
                     ? fetch(`${endpoints.ahorros}?desde=${rangoComparativo.desde}&hasta=${rangoComparativo.hasta}`)
                     : Promise.resolve(null),
                 fetch(`${endpoints.categorias}?desde=${desde}&hasta=${hasta}`),
-                fetch(endpoints.dashboard),
+                window.DashboardStore.obtener(),
                 fetch(`${endpoints.gastosMes}?desde=${desde}&hasta=${hasta}`),
                 fetch(`${endpoints.impuestosMes}?desde=${desde}&hasta=${hasta}`),
                 showReales ? fetch(`${realEndpoints.ahorros}?desde=${desde}&hasta=${hasta}`) : Promise.resolve(null),
@@ -907,7 +906,7 @@ function obtenerLabelsTraducidos() {
                 resTotales.json(),
                 (resTotalesPrev && resTotalesPrev.ok) ? resTotalesPrev.json() : Promise.resolve([]),
                 resCat.json(),
-                resDashboard.json(),
+                resDashboard,
                 resGastoMes.json(),
                 resImpuestosMes.json(),
                 resAhorrosReal ? resAhorrosReal.json() : Promise.resolve(null),

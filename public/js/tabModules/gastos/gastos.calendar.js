@@ -10,9 +10,7 @@ function initGastosCalendar() {
 
     async function loadCalData() {
         try {
-            const res = await fetch('/dashboard');
-            if (!res.ok) return;
-            calData = await res.json();
+            calData = await window.DashboardStore.obtener();
             puntualesByMonth = indexPuntualesByMonth(calData.gastos_puntuales || []);
             proximosData = computeProximos();
             renderCalendar();

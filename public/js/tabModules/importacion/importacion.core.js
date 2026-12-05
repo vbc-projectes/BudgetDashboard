@@ -1448,7 +1448,7 @@ async function mostrarSeleccionCategorias() {
         const categorias = (service && typeof service.fetchCategorias === 'function')
             ? await service.fetchCategorias()
             : await fetch('/categorias').then((r) => r.json());
-        const dashboardData = await fetch('/dashboard').then(r => r.json()).catch(() => null);
+        const dashboardData = await window.DashboardStore.obtener().catch(() => null);
         const mapaGuardados = {
             gastos: crearMapaConceptosGuardados(dashboardData, 'gasto'),
             ingresos: crearMapaConceptosGuardados(dashboardData, 'ingreso')

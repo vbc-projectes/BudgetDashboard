@@ -32,6 +32,7 @@ test('las tarjetas salen de /ahorros-mes y no de /resumen-periodos', async () =>
     // Un solo eval: los `let` de nivel superior no se comparten entre evals.
     window.eval([
         'var switchingUser = false; var activeUser = "Ana";',
+        leer('public/js/datosCompartidos.js'),
         leer('public/js/main/finance-home.js'),
         leer('public/js/main/periodos-resumen.js')
     ].join('\n;\n'));

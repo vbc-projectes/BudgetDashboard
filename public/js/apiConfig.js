@@ -7,11 +7,19 @@
 // Guardar el fetch original
 const originalFetch = window.fetch;
 
+/** Una escritura propia invalida los datos compartidos (datosCompartidos.js). */
+function avisarSiEscritura(url, method) {
+    if (typeof url !== 'string' || !url.startsWith('/')) return;
+    if (!method || String(method).toUpperCase() === 'GET') return;
+    window.dispatchEvent(new CustomEvent('dbe:data-changed', { detail: { url, method } }));
+}
+
 // ── Web mode: no Electron available — use real fetch directly ─────────
 if (typeof window.electronAPI === 'undefined') {
     window.API = {
         async fetch(url, opts) {
             const res = await originalFetch(url, opts);
+            avisarSiEscritura(url, opts?.method);
             // Sin sesión (o caducada): avisar para volver al selector de usuario (SEG-01).
             if (res.status === 401 && typeof url === 'string' && url.startsWith('/')) {
                 window.dispatchEvent(new CustomEvent('dbe:auth-required'));
@@ -142,6 +150,7 @@ window.API = {
         try {
             // Mapeo de URLs a canales IPC
             const result = await this._callIPC(url, method, body);
+            avisarSiEscritura(url, method);
             const isBusinessSuccess = typeof result?.success === 'boolean' ? result.success : true;
             const status = isBusinessSuccess ? 200 : 400;
             
@@ -153,6 +162,7 @@ window.API = {
                 text: async () => JSON.stringify(result)
             };
         } catch (error) {
+            avisarSiEscritura(url, method);
             console.error('IPC Error:', error);
             return {
                 ok: false,

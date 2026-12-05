@@ -500,19 +500,16 @@ async function renderInicioInsights() {
         const { desde, hasta, prevDesde, prevHasta } = getInicioDateRange(periodoActual);
         _desdeRange = desde;
         _hastaRange = hasta;
-        const [ahorrosRes, categoriasRes, ahorrosPrevRes, dashboardRes] = await Promise.all([
+        const [ahorrosRes, categoriasRes, ahorrosPrevRes, dashData] = await Promise.all([
             fetch(`/ahorros-mes?desde=${desde}&hasta=${hasta}`),
             fetch(`/categorias-periodo?desde=${desde}&hasta=${hasta}`),
             fetch(`/ahorros-mes?desde=${prevDesde}&hasta=${prevHasta}`),
-            fetch('/dashboard')
+            window.DashboardStore.obtener().catch(() => null)
         ]);
         if (ahorrosRes.ok) ahorrosMes = (await ahorrosRes.json()) || [];
         if (categoriasRes.ok) categoriasData = (await categoriasRes.json()) || { gastos: {} };
         if (ahorrosPrevRes.ok) ahorrosPrev = (await ahorrosPrevRes.json()) || [];
-        if (dashboardRes.ok) {
-            const dashData = await dashboardRes.json();
-            gastosPuntuales = dashData?.gastos_puntuales || [];
-        }
+        gastosPuntuales = dashData?.gastos_puntuales || [];
     } catch (error) {
         console.error('❌ Error cargando insights de inicio:', error);
     }

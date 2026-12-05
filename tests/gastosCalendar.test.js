@@ -17,6 +17,7 @@ async function calendarioCon(gastosMensuales) {
     window.TabTextUtils = { escapeHtml: s => String(s) };
     window.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ gastos_puntuales: [], gastos_mensuales: gastosMensuales }) }));
     window.eval(leer('public/js/shared/recurrentes.js'));
+    window.eval(leer('public/js/datosCompartidos.js'));
     window.eval(leer('public/js/tabModules/gastos/gastos.calendar.js'));
     window.initGastosCalendar();
     await flush();

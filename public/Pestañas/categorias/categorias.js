@@ -15,7 +15,6 @@ function initCategorias() {
     // ===== Cargar categorías y distribuir por subtab =====
     async function cargarCategorias() {
         const service = window.TabCategoryService;
-        service?.invalidar?.(); // en esta pestaña, siempre datos frescos
         const data = (service && typeof service.fetchCategorias === 'function')
             ? await service.fetchCategorias()
             : await fetch('/categorias').then((res) => res.json());
@@ -109,7 +108,6 @@ function initCategorias() {
                     });
 
                     if (res.ok) {
-                        window.TabCategoryService.invalidar();
                         tdNombre.textContent = nuevoNombre;
                     } else {
                         showAlert(traducir('categorias.errorActualizar', 'Error al actualizar la categoría'));
@@ -152,7 +150,6 @@ function initCategorias() {
                 });
 
                 if (res.ok) {
-                    window.TabCategoryService.invalidar();
                     tr.style.animation = 'slideOut 0.3s ease forwards';
                     setTimeout(() => cargarCategorias(), 300);
                 } else {
@@ -180,7 +177,6 @@ function initCategorias() {
             });
 
             if (res.ok) {
-                window.TabCategoryService.invalidar();
                 input.value = '';
                 cargarCategorias();
             } else {

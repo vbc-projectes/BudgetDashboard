@@ -37,6 +37,7 @@ test('el calendario de Gastos avisa si /dashboard falla', async () => {
     window.TabTextUtils = { escapeHtml: s => String(s) };
     window.fetch = jest.fn(async () => { throw new TypeError('Failed to fetch'); });
     window.eval(leer('public/js/shared/recurrentes.js'));
+    window.eval(leer('public/js/datosCompartidos.js'));
     window.eval(leer('public/js/tabModules/gastos/gastos.calendar.js'));
     window.initGastosCalendar();
     await flush();
