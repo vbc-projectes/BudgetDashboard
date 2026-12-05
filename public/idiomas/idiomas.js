@@ -130,7 +130,8 @@ class GestorIdiomas {
 }
 
 // Instancia global
-let gestorIdiomas;
+// `var` (no `let`): tiene que ser window.gestorIdiomas para los módulos que lo buscan ahí (BUG-28)
+var gestorIdiomas;
 
 // Inicializar cuando esté listo
 document.addEventListener('DOMContentLoaded', () => {
