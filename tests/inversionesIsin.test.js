@@ -2,13 +2,12 @@
  * BUG-12, BUG-34 (y BUG-39): el mapa ISIN → ticker de la importación de
  * Trade Republic asignaba operaciones a otra empresa.
  */
-const fs = require('fs');
-const path = require('path');
 const { JSDOM } = require('jsdom');
+const codigoInversiones = require('./helpers/codigoInversiones');
 
 const { window } = new JSDOM('<!doctype html><body></body>', { runScripts: 'outside-only' });
 window.TabTextUtils = { escapeHtml: s => String(s) };
-window.eval(fs.readFileSync(path.join(__dirname, '../public/Pestañas/inversiones/inversiones.js'), 'utf8'));
+window.eval(codigoInversiones());
 
 function tickerDe(isin) {
     return window._mapTradeRepublicRow({

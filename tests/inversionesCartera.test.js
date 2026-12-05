@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
+const codigoInversiones = require('./helpers/codigoInversiones');
 
 test('sin precio, la posición cuenta a coste en el valor y en la G/P latente', async () => {
     const { window } = new JSDOM(
@@ -15,7 +16,7 @@ test('sin precio, la posición cuenta a coste en el valor y en la G/P latente', 
         ? { ok: true, json: async () => ({ currentPrice: 12 }) }
         : { ok: false, json: async () => ({}) }));
     window.eval(fs.readFileSync(path.join(__dirname, '../public/js/datosCompartidos.js'), 'utf8'));
-    window.eval(fs.readFileSync(path.join(__dirname, '../public/Pestañas/inversiones/inversiones.js'), 'utf8'));
+    window.eval(codigoInversiones());
     window._renderAllocationChart = jest.fn();
     window._renderPnlChart = jest.fn();
     window._renderEvolutionChart = jest.fn(async () => {});

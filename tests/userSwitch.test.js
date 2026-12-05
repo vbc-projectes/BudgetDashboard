@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
+const codigoInversiones = require('./helpers/codigoInversiones');
 
 const leer = rel => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 
@@ -13,7 +14,7 @@ function cargar() {
     window.console.log = () => {};
     window.TabTextUtils = { escapeHtml: s => String(s) };
     window.scrollPositions = {};
-    window.eval(leer('public/Pestañas/inversiones/inversiones.js'));
+    window.eval(codigoInversiones());
     window.eval(leer('public/js/main/users-window.js'));
     return window;
 }

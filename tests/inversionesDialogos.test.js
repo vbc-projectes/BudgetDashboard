@@ -2,9 +2,8 @@
  * CAL-09: Inversiones usa los modales de la app (no alert/confirm nativos), y
  * borrar una operación avisa si el servidor lo rechaza.
  */
-const fs = require('fs');
-const path = require('path');
 const { JSDOM } = require('jsdom');
+const codigoInversiones = require('./helpers/codigoInversiones');
 
 function cargar(respuestaDelete) {
     const { window } = new JSDOM('<!doctype html><body></body>', { runScripts: 'outside-only' });
@@ -17,7 +16,7 @@ function cargar(respuestaDelete) {
     window.fetch = jest.fn(async (url, opts = {}) => (opts.method === 'DELETE'
         ? respuestaDelete
         : { ok: true, json: async () => [] }));
-    window.eval(fs.readFileSync(path.join(__dirname, '../public/Pestañas/inversiones/inversiones.js'), 'utf8'));
+    window.eval(codigoInversiones());
     window._refreshAll = jest.fn(async () => {});
     return window;
 }

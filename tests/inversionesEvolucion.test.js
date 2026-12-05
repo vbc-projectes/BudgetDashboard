@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
+const codigoInversiones = require('./helpers/codigoInversiones');
 
 const dias = n => {
     const d = new Date();
@@ -32,7 +33,7 @@ test('P&L diario con huecos de precio rellenados con el último cierre', async (
     });
     window.eval(fs.readFileSync(path.join(__dirname, '../public/js/shared/fechas.js'), 'utf8'));
     window.eval(fs.readFileSync(path.join(__dirname, '../public/js/tabModules/utils/uiCommonUtils.js'), 'utf8'));
-    window.eval(fs.readFileSync(path.join(__dirname, '../public/Pestañas/inversiones/inversiones.js'), 'utf8'));
+    window.eval(codigoInversiones());
     window._inv.operaciones = [
         { ticker: 'AAA', tipo: 'compra', cantidad: 10, precio_unitario: 10, comision: 0, fecha: dias(5) },
         { ticker: 'BBB', tipo: 'compra', cantidad: 1, precio_unitario: 100, comision: 1, fecha: dias(4) },
