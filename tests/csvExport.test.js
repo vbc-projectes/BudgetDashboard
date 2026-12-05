@@ -34,7 +34,7 @@ test('la exportación de tablas neutraliza fórmulas y añade BOM', async () => 
     window.traducir = (k, f) => f || k;
     const leer = rel => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
     window.eval(['var activeUser = "Ana";', leer('public/js/shared/fechas.js'), leer('public/js/shared/csv.js'),
-        leer('public/js/main/finance-home.js'), leer('public/js/main/table-filters.js')].join('\n;\n'));
+        ...['moneda', 'inicio', 'ajustes', 'pwa-ui'].map(n => leer(`public/js/main/${n}.js`)), leer('public/js/main/table-filters.js')].join('\n;\n'));
 
     let blob;
     window.URL.createObjectURL = b => { blob = b; return 'blob:x'; };

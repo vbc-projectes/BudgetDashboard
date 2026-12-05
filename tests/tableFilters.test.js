@@ -14,7 +14,7 @@ test('tras la limpieza, cambiar la tabla ya no dispara su observador', async () 
     { runScripts: 'outside-only', url: 'http://localhost/' });
     window.traducir = (k, f) => f || k;
     const leer = rel => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
-    window.eval(['var activeUser = "Ana";', leer('public/js/main/finance-home.js'), leer('public/js/main/table-filters.js')].join('\n;\n'));
+    window.eval(['var activeUser = "Ana";', ...['moneda', 'inicio', 'ajustes', 'pwa-ui'].map(n => leer(`public/js/main/${n}.js`)), leer('public/js/main/table-filters.js')].join('\n;\n'));
 
     const table = window.document.getElementById('t');
     window.attachTableSearch(table);

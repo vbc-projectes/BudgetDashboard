@@ -67,7 +67,7 @@ test('REN-01: abrir Inicio pide cada dato una sola vez', async () => {
     window.eval([
         'var switchingUser = false; var activeUser = "Ana";',
         leer('public/js/datosCompartidos.js'),
-        leer('public/js/main/finance-home.js'),
+        ...['moneda', 'inicio', 'ajustes', 'pwa-ui'].map(n => leer(`public/js/main/${n}.js`)),
         leer('public/js/main/periodos-resumen.js')
     ].join('\n;\n'));
     window.formatearEuro = v => String(v);

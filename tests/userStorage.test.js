@@ -15,7 +15,7 @@ function ventana(retencionPorUsuario) {
         json: async () => ({ value: retencionPorUsuario[window.usuarioActual()] ?? null })
     }));
     // Un solo eval: activeUser y UserStorage son let/const de nivel superior.
-    window.eval(['let activeUser = "Ana";', leer('public/js/userStorage.js'), leer('public/js/main/finance-home.js'),
+    window.eval(['let activeUser = "Ana";', leer('public/js/userStorage.js'), ...['moneda', 'inicio', 'ajustes', 'pwa-ui'].map(n => leer(`public/js/main/${n}.js`)),
         'window.cambiarUsuario = n => { activeUser = n; }; window.usuarioActual = () => activeUser; window.US = UserStorage;'].join('\n;\n'));
     return window;
 }

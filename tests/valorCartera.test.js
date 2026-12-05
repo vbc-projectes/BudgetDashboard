@@ -23,7 +23,7 @@ function ventana(precios, { retraso = 0 } = {}) {
     });
     window.eval(leer('public/js/tabModules/utils/uiCommonUtils.js'));
     window.eval(leer('public/js/datosCompartidos.js'));
-    window.eval(['var activeUser = "Ana";', leer('public/js/main/finance-home.js')].join('\n;\n'));
+    window.eval(['var activeUser = "Ana";', ...['moneda', 'inicio', 'ajustes', 'pwa-ui'].map(n => leer(`public/js/main/${n}.js`))].join('\n;\n'));
     return window;
 }
 

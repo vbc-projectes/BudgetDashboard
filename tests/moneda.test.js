@@ -13,7 +13,7 @@ test('formatCurrency siempre formatea en euros', () => {
     const { window } = new JSDOM('<!doctype html>', { runScripts: 'outside-only', url: 'http://localhost/' });
     window.localStorage.setItem('currency', 'USD');
     window.fetch = jest.fn();
-    window.eval(leer('public/js/main/finance-home.js'));
+    window.eval(leer('public/js/main/moneda.js'));
 
     const fmt = v => window.formatCurrency(v).replace(/\s/g, ' ');
     expect(fmt(1234.5)).toBe('1234,50 €');

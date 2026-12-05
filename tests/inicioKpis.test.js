@@ -33,7 +33,7 @@ test('las tarjetas salen de /ahorros-mes y no de /resumen-periodos', async () =>
     window.eval([
         'var switchingUser = false; var activeUser = "Ana";',
         leer('public/js/datosCompartidos.js'),
-        leer('public/js/main/finance-home.js'),
+        ...['moneda', 'inicio', 'ajustes', 'pwa-ui'].map(n => leer(`public/js/main/${n}.js`)),
         leer('public/js/main/periodos-resumen.js')
     ].join('\n;\n'));
     window.formatearEuro = v => `${Number(v).toFixed(2)} €`;

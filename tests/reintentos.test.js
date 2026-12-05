@@ -41,7 +41,7 @@ test('resumen de Inicio: reintenta con espera creciente y para', () => {
     window.fetch = async () => ({ ok: true, json: async () => ({}) });
     window.eval([
         'var switchingUser = false; var activeUser = "Ana";',
-        leer('public/js/main/finance-home.js'),
+        ...['moneda', 'inicio', 'ajustes', 'pwa-ui'].map(n => leer(`public/js/main/${n}.js`)),
         leer('public/js/main/periodos-resumen.js')
     ].join('\n;\n'));
     let intentos = 0;
