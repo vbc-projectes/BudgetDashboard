@@ -1,6 +1,5 @@
 // ===== MANEJO DE PERÍODOS Y RESUMEN =====
 let periodoActual = '1mes';
-let resumenData = null;
 let cargandoResumen = false;
 let _actualizarResumenController = null; // AbortController for inner detail fetches
 
@@ -10,18 +9,6 @@ async function cargarResumenPeriodos() {
     cargandoResumen = true;
 
     try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 10000); // timeout de 10 segundos
-
-        const res = await fetch('/resumen-periodos', { signal: controller.signal });
-        clearTimeout(timeoutId);
-
-        if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-        }
-
-        resumenData = await res.json();
-        
             async function actualizarResumen(periodo) {
             // Cancel any in-flight detail fetches from a previous period/user
             if (_actualizarResumenController) {
@@ -29,22 +16,12 @@ async function cargarResumenPeriodos() {
             }
             _actualizarResumenController = new AbortController();
             const signal = _actualizarResumenController.signal;
-            const stats = await getStatsForPeriodo(periodo);
-            if (!stats) {
-                console.warn(`⚠️ Datos no disponibles para período: ${periodo}`);
-                return;
-            }
 
-            const ingresos = document.getElementById('total-ingresos');
-            const gastos = document.getElementById('total-gastos');
-            const saldo = document.getElementById('saldo');
-            const taxes = document.getElementById('total-taxes');
+            // BUG-16: ingresos, gastos, ahorro e impuestos los pinta solo
+            // renderInicioInsights (mismos meses naturales que el gráfico y los
+            // deltas). Antes también se pintaban aquí con /resumen-periodos, con
+            // otra definición de periodo, y la cifra cambiaba al terminar la otra.
                 const hucha = document.getElementById('total-hucha');
-
-            if (ingresos) ingresos.textContent = formatearEuro(stats.ingresos);
-            if (gastos) gastos.textContent = formatearEuro(stats.gastos);
-            if (saldo) saldo.textContent = formatearEuro(stats.ahorro);
-            if (taxes) taxes.textContent = formatearEuro(stats.impuestos || 0);
 
             // Etiqueta de período en las notas (los deltas se añaden luego en renderInicioDeltas)
             const periodLabel = getPeriodLabel(periodo);

@@ -141,24 +141,6 @@ function getReferenceMonthForPeriod(periodo) {
     return String(hasta || '').slice(0, 7);
 }
 
-async function getStatsForPeriodo(periodo) {
-    if (resumenData && resumenData[periodo]) {
-        const stats = resumenData[periodo];
-        return {
-            ingresos: Number(stats?.total_ingreso ?? stats?.ingresos ?? 0),
-            gastos: Number(stats?.total_gastos ?? stats?.gastos ?? 0),
-            ahorro: Number(stats?.ahorro ?? 0),
-            impuestos: Number((stats?.impuesto_renta ?? 0) + (stats?.impuesto_otros ?? 0) || stats?.impuestos || 0)
-        };
-    }
-
-    const { desde, hasta } = getInicioDateRange(periodo);
-    const res = await fetch(`/ahorros-mes?desde=${desde}&hasta=${hasta}`);
-    if (!res.ok) return null;
-
-    return resumirMeses(await res.json());
-}
-
 function renderInicioCategorias(gastosPorCategoria = {}) {
     const container = document.getElementById('inicioCategoriasList');
     if (!container) return;

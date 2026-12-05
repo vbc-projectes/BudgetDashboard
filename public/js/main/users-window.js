@@ -638,7 +638,6 @@ function resetUserScopedState() {
     // Los módulos con estado propio del usuario (importación, inversiones…) se
     // limpian al oír este evento (BUG-04, BUG-11).
     window.dispatchEvent(new CustomEvent('dbe:user-changed'));
-    resumenData = null;
     cargandoResumen = false;
     portfolioResultCache = null;
     Object.keys(assetPriceCache).forEach((ticker) => delete assetPriceCache[ticker]);
