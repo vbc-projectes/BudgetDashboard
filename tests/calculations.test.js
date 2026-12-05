@@ -75,3 +75,34 @@ describe('calculations utils', () => {
         expect(marzo.total).toBe(0);
     });
 });
+
+describe('esMesDePago', () => {
+    const { esMesDePago, ym } = require('../src/utils/calculations');
+
+    // Expresión que había copiada en línea en dashboardService antes de extraerla
+    const original = (desde, mes, frec) => {
+        const fm = frec > 1 ? frec : 1;
+        const [dy, dm] = desde.split('-').map(Number);
+        const [ty, tm] = mes.split('-').map(Number);
+        return ((ty - dy) * 12 + (tm - dm)) % fm === 0;
+    };
+
+    test('equivale a la expresión original en una rejilla de casos', () => {
+        const desdes = ['2024-01', '2024-11', '2025-06'];
+        for (const desde of desdes) {
+            for (const frec of [undefined, 0, 1, 2, 3, 6, 12]) {
+                for (let y = 2023; y <= 2027; y++) {
+                    for (let m = 1; m <= 12; m++) {
+                        expect(esMesDePago(desde, ym(y, m), frec)).toBe(original(desde, ym(y, m), frec));
+                    }
+                }
+            }
+        }
+    });
+
+    test('trimestral desde enero paga en enero, abril, julio y octubre', () => {
+        const pagos = [];
+        for (let m = 1; m <= 12; m++) if (esMesDePago('2026-01', ym(2026, m), 3)) pagos.push(m);
+        expect(pagos).toEqual([1, 4, 7, 10]);
+    });
+});

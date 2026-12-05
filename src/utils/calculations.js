@@ -212,20 +212,33 @@ function _parseDia28(yyyyMm) {
 }
 const _SIN_FECHA_FIN = new Date(9999, 11, 31);
 
+/**
+ * ¿Toca pagar en `mes` un recurrente que empieza en `registroDesde` y se paga cada
+ * `frecuenciaMeses` meses? Solo mira la frecuencia, no los límites desde/hasta.
+ * @param {string} registroDesde YYYY-MM
+ * @param {string} mes YYYY-MM
+ * @param {number} [frecuenciaMeses=1]
+ */
+function esMesDePago(registroDesde, mes, frecuenciaMeses = 1) {
+    const fm = frecuenciaMeses > 1 ? frecuenciaMeses : 1;
+    if (fm === 1) return true;
+    const [dy, dm] = registroDesde.split('-').map(Number);
+    const [ty, tm] = mes.split('-').map(Number);
+    return ((ty - dy) * 12 + (tm - dm)) % fm === 0;
+}
+
+/** YYYY-MM a partir de año y mes (1-12). */
+function ym(anio, mes) {
+    return `${anio}-${String(mes).padStart(2, '0')}`;
+}
+
 function esMensualActivo(mes, hastaDate, registroDesde, registroHasta, frecuenciaMeses = 1) {
     const mes28 = _parseDia28(mes);
     const inicio28 = _parseDia28(registroDesde);
     const fin28 = registroHasta ? _parseDia28(registroHasta) : _SIN_FECHA_FIN;
 
     if (mes28 < inicio28 || mes28 > fin28 || mes28 > hastaDate) return false;
-
-    const fm = frecuenciaMeses > 1 ? frecuenciaMeses : 1;
-    if (fm === 1) return true;
-
-    const [dy, dm] = registroDesde.split('-').map(Number);
-    const [ty, tm] = mes.split('-').map(Number);
-    const monthsElapsed = (ty - dy) * 12 + (tm - dm);
-    return monthsElapsed % fm === 0;
+    return esMesDePago(registroDesde, mes, frecuenciaMeses);
 }
 
 /**
@@ -325,6 +338,8 @@ module.exports = {
     contarAniosCompletos,
     parseIpcDate,
     esMensualActivo,
+    esMesDePago,
+    ym,
     calcularImpuestosDesdeRruto,
     agregarImpuestosPuntualesPorMes,
     agregarImpuestosMensualesPorMes,

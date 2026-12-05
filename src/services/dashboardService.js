@@ -16,6 +16,8 @@ const {
     generarArrayMeses,
     calcularMontoIpc,
     esMensualActivo,
+    esMesDePago,
+    ym,
     agregarPuntualesPorMes,
     agregarMensualesPorMes,
     agregarImpuestosPuntualesPorMes,
@@ -750,15 +752,12 @@ async function getResumenPeriodos() {
         let current = new Date(Math.max(rDesde, desdeDate));
         current.setDate(28);
         const end = new Date(Math.min(rHasta, hastaDate));
-        const fm = registro.frecuencia_meses > 1 ? registro.frecuencia_meses : 1;
-        const [dy, dm] = registro.desde.split('-').map(Number);
         let total = 0;
 
         while (current <= end) {
             const cy = current.getFullYear();
             const cm = current.getMonth() + 1;
-            const monthsElapsed = (cy - dy) * 12 + (cm - dm);
-            if (monthsElapsed % fm === 0) {
+            if (esMesDePago(registro.desde, ym(cy, cm), registro.frecuencia_meses)) {
                 const targetDate = new Date(cy, current.getMonth(), 1);
                 total += calcularMontoIpc(registro.monto, registro.ipc_porcentaje, registro.desde, targetDate);
             }
@@ -1001,14 +1000,11 @@ async function getPresupuestosConGasto(mes, desde, hasta) {
         const overlapStart = gm.desde  > desdesMes  ? gm.desde  : desdesMes;
         const overlapEnd   = gmHasta   < hastasMes  ? gmHasta   : hastasMes;
         if (overlapStart > overlapEnd) continue;
-        const fm = gm.frecuencia_meses > 1 ? gm.frecuencia_meses : 1;
-        const [dy, dm] = gm.desde.split('-').map(Number);
         let [sy, sm] = overlapStart.split('-').map(Number);
         const [ey, em] = overlapEnd.split('-').map(Number);
         let paymentMonths = 0;
         while (sy < ey || (sy === ey && sm <= em)) {
-            const monthsElapsed = (sy - dy) * 12 + (sm - dm);
-            if (monthsElapsed % fm === 0) paymentMonths++;
+            if (esMesDePago(gm.desde, ym(sy, sm), gm.frecuencia_meses)) paymentMonths++;
             sm++;
             if (sm > 12) { sm = 1; sy++; }
         }
@@ -1060,11 +1056,7 @@ async function getAnomalias(meses = 6) {
     // Filtrar mensActual por frecuencia (solo incluir si hoyMes es mes de pago)
     const mensActual = [];
     for (const g of mensActualRaw) {
-        const fm = g.frecuencia_meses > 1 ? g.frecuencia_meses : 1;
-        const [dy, dm] = g.desde.split('-').map(Number);
-        const [ty, tm] = hoyMes.split('-').map(Number);
-        const monthsElapsed = (ty - dy) * 12 + (tm - dm);
-        if (monthsElapsed % fm === 0) {
+        if (esMesDePago(g.desde, hoyMes, g.frecuencia_meses)) {
             mensActual.push({ categoria_id: g.categoria_id, total: g.monto });
         }
     }
@@ -1080,13 +1072,9 @@ async function getAnomalias(meses = 6) {
         gastoByMesCat[mes][g.categoria_id] = (gastoByMesCat[mes][g.categoria_id] || 0) + g.monto;
     }
     for (const g of mensRef) {
-        const fm = g.frecuencia_meses > 1 ? g.frecuencia_meses : 1;
-        const [dy, dm] = g.desde.split('-').map(Number);
         for (const mes of mesesRef) {
             if (g.desde <= mes && (g.hasta >= mes || g.hasta === '9999-12')) {
-                const [ty, tm] = mes.split('-').map(Number);
-                const monthsElapsed = (ty - dy) * 12 + (tm - dm);
-                if (monthsElapsed % fm === 0) {
+                if (esMesDePago(g.desde, mes, g.frecuencia_meses)) {
                     if (!gastoByMesCat[mes]) gastoByMesCat[mes] = {};
                     gastoByMesCat[mes][g.categoria_id] = (gastoByMesCat[mes][g.categoria_id] || 0) + g.monto;
                 }
