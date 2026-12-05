@@ -22,10 +22,8 @@ afterEach(() => jest.restoreAllMocks());
 const nueva = extra => ({ monto: 1000, aportacion_mensual: 0, interes: 2, categoria_id: categoriaId, desde: '2026-01', hasta: '2026-12', ...extra });
 
 test('alta: descripción generada si viene vacía y solo una cuenta vinculada', async () => {
-    const invalidar = jest.spyOn(CuentaRemuneradaService, 'invalidateCache');
     await cr.add(nueva({ descripcion: 'A', linked_to_bolsa: true }));
     await cr.add(nueva({ descripcion: '  ', linked_to_bolsa: true }));
-    expect(invalidar).toHaveBeenCalledTimes(2);
 
     const cuentas = await cr.getAll();
     expect(cuentas).toHaveLength(2);
@@ -57,15 +55,12 @@ test.each([
     ['tiposInteres', { desde: '2026-04', interes: 1.5 }, { desde: '2026-04', interes: 1.5 }, { interes: 1.5 }],
 ])('tabla hija %s: añadir, listar, borrar y validar', async (nombre, datos, esperado, incompletos) => {
     const [cuenta] = await cr.getAll();
-    const invalidar = jest.spyOn(CuentaRemuneradaService, 'invalidateCache');
-
     await cr.anadir(nombre, cuenta.id, datos);
     const filas = await cr.listar(nombre, cuenta.id);
     expect(filas).toEqual([expect.objectContaining(esperado)]);
 
     await cr.borrar(nombre, filas[0].id);
     expect(await cr.listar(nombre, cuenta.id)).toEqual([]);
-    expect(invalidar).toHaveBeenCalledTimes(2);
 
     // Antes el canal IPC insertaba sin validar.
     await expect(cr.anadir(nombre, cuenta.id, incompletos)).rejects.toMatchObject({ status: 400 });

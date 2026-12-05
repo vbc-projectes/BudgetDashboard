@@ -24,11 +24,7 @@ const {
     agregarImpuestosPuntualesPorMes,
     agregarImpuestosMensualesPorMes
 } = require('../utils/calculations');
-
-// Cache para resumen de períodos
-let resumenCache = null;
-let resumenCacheTime = 0;
-let resumenCacheKey = null;
+const { crearCache, claveBd } = require('../utils/ttlCache');
 
 // Servicios
 const gastosPuntualesService = new PuntualService('gastos_puntuales');
@@ -739,17 +735,9 @@ async function getGastosCategoriaMesReal(desde, hasta) {
 }
 
 /**
- * Obtener resumen de múltiples períodos (con caché)
+ * Obtener resumen de múltiples períodos (con caché, ver conCache)
  */
 async function getResumenPeriodos() {
-    const ahora = Date.now();
-    const CACHE_DURATION = 60000; // 1 minuto
-    const cacheKey = typeof db.__getDbPath === 'function' ? db.__getDbPath() : 'default';
-    
-    if (resumenCache && resumenCacheKey === cacheKey && (ahora - resumenCacheTime) < CACHE_DURATION) {
-        return resumenCache;
-    }
-
     const hoy = new Date();
     const periodos = {
         '1mes': restarFecha(hoy, 1, 'months'),
@@ -904,10 +892,6 @@ async function getResumenPeriodos() {
             impuesto_otros: parseFloat(impuestoOtros.toFixed(2))
         };
     }
-
-    resumenCache = resultado;
-    resumenCacheTime = ahora;
-    resumenCacheKey = cacheKey;
 
     return resultado;
 }
@@ -1138,30 +1122,15 @@ async function getAnomalias(meses = 6) {
     return anomalias.sort((a, b) => b.desviacion_pct - a.desviacion_pct);
 }
 
-// ── Caché de agregaciones pesadas ───────────────────────────────────────────
-// Mismo patrón que getResumenPeriodos: TTL corto, sin invalidación activa en
-// escritura (el coste de servir datos con hasta 60s de antigüedad tras una
-// edición ya es el comportamiento aceptado en producción para resumen-periodos).
-// Evita recalcular desde cero — incluyendo la simulación día-a-día de la CR —
-// en cada llamada cuando el home dispara varias peticiones seguidas.
-const _aggCache = new Map();
-const AGG_CACHE_TTL_MS = 60000;
+// ── Caché de agregaciones pesadas (ARQ-14) ──────────────────────────────────
+// Evita recalcular desde cero (incluida la simulación día a día de la CR)
+// cuando Inicio y el panel piden lo mismo varias veces seguidas. Cualquier
+// escritura en la BD la invalida, así que un cambio se ve en la siguiente
+// lectura; antes podía tardar hasta un minuto.
+const agregados = crearCache({ ttlMs: 60000, max: 200, sigueDatos: true });
 
-function _aggDbKey() {
-    return typeof db.__getDbPath === 'function' ? db.__getDbPath() : 'default';
-}
-
-function withAggCache(name, fn) {
-    return async (...args) => {
-        const key = `${_aggDbKey()}|${name}|${JSON.stringify(args)}`;
-        const cached = _aggCache.get(key);
-        const now = Date.now();
-        if (cached && (now - cached.time) < AGG_CACHE_TTL_MS) return cached.data;
-        const data = await fn(...args);
-        if (_aggCache.size > 200) _aggCache.clear();
-        _aggCache.set(key, { time: now, data });
-        return data;
-    };
+function conCache(name, fn) {
+    return (...args) => agregados.memo(claveBd(name, JSON.stringify(args)), () => fn(...args));
 }
 
 module.exports = {
@@ -1170,14 +1139,14 @@ module.exports = {
     getDashboardRangoFechas,
     getImpuestosMes,
     getImpuestosMesReal,
-    getAhorrosMes: withAggCache('getAhorrosMes', getAhorrosMes),
-    getAhorrosMesReal: withAggCache('getAhorrosMesReal', getAhorrosMesReal),
-    getCategoriasPeriodo: withAggCache('getCategoriasPeriodo', getCategoriasPeriodo),
-    getCategoriasPeriodoReal: withAggCache('getCategoriasPeriodoReal', getCategoriasPeriodoReal),
-    getGastosCategoriaMes: withAggCache('getGastosCategoriaMes', getGastosCategoriaMes),
-    getGastosCategoriaMesReal: withAggCache('getGastosCategoriaMesReal', getGastosCategoriaMesReal),
-    getResumenPeriodos,
-    getNetWorth: withAggCache('getNetWorth', getNetWorth),
-    getPresupuestosConGasto: withAggCache('getPresupuestosConGasto', getPresupuestosConGasto),
-    getAnomalias: withAggCache('getAnomalias', getAnomalias)
+    getAhorrosMes: conCache('getAhorrosMes', getAhorrosMes),
+    getAhorrosMesReal: conCache('getAhorrosMesReal', getAhorrosMesReal),
+    getCategoriasPeriodo: conCache('getCategoriasPeriodo', getCategoriasPeriodo),
+    getCategoriasPeriodoReal: conCache('getCategoriasPeriodoReal', getCategoriasPeriodoReal),
+    getGastosCategoriaMes: conCache('getGastosCategoriaMes', getGastosCategoriaMes),
+    getGastosCategoriaMesReal: conCache('getGastosCategoriaMesReal', getGastosCategoriaMesReal),
+    getResumenPeriodos: conCache('getResumenPeriodos', getResumenPeriodos),
+    getNetWorth: conCache('getNetWorth', getNetWorth),
+    getPresupuestosConGasto: conCache('getPresupuestosConGasto', getPresupuestosConGasto),
+    getAnomalias: conCache('getAnomalias', getAnomalias)
 };

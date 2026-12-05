@@ -5,7 +5,7 @@
  *
  * ARQ-01: el SQL estaba copiado en routes/cuentaRemunerada.js e ipcHandlers.js,
  * y el canal IPC no validaba las tablas hijas. La simulación del saldo sigue en
- * CuentaRemuneradaService; aquí solo se invalida su caché tras cada escritura.
+ * CuentaRemuneradaService; su caché se invalida sola al escribir (ARQ-14).
  */
 const db = require('../config/database');
 const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
@@ -64,7 +64,6 @@ class CuentaRemuneradaCrudService {
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [descripcionFinal, monto, aportacion_mensual || null, interes || null, retencion || 0, interesGenerado, categoria_id, desde, hasta || SIN_FIN, linkedVal]
         );
-        CuentaRemuneradaService.invalidateCache();
         return { ...OK };
     }
 
@@ -97,14 +96,12 @@ class CuentaRemuneradaCrudService {
             `UPDATE cuenta_remunerada SET descripcion=?, desde=?, hasta=?, monto=?, aportacion_mensual=?, interes=?, retencion=?, interes_generado=?, categoria_id=?${linkedSet} WHERE id=?`,
             [descripcionFinal, desde, hasta || SIN_FIN, monto, aportacion_mensual || null, interes || null, parseFloat(retencion) || 0, interesGenerado, catId, ...linkedParam, id]
         );
-        CuentaRemuneradaService.invalidateCache();
         return { ...OK };
     }
 
     async delete({ id } = {}) {
         if (!id) throw badRequest('ID es requerido');
         await dbRun(db, 'DELETE FROM cuenta_remunerada WHERE id = ?', [id]);
-        CuentaRemuneradaService.invalidateCache();
         return { ...OK };
     }
 
@@ -141,7 +138,6 @@ class CuentaRemuneradaCrudService {
             `INSERT INTO ${tabla} (${fk}, ${campos.join(', ')}) VALUES (?, ${campos.map(() => '?').join(', ')})`,
             [cuentaId, ...valores]
         );
-        CuentaRemuneradaService.invalidateCache();
         return { ...OK };
     }
 
@@ -149,7 +145,6 @@ class CuentaRemuneradaCrudService {
         const { tabla } = subrecurso(nombre);
         if (!id) throw badRequest('ID es requerido');
         await dbRun(db, `DELETE FROM ${tabla} WHERE id = ?`, [id]);
-        CuentaRemuneradaService.invalidateCache();
         return { ...OK };
     }
 }

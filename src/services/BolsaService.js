@@ -83,7 +83,6 @@ class BolsaService {
                 }).catch(avisarMetadatos(normalizedTicker));
             }
         }
-        CuentaRemuneradaService.invalidateCache();
     }
 
     async updateOperacion(data) {
@@ -122,13 +121,11 @@ class BolsaService {
                 }
             }).catch(avisarMetadatos(normalizedTicker));
         }
-        CuentaRemuneradaService.invalidateCache();
     }
 
     async deleteOperacion(id) {
         if (!id) throw badRequest('ID es requerido');
         await dbRun(db, `DELETE FROM operaciones_bolsa WHERE id = ?`, [id]);
-        CuentaRemuneradaService.invalidateCache();
     }
 
     // ── Dividendos ─────────────────────────────────────────────────────
@@ -154,7 +151,6 @@ class BolsaService {
                 notas || null
             ]
         );
-        CuentaRemuneradaService.invalidateCache();
     }
 
     async updateDividendo(data) {
@@ -165,13 +161,11 @@ class BolsaService {
             `UPDATE dividendos SET ticker=?, empresa=?, fecha=?, importe_bruto=?, retencion=?, notas=? WHERE id=?`,
             [normalizedTicker, empresa || null, fecha, parseFloat(importe_bruto), parseFloat(retencion) || 0, notas || null, id]
         );
-        CuentaRemuneradaService.invalidateCache();
     }
 
     async deleteDividendo(id) {
         if (!id) throw badRequest('ID es requerido');
         await dbRun(db, `DELETE FROM dividendos WHERE id = ?`, [id]);
-        CuentaRemuneradaService.invalidateCache();
     }
 
     // ── Posiciones (cartera actual) ────────────────────────────────────
@@ -589,7 +583,6 @@ class BolsaService {
             totalAdded   += added;
             totalUpdated += updated;
         }
-        if (totalAdded > 0 || totalUpdated > 0) CuentaRemuneradaService.invalidateCache();
         return { stats, totalAdded, totalUpdated };
     }
 

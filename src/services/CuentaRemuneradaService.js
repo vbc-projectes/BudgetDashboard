@@ -16,37 +16,27 @@ const db = require('../config/database');
 const { fechaLocal } = require('../utils/dates');
 const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
 const { withTransaction } = require('../utils/transaction');
+const { crearCache, claveBd } = require('../utils/ttlCache');
 
-// Caché corta de la simulación día-a-día — misma TTL que el resto de cachés
-// de agregación del dashboard. Evita recorrer todo el histórico varias veces
-// cuando el home/dashboard dispara varias llamadas seguidas (p.ej. periodo
-// actual + anterior) que acaban pidiendo la misma simulación.
-const CACHE_TTL_MS = 60000;
-const _simulateCache = new Map();        // key: fullSeries|retencionDivPct|hastaFecha
-const _interesesPorMesCache = new Map(); // key: desde|hasta
-let _informeFiscalCache = null;          // { time, data }
-
-function _pruneIfTooBig(map, maxSize = 20) {
-    if (map.size > maxSize) map.clear();
-}
-
-// Igual que dashboardService: la caché se key-ea también por la ruta de la BD activa,
-// para que un cambio de usuario (db.__setDbPath) no sirva datos de otro usuario.
-function _dbPathKey() {
-    return typeof db.__getDbPath === 'function' ? db.__getDbPath() : 'default';
-}
+// Caché corta de la simulación día a día (ARQ-14): evita recorrer todo el
+// histórico varias veces cuando Inicio y el panel piden seguidas la misma
+// simulación. Las claves llevan la BD activa (claveBd) y cualquier escritura
+// las invalida.
+const CACHE = { ttlMs: 60000, max: 20, sigueDatos: true };
+const cacheSimulacion = crearCache(CACHE);       // fullSeries|retencionDivPct|hastaFecha
+const cacheInteresesPorMes = crearCache(CACHE);  // desde|hasta
+const cacheInformeFiscal = crearCache(CACHE);
 
 class CuentaRemuneradaService {
 
     /**
-     * Invalida la caché de simulación. Debe llamarse tras cualquier escritura que
-     * afecte al cálculo (cuenta_remunerada, aportaciones, ajustes, tipos de interés,
-     * operaciones de bolsa o dividendos), para que la siguiente lectura recalcule.
+     * Vacía las cachés de simulación. Las escrituras por dbRun ya las invalidan
+     * solas (ARQ-14); queda para los tests que simulan la BD.
      */
     static invalidateCache() {
-        _simulateCache.clear();
-        _interesesPorMesCache.clear();
-        _informeFiscalCache = null;
+        cacheSimulacion.vaciar();
+        cacheInteresesPorMes.vaciar();
+        cacheInformeFiscal.vaciar();
     }
 
     /**
@@ -61,7 +51,6 @@ class CuentaRemuneradaService {
                 await dbRun(conn, 'UPDATE cuenta_remunerada SET linked_to_bolsa = 1 WHERE id = ?', [id]);
             }
         });
-        CuentaRemuneradaService.invalidateCache();
     }
 
     /** Formatea un Date como YYYY-MM-DD usando hora local (evita desfase UTC) */
@@ -93,12 +82,12 @@ class CuentaRemuneradaService {
      * @param {string|null} hastaFecha  - YYYY-MM-DD. Si se especifica, sobreescribe "hoy" para
      *                                    permitir proyecciones futuras o balances históricos.
      */
-    async _simulate(fullSeries, retencionDivPct = 0, hastaFecha = null) {
-        const cacheKey = `${_dbPathKey()}|${fullSeries}|${retencionDivPct}|${hastaFecha || ''}`;
-        const cached = _simulateCache.get(cacheKey);
-        if (cached && (Date.now() - cached.time) < CACHE_TTL_MS) {
-            return cached.data;
-        }
+    _simulate(fullSeries, retencionDivPct = 0, hastaFecha = null) {
+        return cacheSimulacion.memo(claveBd(fullSeries, retencionDivPct, hastaFecha || ''),
+            () => this._simular(fullSeries, retencionDivPct, hastaFecha));
+    }
+
+    async _simular(fullSeries, retencionDivPct, hastaFecha) {
 
         // Obtener CR vinculada (o la primera disponible si no hay ninguna vinculada)
         let cuenta = await dbGet(db,
@@ -319,8 +308,6 @@ class CuentaRemuneradaService {
             tiposInteres: (tiposInteres || []).map(t => ({ desde: (t.desde || '').slice(0, 7), interes: parseFloat(t.interes) }))
         };
 
-        _pruneIfTooBig(_simulateCache);
-        _simulateCache.set(cacheKey, { time: Date.now(), data: result });
         return result;
     }
 
@@ -329,11 +316,11 @@ class CuentaRemuneradaService {
      * Ejecuta la simulación completa y acumula interés bruto/neto por año fiscal.
      * @returns {Promise<Array<{anio, interes_bruto, retencion_pct, interes_neto}>>}
      */
-    async getInformeFiscal() {
-        const dbKey = _dbPathKey();
-        if (_informeFiscalCache && _informeFiscalCache.key === dbKey && (Date.now() - _informeFiscalCache.time) < CACHE_TTL_MS) {
-            return _informeFiscalCache.data;
-        }
+    getInformeFiscal() {
+        return cacheInformeFiscal.memo(claveBd('informe'), () => this._calcularInformeFiscal());
+    }
+
+    async _calcularInformeFiscal() {
 
         let cuenta = await dbGet(db, `SELECT * FROM cuenta_remunerada WHERE linked_to_bolsa = 1 ORDER BY created_at LIMIT 1`);
         if (!cuenta) cuenta = await dbGet(db, `SELECT * FROM cuenta_remunerada ORDER BY created_at LIMIT 1`);
@@ -425,7 +412,6 @@ class CuentaRemuneradaService {
             interes_neto:  parseFloat((bruto * (1 - retencion / 100)).toFixed(2))
         }));
 
-        _informeFiscalCache = { time: Date.now(), data: resultado, key: dbKey };
         return resultado;
     }
 
@@ -463,12 +449,11 @@ class CuentaRemuneradaService {
      * @param {string} hasta  YYYY-MM-DD
      * @returns {Promise<Object>} { 'YYYY-MM': { bruto, neto } }
      */
-    async getInteresesPorMes(desde, hasta) {
-        const cacheKey = `${_dbPathKey()}|${desde}|${hasta}`;
-        const cachedIPM = _interesesPorMesCache.get(cacheKey);
-        if (cachedIPM && (Date.now() - cachedIPM.time) < CACHE_TTL_MS) {
-            return cachedIPM.data;
-        }
+    getInteresesPorMes(desde, hasta) {
+        return cacheInteresesPorMes.memo(claveBd(desde, hasta), () => this._calcularInteresesPorMes(desde, hasta));
+    }
+
+    async _calcularInteresesPorMes(desde, hasta) {
 
         let cuenta = await dbGet(db,
             `SELECT * FROM cuenta_remunerada WHERE linked_to_bolsa = 1 ORDER BY created_at LIMIT 1`
@@ -573,8 +558,6 @@ class CuentaRemuneradaService {
             v.bruto = parseFloat(v.bruto.toFixed(4));
         }
 
-        _pruneIfTooBig(_interesesPorMesCache);
-        _interesesPorMesCache.set(cacheKey, { time: Date.now(), data: interesPorMes });
         return interesPorMes;
     }
 }
