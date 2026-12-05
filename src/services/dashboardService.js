@@ -138,24 +138,36 @@ async function getDashboardRangoFechas() {
             UNION ALL SELECT fecha FROM gastos_reales
             UNION ALL SELECT fecha FROM ingresos_reales
             UNION ALL SELECT desde AS fecha FROM gastos_mensuales
-            UNION ALL SELECT hasta AS fecha FROM gastos_mensuales
+            UNION ALL SELECT NULLIF(hasta, '9999-12') AS fecha FROM gastos_mensuales
             UNION ALL SELECT desde AS fecha FROM ingresos_mensuales
-            UNION ALL SELECT hasta AS fecha FROM ingresos_mensuales
+            UNION ALL SELECT NULLIF(hasta, '9999-12') AS fecha FROM ingresos_mensuales
             UNION ALL SELECT desde AS fecha FROM impuestos_mensuales
-            UNION ALL SELECT hasta AS fecha FROM impuestos_mensuales
+            UNION ALL SELECT NULLIF(hasta, '9999-12') AS fecha FROM impuestos_mensuales
             UNION ALL SELECT desde AS fecha FROM cuenta_remunerada
-            UNION ALL SELECT hasta AS fecha FROM cuenta_remunerada
+            UNION ALL SELECT NULLIF(hasta, '9999-12') AS fecha FROM cuenta_remunerada
         )
         WHERE fecha IS NOT NULL
     `);
 
     if (!row || !row.min || !row.max) {
-        const hoy = new Date();
-        const haceUnAnio = new Date(hoy.getFullYear() - 1, hoy.getMonth(), hoy.getDate());
-        return { min: formatDateLocal(haceUnAnio), max: formatDateLocal(hoy) };
+        const ahora = new Date();
+        const haceUnAnio = new Date(ahora.getFullYear() - 1, ahora.getMonth(), ahora.getDate());
+        return { min: formatDateLocal(haceUnAnio), max: formatDateLocal(ahora) };
     }
 
-    return { min: row.min, max: row.max };
+    // BUG-36: '9999-12' marca "sin fin"; no es una fecha real. Si hay registros
+    // abiertos, el rango llega al menos hasta hoy (no hasta el año 9999).
+    const abierto = await dbGet(db, `
+        SELECT 1 AS si FROM (
+            SELECT hasta FROM gastos_mensuales
+            UNION ALL SELECT hasta FROM ingresos_mensuales
+            UNION ALL SELECT hasta FROM impuestos_mensuales
+            UNION ALL SELECT hasta FROM cuenta_remunerada
+        ) WHERE hasta = '9999-12' LIMIT 1
+    `);
+    const hoy = formatDateLocal(new Date());
+    const max = abierto && row.max < hoy ? hoy : row.max;
+    return { min: row.min, max };
 }
 
 /**

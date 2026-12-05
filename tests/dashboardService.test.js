@@ -57,7 +57,9 @@ describe('dashboardService', () => {
 
     test('getDashboardRangoFechas returns DB range when available', async () => {
         const mockDbAll = jest.fn().mockResolvedValue([]);
-        const mockDbGet = jest.fn().mockResolvedValue({ min: '2024-01-01', max: '2026-03-31' });
+        const mockDbGet = jest.fn()
+            .mockResolvedValueOnce({ min: '2024-01-01', max: '2026-03-31' })
+            .mockResolvedValueOnce(undefined); // sin registros abiertos ('9999-12')
 
         jest.doMock('../src/utils/dbHelpers', () => ({
             dbAll: mockDbAll,
