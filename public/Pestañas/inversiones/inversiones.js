@@ -1401,4 +1401,3 @@ async function initInversiones() {
 
 }
 
-if (typeof module !== 'undefined') module.exports = { initInversiones };
