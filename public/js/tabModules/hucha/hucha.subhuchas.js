@@ -12,10 +12,7 @@
             return fallback || key;
         };
 
-        const fmt = (monto) => {
-            if (typeof uiUtils.formatCurrencyNoConvert === 'function') return uiUtils.formatCurrencyNoConvert(monto);
-            return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(monto);
-        };
+        const fmt = (monto) => global.formatCurrency(monto, { convert: false });
 
         const now = new Date();
         const mesActual = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;

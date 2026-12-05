@@ -6,13 +6,7 @@
     }
 
     function formatCurrencyNoConvert(monto) {
-        if (typeof global.formatCurrency === 'function') {
-            return global.formatCurrency(monto, { convert: false });
-        }
-        return new Intl.NumberFormat('es-ES', {
-            style: 'currency',
-            currency: 'EUR'
-        }).format(Number(monto) || 0);
+        return global.formatCurrency(monto, { convert: false });
     }
 
     function parseLocaleAmount(str) {

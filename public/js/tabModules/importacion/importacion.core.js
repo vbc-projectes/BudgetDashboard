@@ -1187,7 +1187,7 @@ function renderListaConceptos(forzarTodosSeleccionados = false) {
                 <div class="concepto-info">
                     <span class="concepto-badge badge-${tipo}">${tipoTexto}</span>
                     <span>${concepto.count} ${movimientosTexto}</span>
-                    <span><strong>${window.formatCurrency ? window.formatCurrency(total) : total.toFixed(2) + '€'}</strong></span>
+                    <span><strong>${window.formatCurrency(total)}</strong></span>
                 </div>
             </div>
         `;
@@ -1542,9 +1542,7 @@ async function mostrarSeleccionCategorias() {
 
             // Cantidad
             const tdCantidad = document.createElement('td');
-            tdCantidad.textContent = window.formatCurrency
-                ? window.formatCurrency(datos.montoTotal)
-                : `€${datos.montoTotal.toFixed(2)}`;
+            tdCantidad.textContent = window.formatCurrency(datos.montoTotal);
             tr.appendChild(tdCantidad);
 
             // Selector de categoría

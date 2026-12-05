@@ -12,13 +12,7 @@ async function cargarHucha() {
         tbody: document.querySelector('#tablaHucha tbody'),
         
         formatCurrency(monto) {
-            if (typeof tabUiCommonUtils.formatCurrencyNoConvert === 'function') {
-                return tabUiCommonUtils.formatCurrencyNoConvert(monto);
-            }
-            return new Intl.NumberFormat('es-ES', {
-                style: 'currency',
-                currency: 'EUR'
-            }).format(monto);
+            return window.formatCurrency(monto, { convert: false });
         },
         
         parseAmount(str) {

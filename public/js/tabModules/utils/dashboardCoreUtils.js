@@ -15,11 +15,7 @@
     }
 
     function formatearEuro(monto) {
-        if (typeof global.formatCurrency === 'function') {
-            return global.formatCurrency(monto, { convert: false });
-        }
-        if (monto === null || monto === undefined) return '€0,00';
-        return '€' + parseFloat(monto).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return global.formatCurrency(monto, { convert: false });
     }
 
     function formatearFechaInput(date) {

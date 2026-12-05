@@ -268,8 +268,7 @@ function cargarIngresosForm() {
 
     // Formatea moneda sin conversión (usar la utilidad global si está disponible)
     function _fmtCR(v) {
-        if (typeof tabUiCommonUtils?.formatCurrencyNoConvert === 'function') return tabUiCommonUtils.formatCurrencyNoConvert(v);
-        return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(v);
+        return window.formatCurrency(v, { convert: false });
     }
 
     // Renderiza la tabla de aportaciones dentro del modal

@@ -17,9 +17,7 @@
             .reduce((acc, d) => acc + (Number(d.importe) || 0), 0);
 
         const neto = totalIngresos - totalGastos;
-        const format = (value) => global.formatCurrency
-            ? global.formatCurrency(value)
-            : `€${Number(value || 0).toFixed(2)}`;
+        const format = (value) => global.formatCurrency(value);
 
         kpiIngresos.textContent = format(totalIngresos);
         kpiGastos.textContent = format(totalGastos);
@@ -110,7 +108,7 @@
                 if (filter === 'gasto') tr.classList.add('row-gasto');
                 tr.innerHTML = `
                     <td>${row.concepto}</td>
-                    <td><strong>${global.formatCurrency ? global.formatCurrency(row.total) : row.total.toFixed(2) + '€'}</strong></td>
+                    <td><strong>${global.formatCurrency(row.total)}</strong></td>
                     <td>${row.count}</td>
                 `;
                 tbody.appendChild(tr);
