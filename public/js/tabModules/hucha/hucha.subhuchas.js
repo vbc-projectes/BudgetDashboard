@@ -77,7 +77,9 @@
                         const items = await r.json();
                         items.forEach(i => allPuntuales.push(i));
                     }
-                } catch (_) {}
+                } catch (err) {
+                    console.warn(`[hucha] movimientos de la sub-hucha ${sh.id} no disponibles`, err);
+                }
             }));
 
             const tbody = document.getElementById('tbodySubHuchas');

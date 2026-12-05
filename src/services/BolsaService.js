@@ -10,6 +10,10 @@ const CuentaRemuneradaService = require('./CuentaRemuneradaService');
 const yahooFinanceService = require('./yahooFinanceService');
 const { fechaLocal } = require('../utils/dates');
 const { badRequest } = require('../utils/validation');
+const logger = require('../utils/logger');
+
+/** Los rellenos de metadatos en segundo plano no deben tumbar nada, pero sí dejar rastro. */
+const avisarMetadatos = ticker => err => logger.warn(`bolsa: metadatos de ${ticker} no guardados:`, err.message);
 
 /** Valida una operación de compra/venta y devuelve el ticker normalizado (400 si no es válida). */
 function validarOperacion({ ticker, tipo, fecha, cantidad, precio_unitario }) {
@@ -74,9 +78,9 @@ class BolsaService {
                     if (!tipo_activo && meta.tipo_activo) { updates.push('tipo_activo=?'); params.push(meta.tipo_activo); }
                     if (updates.length > 0) {
                         params.push(insertedId);
-                        dbRun(conn, `UPDATE operaciones_bolsa SET ${updates.join(',')} WHERE id=?`, params).catch(() => {});
+                        dbRun(conn, `UPDATE operaciones_bolsa SET ${updates.join(',')} WHERE id=?`, params).catch(avisarMetadatos(normalizedTicker));
                     }
-                }).catch(() => {});
+                }).catch(avisarMetadatos(normalizedTicker));
             }
         }
         CuentaRemuneradaService.invalidateCache();
@@ -114,9 +118,9 @@ class BolsaService {
                 if (!existing?.tipo_activo && meta.tipo_activo) { updates.push('tipo_activo=?'); params.push(meta.tipo_activo); }
                 if (updates.length > 0) {
                     params.push(id);
-                    dbRun(conn, `UPDATE operaciones_bolsa SET ${updates.join(',')} WHERE id=?`, params).catch(() => {});
+                    dbRun(conn, `UPDATE operaciones_bolsa SET ${updates.join(',')} WHERE id=?`, params).catch(avisarMetadatos(normalizedTicker));
                 }
-            }).catch(() => {});
+            }).catch(avisarMetadatos(normalizedTicker));
         }
         CuentaRemuneradaService.invalidateCache();
     }

@@ -470,7 +470,8 @@ TRADUCCIONES.ca = {
         mensajes: {
             noHayDatos: 'No hi ha dades disponibles',
             errorGuardando: 'Error guardant dades',
-            errorEliminando: 'Error eliminant dades'
+            errorEliminando: 'Error eliminant dades',
+            errorCargando: 'Error en carregar les dades'
         },
 
         // ===== TAULES =====

@@ -455,7 +455,8 @@ TRADUCCIONES.pt =  {
         mensajes: {
             noHayDatos: 'Sem dados disponíveis',
             errorGuardando: 'Erro ao guardar dados',
-            errorEliminando: 'Erro ao eliminar dados'
+            errorEliminando: 'Erro ao eliminar dados',
+            errorCargando: 'Erro ao carregar os dados'
         },
 
         // ===== TABLAS =====

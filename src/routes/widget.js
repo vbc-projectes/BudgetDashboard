@@ -20,6 +20,7 @@ const yahooFinanceService = require('../services/yahooFinanceService');
 const BolsaService = require('../services/BolsaService');
 const { fechaLocal, mesLocal } = require('../utils/dates');
 const { requireUser } = require('../middleware/session');
+const logger = require('../utils/logger');
 
 const router = express.Router();
 
@@ -52,7 +53,7 @@ router.get('/widget/summary', checkToken, async (req, res, next) => {
             saldo_mes   = round2(mesData.ahorros      || 0);
             gasto_mes   = round2(mesData.total_gastos  || 0);
             ingreso_mes = round2(mesData.total_ingreso || 0);
-        } catch (_) {}
+        } catch (err) { logger.warn('widget: saldo del mes no disponible:', err.message); }
 
         // ── 2. Total Hucha — MISMO cálculo que periodos-resumen.js ───────────
         // total_hucha = hucha_table + CR_saldo + bolsa_market (sin sub_huchas)
@@ -69,7 +70,7 @@ router.get('/widget/summary', checkToken, async (req, res, next) => {
                 const crService = new CuentaRemuneradaService();
                 const crData    = await crService.getSaldoHoy();
                 hucha_cr = parseFloat(crData?.saldo) || 0;
-            } catch (_) {}
+            } catch (err) { logger.warn('widget: saldo de la cuenta remunerada no disponible:', err.message); }
 
             // 2c. Bolsa — posiciones abiertas a precio de mercado (coste como fallback).
             // BUG-06: antes llamaba a yahooFinanceService.getPrice, que no existe, y
@@ -77,7 +78,7 @@ router.get('/widget/summary', checkToken, async (req, res, next) => {
             hucha_bolsa = await new BolsaService().getValorMercado(yahooFinanceService);
 
             total_hucha = hucha_principal + hucha_cr + hucha_bolsa;
-        } catch (_) {}
+        } catch (err) { logger.warn('widget: total de la hucha no disponible:', err.message); }
 
         // ── 3. Próximos gastos puntuales ──────────────────────────────────────
         const limiteDias = parseInt(req.query.dias || '60', 10);

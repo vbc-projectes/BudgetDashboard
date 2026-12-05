@@ -166,7 +166,7 @@
             // Los gráficos se dibujan ocultos con tamaño 0; al abrir hay que
             // decirles que se remidan.
             if (abierta) {
-                [_chartCompBar, _chartCompLine].forEach((c) => { try { c && c.resize(); } catch (_) {} });
+                [_chartCompBar, _chartCompLine].forEach((c) => { try { c && c.resize(); } catch (_) { /* ya destruido */ } });
             }
         }
 
@@ -345,7 +345,7 @@
         // ── Gráfico de barras agrupadas ────────────────────────────────────
         var barCanvas = document.getElementById('dashCompBar');
         if (barCanvas) {
-            if (_chartCompBar) { try { _chartCompBar.destroy(); } catch (_) {} }
+            if (_chartCompBar) { try { _chartCompBar.destroy(); } catch (_) { /* ya destruido */ } }
             _chartCompBar = new Chart(barCanvas, {
                 type: 'bar',
                 data: {
@@ -372,7 +372,7 @@
         // ── Gráfico de líneas ──────────────────────────────────────────────
         var lineCanvas = document.getElementById('dashCompLine');
         if (lineCanvas) {
-            if (_chartCompLine) { try { _chartCompLine.destroy(); } catch (_) {} }
+            if (_chartCompLine) { try { _chartCompLine.destroy(); } catch (_) { /* ya destruido */ } }
             _chartCompLine = new Chart(lineCanvas, {
                 type: 'line',
                 data: {
@@ -430,7 +430,9 @@
             } else {
                 badge.style.display = 'none';
             }
-        } catch (_) {}
+        } catch (err) {
+            console.warn('[dashboard] anomalías no disponibles', err);
+        }
     }
 
     function showAnomaliesDetail() {
@@ -621,8 +623,8 @@
     // Inject + refresh on every dashboardUpdated (tab may not exist until first click)
     window.addEventListener('dashboardUpdated', function () {
         // Destruir charts comparativos al re-inyectar para evitar memory leaks
-        if (_chartCompBar)  { try { _chartCompBar.destroy();  } catch (_) {} _chartCompBar  = null; }
-        if (_chartCompLine) { try { _chartCompLine.destroy(); } catch (_) {} _chartCompLine = null; }
+        if (_chartCompBar)  { try { _chartCompBar.destroy();  } catch (_) { /* ya destruido */ } _chartCompBar  = null; }
+        if (_chartCompLine) { try { _chartCompLine.destroy(); } catch (_) { /* ya destruido */ } _chartCompLine = null; }
 
         injectRollingToggle();
         injectMonthlyTable();

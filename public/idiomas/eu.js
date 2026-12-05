@@ -455,7 +455,8 @@ TRADUCCIONES.eu = {
         mensajes: {
             noHayDatos: 'Ez dago daturik eskuragarri',
             errorGuardando: 'Errorea datuak gordetzean',
-            errorEliminando: 'Errorea datuak ezabatzean'
+            errorEliminando: 'Errorea datuak ezabatzean',
+            errorCargando: 'Errorea datuak kargatzean'
         },
 
         // ===== TABLAS =====

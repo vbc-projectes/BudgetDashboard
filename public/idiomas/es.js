@@ -478,7 +478,8 @@ TRADUCCIONES.es = {
         mensajes: {
             noHayDatos: 'No hay datos disponibles',
             errorGuardando: 'Error guardando datos',
-            errorEliminando: 'Error eliminando datos'
+            errorEliminando: 'Error eliminando datos',
+            errorCargando: 'Error al cargar los datos'
         },
 
         // ===== TABLAS =====

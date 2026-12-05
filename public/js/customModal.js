@@ -83,6 +83,18 @@ window.notifyInfo = function(message) {
     window.showToast(message, 'info');
 };
 
+/**
+ * Fallo al cargar los datos de una pantalla (CAL-01): queda en la consola con su
+ * contexto y el usuario ve un aviso en lugar de una pantalla vacía sin más.
+ */
+window.notifyLoadError = function(contexto, err) {
+    console.warn(`[${contexto}]`, err);
+    const texto = typeof traducir === 'function'
+        ? traducir('mensajes.errorCargando', 'Error al cargar los datos')
+        : 'Error al cargar los datos';
+    window.notifyError(texto);
+};
+
 if (modal) {
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');

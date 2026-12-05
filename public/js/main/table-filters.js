@@ -589,7 +589,7 @@ window.addEventListener('resize', () => {
  */
 window.__tableSearchCleanup = function() {
     tableSearchRegistry.forEach(({ observer }) => {
-        try { observer.disconnect(); } catch (_) {}
+        try { observer.disconnect(); } catch (_) { /* ya destruido */ }
     });
     tableSearchRegistry.clear();
 };

@@ -83,7 +83,9 @@ async function _getPrice(ticker) {
             _inv.priceCache[k] = { price: Number.isFinite(price) && price > 0 ? price : null, ts: Date.now() };
             return _inv.priceCache[k].price;
         }
-    } catch (_) {}
+    } catch (err) {
+        console.warn(`[inversiones] precio de ${k} no disponible`, err);
+    }
     return null;
 }
 
@@ -102,7 +104,9 @@ async function _loadBolsaData(force = false) {
         _inv.posiciones  = posRes || [];
         _inv.resumen     = resRes || {};
         _inv.dataTs      = Date.now();
-    } catch (_) {}
+    } catch (err) {
+        window.notifyLoadError('inversiones: datos', err);
+    }
 }
 
 // ── Sub-tab switching helper ───────────────────────────────────────────
@@ -241,7 +245,7 @@ function _renderAllocationChart(allocData) {
     }
     if (emptyEl) emptyEl.style.display = 'none';
     canvas.style.display = 'block';
-    if (_inv.chartAlloc) { try { _inv.chartAlloc.destroy(); } catch (_) {} _inv.chartAlloc = null; }
+    if (_inv.chartAlloc) { try { _inv.chartAlloc.destroy(); } catch (_) { /* ya destruido */ } _inv.chartAlloc = null; }
     const COLORS = ['#6366f1','#22c55e','#f59e0b','#ef4444','#3b82f6','#ec4899','#14b8a6','#a855f7','#f97316','#84cc16'];
     _inv.chartAlloc = new Chart(canvas, {
         type: 'doughnut',
@@ -273,7 +277,7 @@ function _renderPnlChart(pnlData) {
     }
     if (emptyEl) emptyEl.style.display = 'none';
     canvas.style.display = 'block';
-    if (_inv.chartPnl) { try { _inv.chartPnl.destroy(); } catch (_) {} _inv.chartPnl = null; }
+    if (_inv.chartPnl) { try { _inv.chartPnl.destroy(); } catch (_) { /* ya destruido */ } _inv.chartPnl = null; }
     const values = labels.map(k => pnlData[k]);
     _inv.chartPnl = new Chart(canvas, {
         type: 'bar',
@@ -327,7 +331,9 @@ async function _renderEvolutionChart(period) {
             try {
                 const r = await fetch(`/bolsa/ticker-history/${encodeURIComponent(ticker)}`);
                 if (r.ok) { const j = await r.json(); historias[ticker] = j.data || []; }
-            } catch (_) {}
+            } catch (err) {
+                console.warn(`[inversiones] histórico de ${ticker} no disponible`, err);
+            }
         });
 
         // Period cutoff
@@ -434,7 +440,7 @@ async function _renderEvolutionChart(period) {
         const dataEur = seriesEur.slice(firstValid);
         const dataPct = seriesPct.slice(firstValid);
 
-        if (_inv.chartEvol) { try { _inv.chartEvol.destroy(); } catch (_) {} _inv.chartEvol = null; }
+        if (_inv.chartEvol) { try { _inv.chartEvol.destroy(); } catch (_) { /* ya destruido */ } _inv.chartEvol = null; }
         if (loadEl) loadEl.style.display = 'none';
         canvas.style.display = 'block';
 
@@ -1157,13 +1163,13 @@ function _renderCRChart(data) {
                 }
             }
         }
-        if (_inv.chartCR) { try { _inv.chartCR.destroy(); } catch (_) {} _inv.chartCR = null; }
+        if (_inv.chartCR) { try { _inv.chartCR.destroy(); } catch (_) { /* ya destruido */ } _inv.chartCR = null; }
         return;
     }
     if (emptyEl) emptyEl.style.display = 'none';
     canvas.style.display = 'block';
 
-    if (_inv.chartCR) { try { _inv.chartCR.destroy(); } catch (_) {} _inv.chartCR = null; }
+    if (_inv.chartCR) { try { _inv.chartCR.destroy(); } catch (_) { /* ya destruido */ } _inv.chartCR = null; }
 
     const today = window.Fechas.fechaLocal();
     const series = data.saldoSeries.filter(p => p.fecha <= today);
@@ -1318,14 +1324,14 @@ function _renderCRChart(data) {
         ).join('');
     }
 
-    setTimeout(() => { if (_inv.chartCR) try { _inv.chartCR.resize(); } catch (_) {} }, 50);
+    setTimeout(() => { if (_inv.chartCR) try { _inv.chartCR.resize(); } catch (_) { /* ya destruido */ } }, 50);
 }
 
 // ── Entry point — se llama en cada apertura de la pestaña ────────────
 async function initInversiones() {
     // Destroy charts from previous DOM (DOM is fully rebuilt on every tab visit)
     ['chartCR', 'chartAlloc', 'chartPnl', 'chartEvol'].forEach(key => {
-        if (_inv[key]) { try { _inv[key].destroy(); } catch (_) {} _inv[key] = null; }
+        if (_inv[key]) { try { _inv[key].destroy(); } catch (_) { /* ya destruido */ } _inv[key] = null; }
     });
 
     // (Antes había aquí un POST a /bolsa/ensure-setup que devolvía 404 en cada

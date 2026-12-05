@@ -865,7 +865,9 @@ async function getDividendEvents(ticker, startDate) {
         sourceCurrency = normalizeCurrencyCode(quote?.currency || 'USD') || 'USD';
         tasa = sourceCurrency === 'EUR' ? 1 : await obtenerTasaCambio(sourceCurrency, 'EUR');
         if (!Number.isFinite(tasa) || tasa <= 0) tasa = 1;
-    } catch (_) {}
+    } catch (err) {
+        logger.warn(`dividendos de ${normalizedTicker}: divisa desconocida, se asume USD sin convertir:`, err.message);
+    }
 
     for (const candidate of candidates) {
         try {
@@ -888,7 +890,9 @@ async function getDividendEvents(ticker, startDate) {
                 });
 
             if (events.length > 0) return { events, resolvedTicker: candidate };
-        } catch (_) {}
+        } catch (err) {
+            logger.debug(`dividendos: candidato ${candidate} sin datos:`, err.message);
+        }
     }
     return { events: [], resolvedTicker: normalizedTicker };
 }
@@ -927,9 +931,13 @@ async function getAssetMetadata(ticker) {
                 const value = { sector, tipo_activo };
                 metadataCache.set(normalizedTicker, { ts: Date.now(), value });
                 return value;
-            } catch (_) {}
+            } catch (err) {
+                logger.debug(`metadatos: candidato ${candidate} sin datos:`, err.message);
+            }
         }
-    } catch (_) {}
+    } catch (err) {
+        logger.warn(`metadatos de ${normalizedTicker} no disponibles:`, err.message);
+    }
 
     const fallback = { sector: null, tipo_activo: null };
     metadataCache.set(normalizedTicker, { ts: Date.now(), value: fallback });

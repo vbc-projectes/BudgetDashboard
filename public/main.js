@@ -168,13 +168,13 @@ async function loadTab(tabId) {
         
         // Run any tab-level cleanup before tearing down the DOM
         if (typeof window.__tabCleanup === 'function') {
-            try { window.__tabCleanup(); } catch (_) {}
+            try { window.__tabCleanup(); } catch (err) { console.warn('[loadTab] limpieza de la pestaña', err); }
             window.__tabCleanup = null;
         }
 
         // Disconnect stale MutationObservers from column-filter searchers
         if (typeof window.__tableSearchCleanup === 'function') {
-            try { window.__tableSearchCleanup(); } catch (_) {}
+            try { window.__tableSearchCleanup(); } catch (err) { console.warn('[loadTab] limpieza de los filtros', err); }
         }
 
         // Cambiar contenido mientras está oculto

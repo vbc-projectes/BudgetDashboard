@@ -7,6 +7,7 @@
 const express = require('express');
 const yahooFinanceService = require('../services/yahooFinanceService');
 const BolsaService = require('../services/BolsaService');
+const logger = require('../utils/logger');
 
 const router = express.Router();
 const bolsaService = new BolsaService();
@@ -20,7 +21,8 @@ router.get('/asset-price/:ticker', async (req, res, next) => {
             res.json(data);
             // Cache today's price in DB (fire-and-forget)
             if (data?.currentPrice) {
-                bolsaService.cacheTodayPrice(ticker, data.currentPrice).catch(() => {});
+                bolsaService.cacheTodayPrice(ticker, data.currentPrice)
+                    .catch(err => logger.warn(`assets: precio de ${ticker} no cacheado:`, err.message));
             }
         } catch (err) {
             res.json({ ticker, currentPrice: null, currency: 'EUR', unavailable: true });

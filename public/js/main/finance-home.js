@@ -234,7 +234,7 @@ function renderInicioEvolucion(ahorrosMes = [], ahorrosPrev = []) {
     const ahorrosGradient = makeGradient(primaryColor, 0.3, 0.03);
 
     if (inicioEvolucionChart) {
-        try { inicioEvolucionChart.destroy(); } catch (_) {}
+        try { inicioEvolucionChart.destroy(); } catch (_) { /* ya destruido */ }
         inicioEvolucionChart = null;
     }
 
@@ -666,7 +666,9 @@ async function hydrateRetencionDividendos(inputEl = null) {
             const el = inputEl || document.getElementById('retencionDividendosInput');
             if (el) el.value = parseFloat(data.value);
         }
-    } catch (_) {}
+    } catch (err) {
+        console.warn('[ajustes] retención de dividendos no disponible; se usa la local', err);
+    }
 }
 
 function initAjustes() {
@@ -704,7 +706,10 @@ function initAjustes() {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ value: val })
                 });
-            } catch (_) {}
+            } catch (err) {
+                console.warn('[ajustes] retención de dividendos no guardada en el servidor', err);
+                notifyError(traducir('mensajes.errorGuardando', 'Error guardando datos'));
+            }
         });
         retencionInput.dataset.listenerAdded = 'true';
     }
@@ -754,7 +759,9 @@ async function initVersionUI() {
     try {
         const res = await fetch('/api/version');
         if (res.ok) versionServidor = (await res.json()).version;
-    } catch (_) {}
+    } catch (err) {
+        console.warn('[ajustes] versión del servidor no disponible', err);
+    }
     appEl.textContent = versionServidor || 'desconocida';
 
     // En Electron no hay service worker: la app siempre es la instalada.
@@ -879,7 +886,9 @@ async function initPushNotificacionesUI() {
         const existingSub = await reg.pushManager.getSubscription();
         toggle.checked = !!existingSub;
         mostrarBotonPrueba(!!existingSub);
-    } catch (_) {}
+    } catch (err) {
+        console.warn('[ajustes] estado de las notificaciones push no disponible', err);
+    }
 
     if (btnProbar && !btnProbar.dataset.listenerAdded) {
         btnProbar.dataset.listenerAdded = 'true';

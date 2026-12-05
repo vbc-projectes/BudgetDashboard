@@ -455,7 +455,8 @@ TRADUCCIONES.fr = {
         mensajes: {
             noHayDatos: 'Aucune donnée disponible',
             errorGuardando: 'Erreur lors de l\'enregistrement des données',
-            errorEliminando: 'Erreur lors de la suppression des données'
+            errorEliminando: 'Erreur lors de la suppression des données',
+            errorCargando: 'Erreur lors du chargement des données'
         },
 
         // ===== TABLAS =====

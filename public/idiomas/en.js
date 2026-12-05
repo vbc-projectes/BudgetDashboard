@@ -478,7 +478,8 @@ TRADUCCIONES.en = {
         mensajes: {
             noHayDatos: 'No data available',
             errorGuardando: 'Error saving data',
-            errorEliminando: 'Error deleting data'
+            errorEliminando: 'Error deleting data',
+            errorCargando: 'Error loading data'
         },
 
         // ===== TABLAS =====

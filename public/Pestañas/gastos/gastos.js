@@ -140,7 +140,9 @@ function cargarGastosForm() {
             if (presup && presup.superado && typeof notifyInfo === 'function') {
                 notifyInfo('⚠️ Límite de presupuesto superado en: ' + catName);
             }
-        } catch (_) {}
+        } catch (err) {
+            console.warn('[gastos] comprobación de presupuesto no disponible', err);
+        }
     }
 
     // ===== LÓGICA ESPECÍFICA: AGREGAR GASTO REAL =====

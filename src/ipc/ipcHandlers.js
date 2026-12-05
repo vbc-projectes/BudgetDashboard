@@ -63,7 +63,7 @@ const gastosRealesService = new PuntualService('gastos_reales');
 const ingresosRealesService = new PuntualService('ingresos_reales');
 
 let currentUser = null;
-try { currentUser = readLastUser(); } catch (_) {}
+try { currentUser = readLastUser(); } catch (_) { /* primer arranque: aún no hay usuario */ }
 
 function getActiveUser() {
     return currentUser || readLastUser();

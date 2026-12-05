@@ -56,7 +56,7 @@ module.exports = [
     {
         rules: {
             'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
-            'no-empty': ['error', { allowEmptyCatch: true }]
+            'no-empty': ['error', { allowEmptyCatch: false }]
         }
     },
     // ── Backend y herramientas (Node, CommonJS) ──────────────────────────

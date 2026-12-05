@@ -30,7 +30,7 @@ async function sendToSubscriptions(subscriptions, payload, { onGone } = {}) {
             fallidas++;
             errores.push(`${err.statusCode || '?'}: ${err.body || err.message}`);
             if (err.statusCode === 404 || err.statusCode === 410) {
-                if (onGone) await onGone(sub.endpoint).catch(() => {});
+                if (onGone) await onGone(sub.endpoint).catch(e => logger.warn('push: no se pudo borrar la suscripción caducada:', e.message));
             } else {
                 logger.error(`Push falló (${err.statusCode || '?'}): ${err.message}`);
             }

@@ -16,7 +16,9 @@ function initGastosCalendar() {
             puntualesByMonth = indexPuntualesByMonth(calData.gastos_puntuales || []);
             proximosData = computeProximos();
             renderCalendar();
-        } catch (_) {}
+        } catch (err) {
+            window.notifyLoadError('gastos: calendario', err);
+        }
     }
 
     function indexPuntualesByMonth(puntuales) {
