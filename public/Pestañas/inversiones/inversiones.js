@@ -800,7 +800,7 @@ const ISIN_TICKER_MAP = {
     'US88160R1014': 'TSLA',   // Tesla
     'US4330001060': 'HIMS',   // Hims & Hers
     'US69608A1088': 'PLTR',   // Palantir
-    'US38259P5089': 'GOOG',   // Alphabet C
+    'US02079K1079': 'GOOG',   // Alphabet C
     'US5949181045': 'MSFT',   // Microsoft
     'US4592001014': 'IBM',    // IBM
     'US4781601046': 'JNJ',    // J&J
@@ -810,12 +810,14 @@ const ISIN_TICKER_MAP = {
     'US1912161007': 'KO',     // Coca-Cola
     'US7427181091': 'PG',     // P&G
     'US17275R1023': 'CSCO',   // Cisco
-    'US0605051046': 'BA',     // Boeing
+    'US0970231058': 'BA',     // Boeing
+    'US0605051046': 'BAC',    // Bank of America
     'US2546871060': 'DIS',    // Disney
-    'US6311031081': 'NKE',    // Nike
+    'US6541061031': 'NKE',    // Nike
+    'US6311031081': 'NDAQ',   // Nasdaq Inc
     'US7170811035': 'PFE',    // Pfizer
     'US57636Q1040': 'MA',     // Mastercard
-    'US92343V1044': 'V',      // Visa (no, wrong ISIN)
+    'US92343V1044': 'VZ',     // Verizon
     'US92826C8394': 'V',      // Visa
     'US0846707026': 'BRK-B',  // Berkshire B
     'US1255231003': 'CI',     // Cigna
