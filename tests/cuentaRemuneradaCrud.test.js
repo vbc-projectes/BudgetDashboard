@@ -82,3 +82,22 @@ test('saldo a fecha: acota la retención y descarta fechas mal formadas', async 
 test('subrecurso desconocido es un error de programación, no un 400', () => {
     expect(() => cr.listar('otra', 1)).toThrow('Subrecurso desconocido');
 });
+
+test('BUG-43: alta y cambio sin "hasta" (cuenta abierta) no fallan', async () => {
+    const { calcularInteresGenerado } = require('../src/utils/calculations');
+    const ahora = new Date();
+    const mesActual = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}`;
+    const hastaHoy = calcularInteresGenerado(1000, 0, 12, '2026-01', mesActual);
+    expect(calcularInteresGenerado(1000, 0, 12, '2026-01', null)).toBeCloseTo(hastaHoy);
+    expect(calcularInteresGenerado(1000, 0, 12, '2026-01', '9999-12')).toBeCloseTo(hastaHoy);
+    const { calcularInteresesMensuales } = require('../src/utils/calculations');
+    expect(Object.keys(calcularInteresesMensuales(1000, 0, 12, '2026-01', '9999-12')).pop()).toBe(mesActual);
+
+    // El formulario de Ingresos envía hasta: null si el campo queda vacío.
+    await expect(cr.add(nueva({ descripcion: 'Abierta', hasta: null }))).resolves.toEqual({ success: true });
+    const fila = await dbGet(db, "SELECT * FROM cuenta_remunerada WHERE descripcion = 'Abierta'");
+    expect(fila.hasta).toBe('9999-12');
+    expect(fila.interes_generado).toBeGreaterThan(0);
+    await expect(cr.update({ ...fila, hasta: '' })).resolves.toEqual({ success: true });
+    expect((await dbGet(db, 'SELECT hasta FROM cuenta_remunerada WHERE id = ?', [fila.id])).hasta).toBe('9999-12');
+});

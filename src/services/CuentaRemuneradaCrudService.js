@@ -35,6 +35,8 @@ const SUBRECURSOS = {
 };
 
 const falta = v => v === undefined || v === null || v === '';
+// La columna hasta es NOT NULL: una cuenta sin fin se guarda como '9999-12' (BUG-43).
+const SIN_FIN = '9999-12';
 
 function subrecurso(nombre) {
     const def = SUBRECURSOS[nombre];
@@ -60,7 +62,7 @@ class CuentaRemuneradaCrudService {
         await dbRun(db,
             `INSERT INTO cuenta_remunerada (descripcion, monto, aportacion_mensual, interes, retencion, interes_generado, categoria_id, desde, hasta, linked_to_bolsa)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [descripcionFinal, monto, aportacion_mensual || null, interes || null, retencion || 0, interesGenerado, categoria_id, desde, hasta || null, linkedVal]
+            [descripcionFinal, monto, aportacion_mensual || null, interes || null, retencion || 0, interesGenerado, categoria_id, desde, hasta || SIN_FIN, linkedVal]
         );
         CuentaRemuneradaService.invalidateCache();
         return { ...OK };
@@ -93,7 +95,7 @@ class CuentaRemuneradaCrudService {
 
         await dbRun(db,
             `UPDATE cuenta_remunerada SET descripcion=?, desde=?, hasta=?, monto=?, aportacion_mensual=?, interes=?, retencion=?, interes_generado=?, categoria_id=?${linkedSet} WHERE id=?`,
-            [descripcionFinal, desde, hasta, monto, aportacion_mensual || null, interes || null, parseFloat(retencion) || 0, interesGenerado, catId, ...linkedParam, id]
+            [descripcionFinal, desde, hasta || SIN_FIN, monto, aportacion_mensual || null, interes || null, parseFloat(retencion) || 0, interesGenerado, catId, ...linkedParam, id]
         );
         CuentaRemuneradaService.invalidateCache();
         return { ...OK };

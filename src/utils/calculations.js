@@ -5,10 +5,25 @@
 // IPC y frecuencia de pago: reglas compartidas con el navegador (BUG-14).
 const { parseIpcDate, contarAniosCompletos, calcularMontoIpc, esMesDePago } = require('../../public/js/shared/recurrentes');
 
+/** Mes en curso como YYYY-MM (hora local). */
+function mesActual() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
 /**
- * Calcula el interés generado en un rango de fechas
+ * Último mes que cuenta para el interés: una cuenta abierta (sin `hasta` o con
+ * '9999-12') llega hasta el mes en curso, no hasta el año 9999 (BUG-43).
+ */
+function mesFinInteres(hasta) {
+    return !hasta || hasta === '9999-12' ? mesActual() : hasta;
+}
+
+/**
+ * Calcula el interés generado en un rango de fechas.
  */
 function calcularInteresGenerado(monto, aportacionMensual, interes, desde, hasta) {
+    hasta = mesFinInteres(hasta);
     const [desdeY, desdeM] = desde.split('-').map(Number);
     const [hastaY, hastaM] = hasta.split('-').map(Number);
     
@@ -42,11 +57,8 @@ function calcularInteresGenerado(monto, aportacionMensual, interes, desde, hasta
  * Calcula intereses mensuales (mes a mes)
  */
 function calcularInteresesMensuales(monto, aportacionMensual, interes, desde, hasta) {
-    // Si hasta es null/undefined (cuenta aún activa), usar el mes actual como límite
-    const hastaEfectivo = hasta || (() => {
-        const now = new Date();
-        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    })();
+    // Cuenta aún activa: el mes actual es el límite.
+    const hastaEfectivo = mesFinInteres(hasta);
     const [desdeY, desdeM] = desde.split('-').map(Number);
     const [hastaY, hastaM] = hastaEfectivo.split('-').map(Number);
     
