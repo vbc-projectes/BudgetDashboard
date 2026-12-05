@@ -5,7 +5,9 @@
 'use strict';
 
 const express = require('express');
+const fs = require('fs');
 const path = require('path');
+const { version: APP_VERSION } = require('../package.json');
 const config = require('./config/config');
 const {
     securityMiddleware,
@@ -32,6 +34,13 @@ function createApp() {
     // ── Security / CORS / timeout ────────────────────────────────────────
     app.use(securityMiddleware);
     app.use(timeoutMiddleware);
+
+    // ── Service worker con la versión de la app (REN-11) ─────────────────
+    const swCodigo = fs.readFileSync(path.join(PUBLIC_DIR, 'sw.js'), 'utf8')
+        .replace(/__APP_VERSION__/g, APP_VERSION);
+    app.get('/sw.js', (req, res) => {
+        res.type('application/javascript').set('Cache-Control', 'no-cache').send(swCodigo);
+    });
 
     // ── Static frontend ──────────────────────────────────────────────────
     app.use(express.static(PUBLIC_DIR));

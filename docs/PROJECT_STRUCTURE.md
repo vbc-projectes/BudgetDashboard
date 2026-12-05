@@ -12,7 +12,7 @@ DashBoardEconomic/
 ├── public/                      # Frontend (Cliente)
 │   ├── index.html               # Página principal
 │   ├── main.js                  # Carga de tabs y configuración
-│   ├── style.css                # Estilos globales
+│   ├── styles/                  # Estilos globales (01-base … 04-layout), un <link> cada uno
 │   │
 │   ├── js/                      # Utilidades compartidas
 │   │   ├── currencyFormatter.js # Formateo de moneda

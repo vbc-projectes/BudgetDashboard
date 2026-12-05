@@ -6,13 +6,18 @@
 // exactly as it does today — this file adds an offline/caching layer,
 // it does not change what any request returns while online.
 
-const CACHE_VERSION = 'v5';
+// La versión la pone el servidor (src/app.js) a partir de package.json: cada
+// versión publicada estrena caché sin tener que acordarse de subirla (REN-11).
+const CACHE_VERSION = '__APP_VERSION__';
 const CACHE_NAME = `dashboard-shell-${CACHE_VERSION}`;
 
 const APP_SHELL = [
     '/',
     '/index.html',
-    '/style.css',
+    '/styles/01-base.css',
+    '/styles/02-dashboard.css',
+    '/styles/03-modals-import.css',
+    '/styles/04-layout-refinements.css',
     '/main.js',
     '/manifest.json',
     '/favicon.svg',
@@ -55,6 +60,20 @@ function isAppShellRequest(url) {
     return /\.(?:css|js|png|svg|ico|json)$/.test(url.pathname);
 }
 
+// JS y CSS propios: siempre de la red si hay conexión. Con stale-while-revalidate
+// se mezclaban versiones tras desplegar (JS viejo con fragmentos HTML nuevos).
+function esCodigo(url) {
+    return /\.(?:css|js)$/.test(url.pathname);
+}
+
+function guardarSiOk(request, response) {
+    if (response && response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+    }
+    return response;
+}
+
 self.addEventListener('fetch', (event) => {
     const { request } = event;
     if (request.method !== 'GET') return; // never intercept writes
@@ -65,11 +84,7 @@ self.addEventListener('fetch', (event) => {
     if (request.mode === 'navigate') {
         event.respondWith(
             fetch(request)
-                .then((response) => {
-                    const copy = response.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
-                    return response;
-                })
+                .then((response) => guardarSiOk('/index.html', response)) // un 500 no sustituye al shell bueno
                 .catch(() => caches.match('/index.html'))
         );
         return;
@@ -77,17 +92,20 @@ self.addEventListener('fetch', (event) => {
 
     if (!isAppShellRequest(url)) return; // let API/CDN/data requests hit the network untouched
 
-    // Static app-shell assets: stale-while-revalidate.
+    if (esCodigo(url)) {
+        event.respondWith(
+            fetch(request)
+                .then((response) => guardarSiOk(request, response))
+                .catch(() => caches.match(request))
+        );
+        return;
+    }
+
+    // Imágenes, iconos y manifest: stale-while-revalidate.
     event.respondWith(
         caches.match(request).then((cached) => {
             const networkFetch = fetch(request)
-                .then((response) => {
-                    if (response && response.ok) {
-                        const copy = response.clone();
-                        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-                    }
-                    return response;
-                })
+                .then((response) => guardarSiOk(request, response))
                 .catch(() => cached);
             return cached || networkFetch;
         })
@@ -124,11 +142,15 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
     const targetUrl = event.notification.data?.url || '/';
+    const destino = new URL(targetUrl, self.location.origin).href;
 
     event.waitUntil(
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsList) => {
             for (const client of clientsList) {
-                if ('focus' in client) return client.focus();
+                if (!('focus' in client)) continue;
+                // Ventana ya abierta: se enfoca y, si la notificación apunta a otra
+                // URL, se lleva allí (antes solo se enfocaba).
+                return client.focus().then((c) => (c && c.url !== destino && 'navigate' in c ? c.navigate(destino) : c));
             }
             if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
         })
