@@ -185,7 +185,6 @@ window.API = {
             'GET:/cuenta-remunerada/saldo-hoy':    () => api.getCRSaldoHoy({ retencionDivPct: params.get('retencionDivPct'), fecha: params.get('fecha') }),
             // Dashboard extensiones
             'GET:/dashboard/net-worth':            () => api.getDashboardNetWorth(),
-            'GET:/dashboard/anomalias':            () => api.getDashboardAnomalias(),
             // Presupuestos
             'GET:/presupuestos':                   () => api.presupuestosGetAll(),
             'POST:/presupuestos':                  () => api.presupuestosSave(body),

@@ -47,6 +47,12 @@ function ultimaInvocacion() {
     return calls[calls.length - 1];
 }
 
+test('BUG-09: anomalías respeta ?meses', async () => {
+    const res = await window.fetch('/dashboard/anomalias?meses=3');
+    expect(res.ok).toBe(true);
+    expect(ultimaInvocacion()).toEqual(['dashboard-get-anomalias', 3]);
+});
+
 test('BUG-07: saldo diario de la CR pasa retencionDivPct hasta el servicio', async () => {
     const spy = jest.spyOn(CuentaRemuneradaService.prototype, 'getSaldoDiario').mockResolvedValue({ serie: [] });
     try {
