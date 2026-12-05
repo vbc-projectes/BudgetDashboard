@@ -203,3 +203,38 @@ describe('BolsaService.addOperacion', () => {
         expect(sql).toMatch(/INSERT INTO operaciones_bolsa/i);
     });
 });
+
+describe('BolsaService.refreshTickerHistory / getTickerHistory', () => {
+    const yahoo = require('../src/services/yahooFinanceService');
+    let spy;
+    beforeEach(() => {
+        spy = jest.spyOn(yahoo, 'getHistoricalData').mockResolvedValue({ data: [{ date: '2026-01-02', price: 10 }] });
+    });
+    afterEach(() => spy.mockRestore());
+
+    test('sin histórico descarga 2 años y lo guarda', async () => {
+        dbGet.mockResolvedValueOnce({ last_date: null });
+        await service.refreshTickerHistory(' acme ');
+        expect(spy).toHaveBeenCalledWith('ACME', '2y');
+        expect(dbRun).toHaveBeenCalledWith(expect.anything(), expect.stringContaining('INSERT OR REPLACE INTO ticker_history'), ['ACME', '2026-01-02', 10]);
+    });
+
+    test('con histórico antiguo descarga 3 meses', async () => {
+        dbGet.mockResolvedValueOnce({ last_date: '2020-01-01' });
+        await service.refreshTickerHistory('ACME');
+        expect(spy).toHaveBeenCalledWith('ACME', '3mo');
+    });
+
+    test('al día no descarga', async () => {
+        dbGet.mockResolvedValueOnce({ last_date: '2999-01-01' });
+        await service.refreshTickerHistory('ACME');
+        expect(spy).not.toHaveBeenCalled();
+    });
+
+    test('getTickerHistory sirve la BD aunque falle la descarga', async () => {
+        dbGet.mockResolvedValueOnce({ last_date: null });
+        spy.mockRejectedValueOnce(new Error('sin red'));
+        dbAll.mockResolvedValueOnce([{ fecha: '2025-12-31', precio_cierre: 9 }]);
+        await expect(service.getTickerHistory('acme')).resolves.toEqual({ ticker: 'ACME', data: [{ fecha: '2025-12-31', precio_cierre: 9 }] });
+    });
+});

@@ -12,24 +12,6 @@ const logger = require('../utils/logger');
 const router = express.Router();
 const bolsaService = new BolsaService();
 
-// ── Helper: fetch + cache history in background ────────────────────────
-function fetchAndCacheHistory(ticker) {
-    const norm = String(ticker || '').trim().toUpperCase();
-    if (!norm) return;
-    bolsaService.getTickerLastDate(norm).then(lastDate => {
-        const today = new Date().toISOString().slice(0, 10);
-        if (lastDate && lastDate >= today) return; // already fresh
-        const period = lastDate ? '3mo' : '2y';
-        yahooFinanceService.getHistoricalData(norm, period)
-            .then(result => {
-                if (result?.data?.length) {
-                    bolsaService.cacheTickerHistory(norm, result.data);
-                }
-            })
-            .catch(err => { logger.warn(`fetchAndCacheHistory [${norm}]:`, err.message ?? err); });
-    }).catch(() => {});
-}
-
 // ── Operaciones ────────────────────────────────────────────────────────
 router.get('/bolsa/operaciones', async (req, res, next) => {
     try { res.json(await bolsaService.getOperaciones()); } catch (err) { next(err); }
@@ -39,7 +21,8 @@ router.post('/bolsa/operaciones', async (req, res, next) => {
     try {
         await bolsaService.addOperacion(req.body);
         res.json({ success: true });
-        fetchAndCacheHistory(req.body.ticker); // background
+        bolsaService.refreshTickerHistory(req.body.ticker) // en segundo plano
+            .catch(err => logger.warn(`refreshTickerHistory [${req.body.ticker}]:`, err.message ?? err));
     } catch (err) { next(err); }
 });
 
@@ -106,22 +89,7 @@ router.get('/bolsa/ticker-history/:ticker', async (req, res, next) => {
         // Must start with a letter and contain only letters, digits, dots and hyphens
         if (!/^[A-Z][A-Z0-9.-]{0,19}$/.test(ticker)) return res.status(400).json({ error: 'Ticker inválido' });
 
-        const lastDate = await bolsaService.getTickerLastDate(ticker);
-        const today = new Date().toISOString().slice(0, 10);
-
-        if (!lastDate || lastDate < today) {
-            // Fetch and cache synchronously (user is waiting for chart data)
-            try {
-                const period = lastDate ? '3mo' : '2y';
-                const result = await yahooFinanceService.getHistoricalData(ticker, period);
-                if (result?.data?.length) {
-                    await bolsaService.cacheTickerHistory(ticker, result.data);
-                }
-            } catch (_) {}
-        }
-
-        const history = await bolsaService.getTickerHistoryFromDb(ticker);
-        res.json({ ticker, data: history });
+        res.json(await bolsaService.getTickerHistory(ticker));
     } catch (err) { next(err); }
 });
 

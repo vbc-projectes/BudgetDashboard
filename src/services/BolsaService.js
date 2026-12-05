@@ -375,6 +375,30 @@ class BolsaService {
     }
 
     /**
+     * Descarga de Yahoo/stooq y guarda el histórico de un ticker si falta o no llega a hoy
+     * (2 años la primera vez; 3 meses para ponerlo al día).
+     */
+    async refreshTickerHistory(ticker) {
+        const norm = String(ticker || '').trim().toUpperCase();
+        if (!norm) return;
+        const lastDate = await this.getTickerLastDate(norm);
+        const today = new Date().toISOString().slice(0, 10);
+        if (lastDate && lastDate >= today) return;
+        const result = await yahooFinanceService.getHistoricalData(norm, lastDate ? '3mo' : '2y');
+        if (result?.data?.length) await this.cacheTickerHistory(norm, result.data);
+    }
+
+    /**
+     * Histórico guardado de un ticker, refrescándolo antes si hace falta.
+     * Si la descarga falla se devuelve lo que haya en la BD.
+     */
+    async getTickerHistory(ticker) {
+        const norm = String(ticker || '').trim().toUpperCase();
+        try { await this.refreshTickerHistory(norm); } catch (_) { /* sin red: se sirve la caché */ }
+        return { ticker: norm, data: await this.getTickerHistoryFromDb(norm) };
+    }
+
+    /**
      * Save a single current price point for today.
      */
     async cacheTodayPrice(ticker, price) {

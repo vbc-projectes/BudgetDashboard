@@ -825,18 +825,8 @@ function registerIpcHandlers() {
 
     safeHandle('bolsa-add-operacion', async (event, data) => {
         await bolsaService.addOperacion(data);
-        // background: fetch ticker history if missing/stale
-        const ticker = String(data?.ticker || '').trim().toUpperCase();
-        if (ticker) {
-            bolsaService.getTickerLastDate(ticker).then(lastDate => {
-                const today = new Date().toISOString().slice(0, 10);
-                if (lastDate && lastDate >= today) return;
-                const period = lastDate ? '3mo' : '2y';
-                yahooFinanceService.getHistoricalData(ticker, period)
-                    .then(r => { if (r?.data?.length) bolsaService.cacheTickerHistory(ticker, r.data); })
-                    .catch(() => {});
-            }).catch(() => {});
-        }
+        bolsaService.refreshTickerHistory(data?.ticker) // en segundo plano
+            .catch(err => logger.warn(`refreshTickerHistory [${data?.ticker}]:`, err.message ?? err));
         return { success: true };
     });
 
@@ -870,17 +860,7 @@ function registerIpcHandlers() {
         const norm = String(ticker || '').trim().toUpperCase();
         if (!norm) throw new Error('Ticker requerido');
 
-        const lastDate = await bolsaService.getTickerLastDate(norm);
-        const today = new Date().toISOString().slice(0, 10);
-        if (!lastDate || lastDate < today) {
-            try {
-                const period = lastDate ? '3mo' : '2y';
-                const result = await yahooFinanceService.getHistoricalData(norm, period);
-                if (result?.data?.length) await bolsaService.cacheTickerHistory(norm, result.data);
-            } catch (_) {}
-        }
-        const history = await bolsaService.getTickerHistoryFromDb(norm);
-        return { ticker: norm, data: history };
+        return bolsaService.getTickerHistory(norm);
     });
 
     safeHandle('bolsa-get-cr-saldo-diario', async () => {
