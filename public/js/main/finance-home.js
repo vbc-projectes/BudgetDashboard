@@ -254,7 +254,6 @@ function renderInicioEvolucion(ahorrosMes = [], ahorrosPrev = []) {
     const dangerColor = (css.getPropertyValue('--danger') || '#ef4444').trim();
     const primaryColor = (css.getPropertyValue('--primary') || '#3b82f6').trim();
     const textColor = (css.getPropertyValue('--text-secondary') || '#4b5563').trim();
-    const borderLight = (css.getPropertyValue('--border-light') || '#e5e7eb').trim();
 
     const hexToRgba = (hex, alpha) => {
         const clean = String(hex || '').replace('#', '').trim();

@@ -80,7 +80,6 @@
             actualizarFechas,
             endpoints,
             isSliderUpdateFromInputs,
-            setSliderUpdateFromInputs,
             setDateRangeSlider
         } = params || {};
 

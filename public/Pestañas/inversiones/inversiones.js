@@ -895,7 +895,6 @@ function _openImportModal(rows) {
 
     tbody.innerHTML = rows.map((r, idx) => {
         const cls = r.tipo === 'compra' ? 'color:#16a34a' : 'color:#dc2626';
-        const total = (r.cantidad * r.precio_unitario + r.comision).toFixed(2);
         return `<tr data-idx="${idx}" style="border-bottom:1px solid #f3f4f6;">
             <td style="padding:6px 10px;"><input type="checkbox" class="imp-chk" data-idx="${idx}" checked></td>
             <td style="padding:6px 10px;font-weight:600;${cls}">${r.tipo === 'compra' ? '▲' : '▼'} ${r.tipo}</td>
@@ -936,7 +935,7 @@ async function _executeImport() {
     if (confirm) { confirm.disabled = true; confirm.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${gestorIdiomas?.obtenerTexto('formularios.importando') || 'Importando…'}`; }
 
     let ok = 0, errors = 0;
-    for (const [i, r] of toImport.entries()) {
+    for (const r of toImport) {
         // Find original idx for status cell
         const origIdx = rows.indexOf(r);
         const statusEl = document.querySelector(`.imp-status-${origIdx}`);

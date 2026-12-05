@@ -7,11 +7,6 @@
         return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(v);
     }
 
-    function avg(arr) {
-        if (!arr || !arr.length) return 0;
-        return arr.reduce((a, b) => a + b, 0) / arr.length;
-    }
-
     function computeRolling(arr, win) {
         return arr.map((_, i) => {
             const slice = arr.slice(Math.max(0, i - win + 1), i + 1);
@@ -505,7 +500,6 @@
         // Categorías con presupuesto primero, luego las demás
         const withBudget    = categorias.filter(function (c) { return !!byId[c.id]; });
         const withoutBudget = categorias.filter(function (c) { return !byId[c.id]; });
-        const ordered = withBudget.concat(withoutBudget);
 
         var rows = '';
         if (withBudget.length) {

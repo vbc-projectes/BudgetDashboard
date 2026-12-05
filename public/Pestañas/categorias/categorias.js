@@ -77,7 +77,6 @@ function initCategorias() {
                 const tdNombre = tr.querySelector('.nombre-categoria');
                 const nombreActual = tdNombre.textContent;
                 const id = tr.dataset.id;
-                const tipo = tr.dataset.tipo;
 
                 // Crear input editable
                 const input = document.createElement('input');

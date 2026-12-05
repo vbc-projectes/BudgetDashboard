@@ -229,10 +229,8 @@ function setUserLabel(name) {
 function updateUserIconUI(iconClass) {
     const icon = iconClass || DEFAULT_USER_ICON;
     const button = document.getElementById('changeUserBtn');
-    const preview = document.getElementById('userIconPreview');
     const html = _renderAvatarInner(icon, '1.1rem');
     if (button)  button.innerHTML  = html;
-    if (preview) preview.innerHTML = html;
 }
 
 async function loadUserIcon(name) {

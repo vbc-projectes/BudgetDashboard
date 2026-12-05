@@ -66,7 +66,6 @@
 
         const tables = document.querySelectorAll('table tbody');
         let matchCount = 0;
-        let totalRows = 0;
 
         tables.forEach(function (tbody) {
             if (!isVisible(tbody)) return;
@@ -79,7 +78,6 @@
                     row.dataset.gsHighlighted = '1';
                     matchCount++;
                 }
-                totalRows++;
             });
         });
 

@@ -213,7 +213,6 @@ class CuentaRemuneradaService {
         const saldoSeries = [];
         const interesesMensuales = [];
         const aportacionesSeries = [];
-        let interesAcum    = 0; // acumula toda la serie (puede incluir futuro si hay fechaFin)
         let interesAcumHoy = 0; // acumula sólo hasta min(hoy, fechaFin) → para los KPIs
         let interesDelMes  = 0; // acumula interés del mes en curso para la serie de marcadores
         let saldoHoyVal   = null; // se capturará al llegar a endForHoy
@@ -251,7 +250,6 @@ class CuentaRemuneradaService {
             const tasaDiariaHoy = tasaEfectiva(fechaStr) / 100 / 365;
             if (saldo > 0) {
                 const intDiario = saldo * tasaDiariaHoy;
-                interesAcum   += intDiario;
                 interesDelMes += intDiario;
                 if (fechaStr <= endForHoy) interesAcumHoy += intDiario;
             }

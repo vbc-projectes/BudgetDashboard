@@ -405,18 +405,6 @@ class GestorTemas {
     // Constantes
     static STORAGE_KEY = 'tema';
     static DEFAULT_THEME = 'verde';
-    static CSS_PROPERTIES = [
-        'primary',
-        'primary-dark',
-        'success',
-        'danger',
-        'danger-dark',
-        'warning',
-        'info',
-        'light',
-        'bg-primary',
-        'bg-primary-dark'
-    ];
 
     constructor() {
         if (document.readyState === 'loading') {
@@ -572,31 +560,11 @@ class GestorTemas {
     }
 
     /**
-     * Obtiene la lista de temas disponibles
-     * @returns {Array} Array con id y nombre de cada tema
-     */
-    obtenerTemas() {
-        return Object.entries(TEMAS).map(([id, tema]) => ({
-            id,
-            nombre: tema.nombre
-        }));
-    }
-
-    /**
      * Obtiene el tema actualmente aplicado
      * @returns {string} Identificador del tema actual
      */
     obtenerTemaActual() {
         return this.temaActual;
-    }
-
-    /**
-     * Valida que un tema exista
-     * @param {string} nombreTema - Identificador del tema
-     * @returns {boolean} True si el tema existe
-     */
-    existeTema(nombreTema) {
-        return nombreTema in TEMAS;
     }
 }
 

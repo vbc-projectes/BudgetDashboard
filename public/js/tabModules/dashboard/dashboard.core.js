@@ -130,12 +130,6 @@ function guardarPreferenciasDashboard(nextPrefs = {}) {
     }
 }
 
-function actualizarEtiquetasSlider(desde, hasta) {
-    if (typeof dashboardDateRangeController.actualizarEtiquetasSlider === 'function') {
-        dashboardDateRangeController.actualizarEtiquetasSlider(desde, hasta);
-    }
-}
-
 function guardarRangoSeleccionado(desde, hasta) {
     if (typeof dashboardCoreUtils.guardarRangoSeleccionado === 'function') {
         dashboardCoreUtils.guardarRangoSeleccionado(DASHBOARD_RANGE_STORAGE_KEY, desde, hasta);
@@ -166,13 +160,6 @@ function syncSliderWithInputs() {
             formatearFechaDisplay
         });
     }
-}
-
-async function obtenerRangoFechasDashboard() {
-    if (typeof dashboardDateRangeController.obtenerRangoFechasDashboard === 'function') {
-        return dashboardDateRangeController.obtenerRangoFechasDashboard(endpoints);
-    }
-    return null;
 }
 
 async function initDateRangeSlider() {
@@ -533,16 +520,6 @@ function crearDataset(label, data, color, apilado = false) {
     return { label, data, borderColor: color };
 }
 
-function crearUpdateChartStats(datosOriginales, calcularFn) {
-    if (typeof dashboardChartHelpers.crearUpdateChartStats === 'function') {
-        return dashboardChartHelpers.crearUpdateChartStats(datosOriginales, calcularFn);
-    }
-    return function() {
-        const datos = calcularFn.call(this, datosOriginales);
-        if (this?.options?.plugins?.title) this.options.plugins.title.text = datos.titulo;
-    };
-}
-
 function crearSparklineKpi(canvasId, chartKey, data) {
     if (typeof dashboardChartHelpers.crearSparklineKpi === 'function') {
         dashboardChartHelpers.crearSparklineKpi(canvasId, chartKey, data);
@@ -648,15 +625,6 @@ function setDashboardLoadingState(isLoading) {
     if (loader) {
         loader.classList.toggle('hidden', !isLoading);
     }
-}
-
-function actualizarIndicadorGastosDonut(mostrar, labelBudget, labelReal) {
-    const canvas = document.getElementById('chartGastosCategoria');
-    const card = canvas ? canvas.closest('.chart-card') : null;
-    if (!card) return;
-
-    const indicator = card.querySelector('.ring-indicator');
-    if (indicator) indicator.remove();
 }
 
 // ===== Función para obtener labels traducidos =====
@@ -769,10 +737,8 @@ function obtenerLabelsTraducidos() {
             const retencionCRMes = dataTotales.map(m => m.retencion_cr || 0);
             const cuentasRemuneradasNetasMes = cuentasRemuneradasMes.map((cr, idx) => cr - retencionCRMes[idx]);
             const totalRetencionCR = retencionCRMes.reduce((sum, m) => sum + m, 0);
-            const totalCuentasRemuneradasNetas = totalCuentasRemuneradas - totalRetencionCR;
 
             const ingresosRealesMes = Array.isArray(dataAhorrosReal) ? dataAhorrosReal.map(m => m.ingresos || 0) : [];
-            const gastosRealesMes = Array.isArray(dataAhorrosReal) ? dataAhorrosReal.map(m => m.gastos || 0) : [];
             const ahorrosRealesMes = Array.isArray(dataAhorrosReal) ? dataAhorrosReal.map(m => m.ahorros || 0) : [];
 
             // Categorías (ya cargadas en paralelo)
@@ -1065,7 +1031,6 @@ function obtenerLabelsTraducidos() {
 
             const impuestosStandaloneMes = meses.map(mes => dataGastoMes?.[mes]?.['taxes'] || 0);
             const gastosConImpuestosMes = gastosMes.map((g, idx) => g + (impuestosStandaloneMes[idx] || 0));
-            const ingresosBrutosMes = ingresosMes.map((ing, idx) => ing + (impuestosMes[idx] || 0));
             const ingresosTotalesMes = ingresosMes.map((ing, idx) => ing + (cuentasRemuneradasMes[idx] || 0) + (impuestosMes[idx] || 0));
             const ingresoNetoMes = ingresosTotalesMes.map((ingBruto, idx) => ingBruto - (impuestosMes[idx] || 0));
             const incomeBruto = totalIngresos + totalCuentasRemuneradas + totalImpuestosIngresos;
@@ -1120,9 +1085,6 @@ function obtenerLabelsTraducidos() {
             }
 
             // ===== GRÁFICO INGRESOS (SERIES INGRESO) =====
-            const tituloTotales = typeof gestorIdiomas !== 'undefined'
-                ? gestorIdiomas.obtenerTexto('dashboard.totalIngresos')
-                : 'Total Ingreso';
             const chartTotalesCanvas = document.getElementById('chartTotales');
             const chartTotalesCtx = chartTotalesCanvas?.getContext?.('2d');
             const crearGradienteTotales = (color, alphaTop, alphaBottom) => {
@@ -1386,12 +1348,6 @@ function obtenerLabelsTraducidos() {
             });
             const gastosRealData = gastosLabels.map(cat => gastosRealesPorCategoria[cat] || 0);
 
-            const labelGastosBudget = typeof gestorIdiomas !== 'undefined'
-                ? gestorIdiomas.obtenerTexto('dashboard.gastos')
-                : 'Gastos';
-            const labelGastosReal = typeof gestorIdiomas !== 'undefined'
-                ? gestorIdiomas.obtenerTexto('dashboard.gastosReales')
-                : 'Gastos Reales';
 
             const gastosMap = {};
             gastosLabels.forEach((cat, idx) => {

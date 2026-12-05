@@ -4,51 +4,6 @@ let resumenData = null;
 let cargandoResumen = false;
 let _actualizarResumenController = null; // AbortController for inner detail fetches
 
-function isCuentaRemuneradaActiva(cr, mesActual) {
-    if (!cr || !cr.desde || !cr.hasta) return false;
-    return cr.desde <= mesActual && mesActual <= cr.hasta;
-}
-
-function calcularSaldoCuentaRemunerada(cr, mesActual) {
-    const monto = parseFloat(cr.monto) || 0;
-    const aportacion = parseFloat(cr.aportacion_mensual) || 0;
-    const interes = parseFloat(cr.interes) || 0;
-    const retencion = parseFloat(cr.retencion) || 0;
-    if (!cr.desde || !mesActual) return monto;
-
-    const [desdeY, desdeM] = cr.desde.split('-').map(Number);
-    const [actualY, actualM] = mesActual.split('-').map(Number);
-
-    const desdeDate = new Date(desdeY, desdeM - 1, 1);
-    const actualMonthDate = new Date(actualY, actualM - 1, 1);
-    const mesInteresDate = new Date(actualY, actualM - 2, 1); // interés hasta fin del mes anterior
-
-    const monthsDiff =
-        (actualMonthDate.getFullYear() - desdeDate.getFullYear()) * 12 +
-        (actualMonthDate.getMonth() - desdeDate.getMonth());
-
-    const aportacionesAcumuladas = Math.max(0, monthsDiff) * aportacion;
-
-    let totalInteres = 0;
-    if (interes > 0 && mesInteresDate >= desdeDate) {
-        let saldoInteres = monto;
-        const current = new Date(desdeDate);
-
-        totalInteres += saldoInteres * (interes / 100) / 12;
-        current.setMonth(current.getMonth() + 1);
-
-        while (current <= mesInteresDate) {
-            saldoInteres += aportacion;
-            totalInteres += saldoInteres * (interes / 100) / 12;
-            current.setMonth(current.getMonth() + 1);
-        }
-    }
-
-    // Aplicar retención: solo se recibe el interés neto
-    const interesNeto = totalInteres * (1 - retencion / 100);
-    return monto + aportacionesAcumuladas + interesNeto;
-}
-
 async function cargarResumenPeriodos() {
     if (switchingUser || !activeUser) return;
     if (cargandoResumen) return; // Evitar solicitudes múltiples simultáneas
@@ -107,19 +62,17 @@ async function cargarResumenPeriodos() {
                         const isFuturePeriodo = ['proximo1mes', 'proximos3meses', 'proximos6meses'].includes(periodo);
                         const { hasta: hastaRef } = getInicioDateRange(periodo);
                         const crFechaParam = (isFuturePeriodo && hastaRef) ? `&fecha=${hastaRef}` : '';
-                        const [resHucha, resCRSaldo, resBolsaPos, resSubHuchas, resSubHuchasPunt] = await Promise.all([
+                        const [resHucha, resCRSaldo, resBolsaPos, resSubHuchas] = await Promise.all([
                             fetch('/hucha', { signal }),
                             fetch(`/cuenta-remunerada/saldo-hoy?retencionDivPct=${retencionPct}${crFechaParam}`, { signal }),
                             fetch('/bolsa/posiciones', { signal }),
-                            fetch('/sub_huchas', { signal }),
-                            fetch(`/sub_huchas/total?mes=${getReferenceMonthForPeriod(periodo)}`, { signal })
+                            fetch('/sub_huchas', { signal })
                         ]);
 
                         const dataHucha = resHucha.ok ? await resHucha.json() : [];
                         const crSaldoData = resCRSaldo.ok ? await resCRSaldo.json() : null;
                         const bolsaPosiciones = resBolsaPos.ok ? await resBolsaPos.json() : [];
                         const subHuchasList = resSubHuchas.ok ? await resSubHuchas.json() : [];
-                        const subHuchasTotalData = resSubHuchasPunt.ok ? await resSubHuchasPunt.json() : { total: 0 };
 
                         const totalHuchaManual = dataHucha.reduce((acc, item) => acc + (parseFloat(item.cantidad) || 0), 0);
 
@@ -326,15 +279,11 @@ async function cargarResumenPeriodos() {
         console.error('❌ Error cargando resumen de períodos:', error);
 
         // Notify the user that data could not be loaded
-        if (typeof mostrarNotificacion === 'function') {
-            mostrarNotificacion('Error cargando los datos del resumen. Reintentando…', 'error');
-        } else {
-            const banner = document.getElementById('resumen-error-banner');
-            if (banner) {
-                banner.textContent = 'Error cargando datos. Reintentando en 5 s…';
-                banner.style.display = 'block';
-                setTimeout(() => { banner.style.display = 'none'; }, 5000);
-            }
+        const banner = document.getElementById('resumen-error-banner');
+        if (banner) {
+            banner.textContent = 'Error cargando datos. Reintentando en 5 s…';
+            banner.style.display = 'block';
+            setTimeout(() => { banner.style.display = 'none'; }, 5000);
         }
 
         // Mostrar valores por defecto si hay error

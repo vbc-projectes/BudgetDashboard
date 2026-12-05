@@ -89,7 +89,6 @@
                     const saldo = calcularSaldo(sh, puntH);
                     const objetivo = sh.objetivo ? Number(sh.objetivo) : null;
                     const pct = objetivo && objetivo > 0 ? Math.min(100, (saldo / objetivo) * 100) : null;
-                    const color = sh.color || '#4f8ef7';
                     const icono = sh.icono || '';
 
                     // Progress bar cell

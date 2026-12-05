@@ -204,16 +204,4 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-// Reemplazar alert y confirm nativos (opcional, comentado por defecto)
-// Descomenta las siguientes líneas si quieres que alert() y confirm() usen automáticamente los modales
-/*
-window.alert = async function(message) {
-    await showAlert(message);
-};
-
-window.confirm = async function(message) {
-    return await showConfirm(message);
-};
-*/
-
 console.log('✅ Sistema de modales personalizados cargado');

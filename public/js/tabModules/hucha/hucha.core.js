@@ -294,10 +294,3 @@ async function cargarSubHuchas() {
         await huchaSubhuchasController.cargarSubHuchas();
     }
 }
-
-// Inicialización al cargar DOM
-document.addEventListener('DOMContentLoaded', () => {
-    if (document.getElementById('tablaHucha')) {
-        cargarHucha();
-    }
-});

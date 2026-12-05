@@ -502,7 +502,6 @@ async function getCategoriasPeriodo(desde, hasta) {
         throw new Error("Debes enviar desde y hasta en formato YYYY-MM-DD");
     }
 
-    const desdeDate = new Date(desde);
     const hastaDate = new Date(hasta);
 
     // Gastos puntuales (sin IPC)
