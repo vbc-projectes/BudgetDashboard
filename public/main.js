@@ -118,7 +118,13 @@ const _bar = {
     }
 };
 
+// BUG-19: cada carga tiene un número; si mientras espera empieza otra, la vieja
+// se abandona y no toca el DOM (antes ganaba la que terminaba última).
+let tabLoadSeq = 0;
+
 async function loadTab(tabId) {
+    const seq = ++tabLoadSeq;
+    const vigente = () => seq === tabLoadSeq;
     try {
         const currentTab = document.querySelector('.tablink.active');
         if (currentTab?.dataset?.tab === 'importacionBancaria' && typeof window.persistirBorradorImportacion === 'function') {
@@ -140,7 +146,8 @@ async function loadTab(tabId) {
         _bar.start();
         tabContent.classList.add('tab-leaving');
         await new Promise(resolve => setTimeout(resolve, 220));
-        
+        if (!vigente()) return;
+
         const nextTabPath = TAB_TEMPLATE_PATHS[tabId] || `Pestañas/${tabId}/${tabId}.html`;
         let res = await fetch(nextTabPath);
         if (!res.ok) {
@@ -154,6 +161,7 @@ async function loadTab(tabId) {
             throw new Error(`No se pudo cargar la pestaña ${tabId}`);
         }
         const html = await res.text();
+        if (!vigente()) return;
         
         // Restaurar scroll ANTES de cambiar el contenido
         const savedPosition = scrollPositions[tabId] || 0;
@@ -199,6 +207,8 @@ async function loadTab(tabId) {
             if (typeof initInversiones !== 'undefined') await initInversiones();
         }
 
+        if (!vigente()) return;
+
         // Añadir filtros por columna a las tablas de la pestaña.
         initTableSearchers(tabContent);
         
@@ -212,6 +222,7 @@ async function loadTab(tabId) {
         }));
 
     } catch (error) {
+        if (!vigente()) return;
         console.error(`❌ Error cargando pestaña ${tabId}:`, error);
         tabContent.classList.remove('tab-leaving', 'tab-entering');
         _bar.done();

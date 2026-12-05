@@ -131,14 +131,8 @@
             return;
         }
 
-        // Alt+1-8 — switch tabs
-        if (e.altKey && /^[1-8]$/.test(e.key)) {
-            e.preventDefault();
-            const tabLinks = document.querySelectorAll('.sidebar .tablink');
-            const idx = parseInt(e.key, 10) - 1;
-            if (tabLinks[idx]) tabLinks[idx].click();
-            return;
-        }
+        // Alt+1..9 lo gestiona initKeyboardNavigation (main.js). BUG-19: aquí
+        // estaba repetido y cada atajo cargaba la pestaña dos veces.
     });
 
     // ===== Backup download =====
