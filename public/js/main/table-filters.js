@@ -237,14 +237,6 @@ function actualizarResumenFiltrosTabla(table, filterControls) {
 }
 
 
-function escaparCsvValor(value) {
-    const raw = String(value ?? '').replace(/\r?\n|\r/g, ' ').trim();
-    if (raw.includes('"') || raw.includes(',') || raw.includes(';')) {
-        return `"${raw.replace(/"/g, '""')}"`;
-    }
-    return raw;
-}
-
 function exportarFilasVisiblesTabla(table) {
     if (!table || !table.id) return;
 
@@ -261,27 +253,11 @@ function exportarFilasVisiblesTabla(table) {
         return;
     }
 
-    const lines = [];
-    lines.push(exportColumns.map((column) => escaparCsvValor(column.label)).join(';'));
-    rows.forEach((row) => {
-        const values = exportColumns.map((column) => {
-            const text = row.cells?.[column.index]?.textContent || '';
-            return escaparCsvValor(text);
-        });
-        lines.push(values.join(';'));
-    });
-
-    const csvContent = lines.join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    const dateLabel = window.Fechas.fechaLocal();
-    link.href = url;
-    link.download = `${table.id}-${dateLabel}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    const filas = [
+        exportColumns.map((column) => column.label),
+        ...rows.map((row) => exportColumns.map((column) => row.cells?.[column.index]?.textContent || ''))
+    ];
+    window.Csv.descargar(`${table.id}-${window.Fechas.fechaLocal()}.csv`, filas);
 
     if (typeof window.notifySuccess === 'function') {
         window.notifySuccess(obtenerTextoExportacionOk());

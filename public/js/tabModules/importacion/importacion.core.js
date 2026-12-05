@@ -1384,11 +1384,6 @@ function exportarDatos() {
         return;
     }
 
-    const csvCell = (value) => {
-        const text = String(value ?? '');
-        return `"${text.replace(/"/g, '""')}"`;
-    };
-
     const formatearFechaCsv = (fecha) => {
         if (!fecha) return '';
         const date = (fecha instanceof Date) ? fecha : new Date(fecha);
@@ -1405,18 +1400,7 @@ function exportarDatos() {
         d.tipo
     ]);
 
-    let csv = headers.map(csvCell).join(',') + '\n';
-    rows.forEach(row => {
-        csv += row.map(csvCell).join(',') + '\n';
-    });
-
-    // Descargar
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `analisis_bancario_${formatearFechaCsv(new Date())}.csv`;
-    link.click();
-    URL.revokeObjectURL(link.href);
+    window.Csv.descargar(`analisis_bancario_${formatearFechaCsv(new Date())}.csv`, [headers, ...rows], ',');
 
     // Aviso de éxito eliminado por requerimiento
 }
@@ -1431,25 +1415,14 @@ function descargarErroresValidacion() {
         return;
     }
 
-    const csvCell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
     const headers = ['Fila', 'Concepto', 'Importe', 'Errores'];
-
-    let csv = headers.map(csvCell).join(',') + '\n';
-    errores.forEach((item) => {
-        csv += [
-            item.fila || '',
-            item.concepto || '',
-            item.importeOriginal ?? '',
-            Array.isArray(item.errores) ? item.errores.join('; ') : ''
-        ].map(csvCell).join(',') + '\n';
-    });
-
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `importacion_errores_${fechaLocalISO(new Date())}.csv`;
-    link.click();
-    URL.revokeObjectURL(link.href);
+    const filas = errores.map((item) => [
+        item.fila || '',
+        item.concepto || '',
+        item.importeOriginal ?? '',
+        Array.isArray(item.errores) ? item.errores.join('; ') : ''
+    ]);
+    window.Csv.descargar(`importacion_errores_${fechaLocalISO(new Date())}.csv`, [headers, ...filas], ',');
 }
 
 async function mostrarSeleccionCategorias() {

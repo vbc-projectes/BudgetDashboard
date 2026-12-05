@@ -439,16 +439,9 @@ function cargarIngresosForm() {
             if (!res.ok) return showAlert('Error al obtener el informe fiscal');
             const datos = await res.json();
             if (!datos.length) return showAlert('No hay datos de intereses para exportar');
-            const header = 'Año;Interés bruto (€);Retención (%);Interés neto (€)';
-            const rows = datos.map(d => `${d.anio};${d.interes_bruto.toFixed(2)};${d.retencion_pct.toFixed(2)};${d.interes_neto.toFixed(2)}`);
-            const csv = [header, ...rows].join('\n');
-            const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
-            const url  = URL.createObjectURL(blob);
-            const a    = document.createElement('a');
-            a.href     = url;
-            a.download = `informe_fiscal_CR_${new Date().getFullYear()}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
+            const header = ['Año', 'Interés bruto (€)', 'Retención (%)', 'Interés neto (€)'];
+            const rows = datos.map(d => [d.anio, d.interes_bruto.toFixed(2), d.retencion_pct.toFixed(2), d.interes_neto.toFixed(2)]);
+            window.Csv.descargar(`informe_fiscal_CR_${new Date().getFullYear()}.csv`, [header, ...rows]);
         } catch (err) {
             showAlert('Error al exportar el informe fiscal');
         }
