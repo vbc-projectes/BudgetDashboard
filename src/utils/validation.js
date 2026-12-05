@@ -28,10 +28,16 @@ function validateImportItem(item) {
     }
 }
 
-function badRequest(message) {
+/** Error con estado HTTP; `code` (MAYÚSCULAS) lo devuelve el errorHandler al cliente. */
+function httpError(status, message, code) {
     const err = new Error(message);
-    err.status = 400;
+    err.status = status;
+    if (code) err.code = code;
     return err;
+}
+
+function badRequest(message) {
+    return httpError(400, message);
 }
 
 // SEG-03: el icono se pinta en el selector de perfil, así que solo se admite un
@@ -45,4 +51,4 @@ function normalizeUserIcon(icon) {
     return value;
 }
 
-module.exports = { validateImportItem, normalizeUserIcon, badRequest };
+module.exports = { validateImportItem, normalizeUserIcon, badRequest, httpError };

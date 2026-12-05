@@ -3,8 +3,6 @@
  */
 
 const { ipcMain, BrowserWindow } = require('electron');
-const fs = require('fs');
-const path = require('path');
 const db = require('../config/database');
 const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
 const { calcularInteresGenerado, generarDescripcionRandom } = require('../utils/calculations');
@@ -73,15 +71,6 @@ function getActiveUser() {
 function setActiveUser(name) {
     currentUser = name;
     saveLastUser(name);
-}
-
-function getUploadsDir() {
-    const user = getActiveUser();
-    if (!user) {
-        throw new Error('Usuario no seleccionado');
-    }
-    const paths = ensureUserFolders(user);
-    return paths.uploadsDir;
 }
 
 /**
@@ -699,124 +688,13 @@ function registerIpcHandlers() {
     });
 
     // ============= IMPORTACION BANCARIA =============
-    
-    safeHandle('import-list', async () => {
-        try {
-            const uploadsDir = getUploadsDir();
-            
-            if (!fs.existsSync(uploadsDir)) {
-                fs.mkdirSync(uploadsDir, { recursive: true });
-            }
+    // Misma lógica que /api/importacion/* (importFilesService).
+    const importFiles = require('../services/importFilesService');
 
-            const archivos = fs.readdirSync(uploadsDir);
-            
-            const lista = archivos.map(archivo => {
-                const rutaCompleta = path.join(uploadsDir, archivo);
-                const stats = fs.statSync(rutaCompleta);
-                
-                // Intentar extraer timestamp del nombre (formato: timestamp_nombre.ext)
-                const parts = archivo.split('_');
-                const timestamp = parseInt(parts[0]);
-                
-                let nombre, fechaGuardado;
-                
-                // Si el primer segmento es un timestamp válido (número de 13 dígitos)
-                if (!isNaN(timestamp) && timestamp.toString().length === 13) {
-                    nombre = archivo.substring(timestamp.toString().length + 1); // Sin timestamp
-                    fechaGuardado = new Date(timestamp).toISOString();
-                } else {
-                    // Archivo sin timestamp, usar nombre completo y fecha de modificación
-                    nombre = archivo;
-                    fechaGuardado = stats.mtime.toISOString();
-                }
-                
-                return {
-                    id: archivo,
-                    nombre,
-                    archivo: archivo,
-                    fechaGuardado,
-                    tamaño: stats.size,
-                    tipo: path.extname(archivo).toLowerCase()
-                };
-            }).sort((a, b) => new Date(b.fechaGuardado) - new Date(a.fechaGuardado));
-            
-            logger.debug(`import-list: ${lista.length} files`);
-            return { success: true, archivos: lista };
-        } catch (error) {
-            logger.error('import-list failed:', error.message ?? error);
-            throw error;
-        }
-    });
-
-    safeHandle('import-content', async (event, id) => {
-        logger.debug('import-content called, id:', id);
-        
-        // Asegurar que id es un string
-        const idStr = String(id);
-        const rutaArchivo = path.join(getUploadsDir(), idStr);
-        
-        if (!fs.existsSync(rutaArchivo)) {
-            throw new Error('Archivo no encontrado: ' + idStr);
-        }
-        
-        const contenido = fs.readFileSync(rutaArchivo, 'base64');
-        
-        // Extraer nombre sin timestamp si existe
-        let nombreSinTimestamp = idStr;
-        const parts = idStr.split('_');
-        const timestamp = parseInt(parts[0]);
-        
-        // Si tiene timestamp válido, quitarlo del nombre
-        if (!isNaN(timestamp) && timestamp.toString().length === 13) {
-            nombreSinTimestamp = idStr.substring(timestamp.toString().length + 1);
-        }
-        
-        logger.debug('import-content served:', idStr);
-        return { success: true, nombre: nombreSinTimestamp, contenido };
-    });
-
-    safeHandle('import-delete', async (event, id) => {
-        logger.debug('import-delete called, id:', id);
-        
-        // Asegurar que id es un string
-        const idStr = String(id);
-        const rutaArchivo = path.join(getUploadsDir(), idStr);
-        
-        if (!fs.existsSync(rutaArchivo)) {
-            throw new Error('Archivo no encontrado: ' + idStr);
-        }
-        
-        fs.unlinkSync(rutaArchivo);
-        logger.debug('import-delete done:', idStr);
-        return { success: true };
-    });
-
-    safeHandle('import-save', async (event, data) => {
-        const { filename, contenido } = data;
-        if (!filename || !contenido) {
-            throw new Error('Filename y contenido son requeridos');
-        }
-
-        const uploadsDir = getUploadsDir();
-        
-        // Asegurar que el directorio existe
-        if (!fs.existsSync(uploadsDir)) {
-            fs.mkdirSync(uploadsDir, { recursive: true });
-        }
-        
-        // Generar nombre único para el archivo
-        const timestamp = Date.now();
-        const sanitizedName = filename.replace(/\s+/g, '_');
-        const uniqueFilename = `${timestamp}_${sanitizedName}`;
-        const filePath = path.join(uploadsDir, uniqueFilename);
-        
-        // Guardar archivo físico
-        const buffer = Buffer.from(contenido, 'base64');
-        fs.writeFileSync(filePath, buffer);
-        logger.debug(`import-save stored: ${uniqueFilename}`);
-        
-        return { success: true, message: 'Archivo guardado correctamente', filename: uniqueFilename };
-    });
+    safeHandle('import-list', async () => importFiles.listar(getActiveUser()));
+    safeHandle('import-content', async (event, id) => importFiles.contenido(getActiveUser(), id));
+    safeHandle('import-delete', async (event, id) => importFiles.eliminar(getActiveUser(), id));
+    safeHandle('import-save', async (event, data) => importFiles.guardar(getActiveUser(), data));
 
     // ============= BOLSA / INVERSIONES =============
 

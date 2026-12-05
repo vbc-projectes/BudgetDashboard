@@ -89,6 +89,13 @@ function setDefaultDb(dbPath) {
 	currentDbPath = pathOf.get(conn);
 }
 
+/** Cierra las conexiones por sesión salvo la de por defecto (apagado y tests). */
+async function closePool() {
+	const conns = [...new Set(pool.values())].filter(c => c !== currentDb);
+	pool.clear();
+	await Promise.all(conns.map(c => new Promise(resolve => c.close(() => resolve()))));
+}
+
 function runWithDb(conn, fn) {
 	return scope.run({ conn }, fn);
 }
@@ -112,6 +119,7 @@ const dbProxy = new Proxy({}, {
 		if (prop === '__openDb') return openDb;
 		if (prop === '__setDefaultDb') return setDefaultDb;
 		if (prop === '__runWithDb') return runWithDb;
+		if (prop === '__closePool') return closePool;
 
 		const active = getDb();
 		if (!active) {

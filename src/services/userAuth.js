@@ -8,18 +8,12 @@
 'use strict';
 
 const { hasUserPin, verifyUserPin } = require('../config/userManager');
+const { httpError } = require('../utils/validation');
 
 const FALLOS_LIBRES = 5;
 const BLOQUEO_BASE_MS = 30 * 1000;
 const BLOQUEO_MAX_MS = 15 * 60 * 1000;
 const fallos = new Map(); // usuario -> { count, until }
-
-function httpError(status, message, code) {
-    const err = new Error(message);
-    err.status = status;
-    err.code = code;
-    return err;
-}
 
 /** Lanza 403 (PIN_INVALID) o 429 (PIN_LOCKED) si el PIN no es válido. */
 function checkPin(name, pin) {
@@ -57,4 +51,4 @@ function _resetIntentos() {
     fallos.clear();
 }
 
-module.exports = { checkPin, assertProfileAccess, httpError, _resetIntentos };
+module.exports = { checkPin, assertProfileAccess, _resetIntentos };

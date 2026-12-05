@@ -32,6 +32,7 @@ beforeAll(async () => {
 afterAll(async () => {
     await new Promise(r => server.close(r));
     await db.__setDbPath(':memory:');
+    await db.__closePool();
     fs.rmSync(tmp, { recursive: true, force: true });
 });
 
