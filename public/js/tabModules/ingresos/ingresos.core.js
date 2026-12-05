@@ -221,7 +221,12 @@ function cargarIngresosForm() {
     // ── Modal CR Config: estado ─────────────────────────────────────────────
     let _crConfigId = null;
 
+    // BUG-20: el modal se mueve a <body> al abrirse (ver abrirModalCRConfig). El de
+    // una visita anterior quedaba allí: IDs duplicados, se leían sus inputs y podía
+    // seguir abierto sobre otra pestaña. Se quita al entrar y al salir.
+    document.querySelectorAll('body > #modalCRConfig').forEach(m => m.remove());
     const modalCRConfig = document.getElementById('modalCRConfig');
+    window.__tabCleanup = () => modalCRConfig?.remove();
     document.getElementById('modalCRConfigClose')?.addEventListener('click', () => {
         modalCRConfig.style.display = 'none';
         _crConfigId = null;
