@@ -71,12 +71,17 @@
     /**
      * Interés de cada cuenta remunerada repartido por categoría, en proporción
      * a los días de la cuenta que caen dentro del periodo [desde, hasta].
+     * Una cuenta abierta (sin hasta o '9999-12') llega hasta el mes en curso,
+     * igual que su interes_generado; antes se repartía hasta el año 9999 y su
+     * interés en el periodo salía casi cero (BUG-44).
      */
-    function interesCuentasPorCategoria(cuentas, desde, hasta) {
+    function interesCuentasPorCategoria(cuentas, desde, hasta, hoy = new Date()) {
         const porCategoria = {};
+        const finCuentaAbierta = new Date(hoy.getFullYear(), hoy.getMonth(), 28);
         (Array.isArray(cuentas) ? cuentas : []).forEach(cr => {
             const crDesde = new Date(cr.desde + "-28");
-            const crHasta = cr.hasta ? new Date(cr.hasta + "-28") : new Date(9999, 11, 31);
+            const abierta = !cr.hasta || cr.hasta === '9999-12';
+            const crHasta = abierta ? finCuentaAbierta : new Date(cr.hasta + "-28");
             const desdeDate = new Date(desde);
             const hastaDate = new Date(hasta);
 

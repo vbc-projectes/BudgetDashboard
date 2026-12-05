@@ -68,3 +68,15 @@ test('interés de la CR: proporcional a los días dentro del periodo, por catego
     expect(mitad.Intereses).toBeLessThan(65);
     expect(window.DashboardData.interesCuentasPorCategoria(null, '2026-01-01', '2026-02-01')).toEqual({});
 });
+
+test('BUG-44: una cuenta abierta reparte su interés hasta hoy, no hasta el año 9999', () => {
+    // interes_generado de una cuenta abierta es el acumulado hasta el mes en curso (BUG-43)
+    const hoy = new Date(2026, 11, 15);
+    const abiertas = [
+        { categoria: 'Sin fin', desde: '2026-01', hasta: '9999-12', interes_generado: 110 },
+        { categoria: 'Sin hasta', desde: '2026-01', hasta: null, interes_generado: 110 }
+    ];
+    const r = window.DashboardData.interesCuentasPorCategoria(abiertas, '2026-01-28', '2026-12-31', hoy);
+    expect(r['Sin fin']).toBeCloseTo(110, 0);
+    expect(r['Sin hasta']).toBeCloseTo(110, 0);
+});
