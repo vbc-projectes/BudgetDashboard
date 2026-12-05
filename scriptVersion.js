@@ -4,7 +4,6 @@ const readline = require('readline/promises');
 const { spawnSync } = require('child_process');
 
 const packageJsonPath = path.join(process.cwd(), 'package.json');
-const distPath = path.join(process.cwd(), 'dist');
 const releaseNotesPath = path.join(process.cwd(), 'release-notes.json');
 
 function run(command, args) {
@@ -192,64 +191,6 @@ function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
-function killAppProcesses() {
-  const processes = ['DashboardEconomic.exe', 'electron.exe', 'Electron.exe'];
-  for (const proc of processes) {
-    spawnSync('taskkill', ['/F', '/IM', proc, '/T'], { shell: false });
-  }
-}
-
-function cleanPreviousBuilds() {
-  if (!fs.existsSync(distPath)) return;
-
-  console.log('\nCerrando procesos Electron antes de limpiar...');
-  killAppProcesses();
-  sleep(2000);
-
-  console.log(`Limpiando builds anteriores en: ${distPath}`);
-  try {
-    fs.rmSync(distPath, { recursive: true, force: true });
-  } catch (err) {
-    if (err.code === 'EBUSY' || err.code === 'EPERM') {
-      console.warn(`Archivos aún bloqueados (${err.code}), reintentando en 3 segundos...`);
-      sleep(3000);
-      try {
-        fs.rmSync(distPath, { recursive: true, force: true });
-      } catch {
-        console.warn('No se pudo limpiar dist/ completamente. Continuando de todos modos...');
-      }
-    } else {
-      throw err;
-    }
-  }
-}
-
-function createGithubRelease(tag, isPrerelease) {
-  const args = ['release', 'create', tag, '--title', tag];
-
-  if (isPrerelease) {
-    args.push('--prerelease');
-  } else {
-    args.push('--latest');
-  }
-
-  if (fs.existsSync(releaseNotesPath)) {
-    const notes = JSON.parse(fs.readFileSync(releaseNotesPath, 'utf8'));
-    const lines = [];
-    if (notes.newFeatures && notes.newFeatures.length > 0) {
-      lines.push('## New Features');
-      notes.newFeatures.forEach((f) => lines.push(`- ${f}`));
-    }
-    if (notes.bugFixes && notes.bugFixes.length > 0) {
-      lines.push('## Bug Fixes');
-      notes.bugFixes.forEach((f) => lines.push(`- ${f}`));
-    }
-    args.push('--notes', lines.length > 0 ? lines.join('\n') : '');
-  }
-
-  run('gh', args);
-}
-
 const DOCKER_USER = 'cpachecoperello';
 const DOCKER_IMAGE = `${DOCKER_USER}/dashboardeconomic`;
 
@@ -345,10 +286,6 @@ async function main() {
     console.log(`Se detectaron tags existentes, se uso el siguiente ${bumpType} disponible.`);
   }
 
-  cleanPreviousBuilds();
-
-  run('npm', ['run', 'dist']);
-
   run('git', ['add', 'package.json']);
   stageReleaseNotesIfPresent();
 
@@ -362,7 +299,9 @@ async function main() {
   run('git', ['push', 'origin']);
   run('git', ['push', 'origin', tag]);
 
-  createGithubRelease(tag, tagSuffix !== '');
+  // REP-05: los instaladores y la release de GitHub los publica el workflow
+  // .github/workflows/release.yml al recibir el tag (antes se creaba dos veces).
+  console.log('El workflow de GitHub compilará los instaladores y publicará la release.');
 
   buildAndPushDocker(nextVersion, tagSuffix);
 

@@ -204,5 +204,7 @@ jobs:
           name: ${{ steps.release_notes.outputs.release_name }}
           body_path: release-body.txt
           files: artifacts/**/*
+          # Los tags de develop (vX.Y.Z-snapshot) son prerelease.
+          prerelease: ${{ contains(github.ref_name, '-') }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

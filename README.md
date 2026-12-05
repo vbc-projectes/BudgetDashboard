@@ -85,12 +85,12 @@ docs/                   developer documentation
 
 ## Release
 
-`npm run scriptVersion` (interactive) does the whole release:
+`npm run scriptVersion` (interactive) starts a release:
 1. Asks for the bump type and the release notes, then updates `package.json` and `release-notes.json`.
-2. Builds locally (`npm run dist`), commits `chore: version X.Y.Z`, creates the tag and pushes. On `develop` the tag gets the `-snapshot` suffix.
-3. Creates the GitHub release (`gh`) and builds and pushes the Docker image (`latest`, or `develop` for snapshots).
+2. Commits `chore: version X.Y.Z`, creates the tag and pushes. On `develop` the tag gets the `-snapshot` suffix.
+3. Builds and pushes the Docker image (`latest`, or `develop` for snapshots).
 
-Pushing a `v*.*.*` tag also triggers `.github/workflows/release.yml`, which runs the tests, builds Windows, Linux and macOS installers in CI, and publishes them to the release.
+The pushed `v*.*.*` tag triggers `.github/workflows/release.yml`, the only place that builds the installers: it runs the tests, builds Windows, Linux and macOS installers and publishes the GitHub release (as a prerelease for `-snapshot` tags). The script no longer builds locally or calls `gh release`.
 
 To delete a tag locally and remotely: `git tag -d vX.Y.Z; git push origin :refs/tags/vX.Y.Z`.
 
