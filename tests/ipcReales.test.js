@@ -330,30 +330,6 @@ describe('IPC CRUD - todas las tablas', () => {
         expect(deleted).toBeUndefined();
     });
 
-    test('assets: add/update/delete', async () => {
-        await call('add-asset', {
-            company: 'Empresa Test',
-            ticker: 'TST',
-            shares: 2,
-            purchase_price: 100
-        });
-
-        const row = await dbGet(db, "SELECT id FROM assets LIMIT 1");
-        await call('update-asset', {
-            id: row.id,
-            company: 'Empresa Editada',
-            ticker: 'TST',
-            shares: 3,
-            purchase_price: 110
-        });
-        const updated = await dbGet(db, "SELECT company, shares FROM assets WHERE id = ?", [row.id]);
-        expect(updated.company).toBe('Empresa Editada');
-
-        await call('delete-asset', { id: row.id });
-        const deleted = await dbGet(db, "SELECT id FROM assets WHERE id = ?", [row.id]);
-        expect(deleted).toBeUndefined();
-    });
-
     test('usuarios: carpetas y datos aislados', async () => {
         const userA = `test_user_a_${Date.now()}`;
         const userB = `test_user_b_${Date.now()}`;

@@ -152,12 +152,6 @@ window.API = {
             'POST:/update/cuenta_remunerada':      () => api.updateCuentaRemunerada(body),
             'POST:/delete/cuenta_remunerada':      () => api.deleteCuentaRemunerada(body),
             'POST:/cuenta_remunerada/set-link':    () => api.setCuentaRemuneradaLink(body),
-            // Assets (legacy)
-            'GET:/assets':                         () => api.getAssets(),
-            'POST:/add/asset':                     () => api.addAsset(body),
-            'POST:/update/asset':                  () => api.updateAsset(body),
-            'POST:/delete/asset':                  () => api.deleteAsset(body),
-            'POST:/sell/asset':                    () => api.sellAsset(body),
             // Dashboard
             'GET:/dashboard':                      () => api.getDashboard(),
             'GET:/dashboard-real':                 () => api.getDashboardReal(),
@@ -174,12 +168,9 @@ window.API = {
             'GET:/bolsa/operaciones':              () => api.bolsaGetOperaciones(),
             'POST:/bolsa/operaciones':             () => api.bolsaAddOperacion(body),
             'GET:/bolsa/dividendos':               () => api.bolsaGetDividendos(),
-            'POST:/bolsa/dividendos':              () => api.bolsaAddDividendo(body),
             'GET:/bolsa/posiciones':               () => api.bolsaGetPosiciones(),
             'GET:/bolsa/resumen':                  () => api.bolsaGetResumen(),
             'GET:/bolsa/estadisticas':             () => api.bolsaGetEstadisticas(),
-            'GET:/bolsa/desglose-sector':          () => api.bolsaGetDesgloseSector(),
-            'GET:/bolsa/estadisticas-fiscales':    () => api.bolsaGetEstadisticasFiscales(),
             'POST:/bolsa/sync-dividendos':         () => api.bolsaSyncDividendos(),
             'GET:/bolsa/cuenta-remunerada/saldo-diario': () => api.bolsaGetCRSaldoDiario(),
             'GET:/cuenta-remunerada/saldo-hoy':    () => api.getCRSaldoHoy({ retencionDivPct: params.get('retencionDivPct'), fecha: params.get('fecha') }),
@@ -233,9 +224,6 @@ window.API = {
         if (method === 'GET' && (m = basePath.match(/^\/asset-history\/(.+)$/)))
             return api.getAssetHistory(decodeURIComponent(m[1]), params.get('period') || '1y');
 
-        if (method === 'GET' && (m = basePath.match(/^\/asset-metadata\/(.+)$/)))
-            return api.getAssetMetadata(decodeURIComponent(m[1]));
-
         if (method === 'GET' && (m = basePath.match(/^\/sub_huchas\/(\d+)\/puntuales$/)))
             return api.getSubHuchaPuntuales(Number(m[1]));
 
@@ -250,11 +238,6 @@ window.API = {
 
         if (method === 'DELETE' && (m = basePath.match(/^\/bolsa\/operaciones\/(\d+)$/)))
             return api.bolsaDeleteOperacion(Number(m[1]));
-
-        if ((m = basePath.match(/^\/bolsa\/dividendos\/(\d+)$/))) {
-            if (method === 'PUT')    return api.bolsaUpdateDividendo({ ...body, id: Number(m[1]) });
-            if (method === 'DELETE') return api.bolsaDeleteDividendo(Number(m[1]));
-        }
 
         if (method === 'GET' && (m = basePath.match(/^\/bolsa\/ticker-history\/(.+)$/)))
             return api.bolsaGetTickerHistory(decodeURIComponent(m[1]));

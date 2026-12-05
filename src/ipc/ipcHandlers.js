@@ -697,105 +697,7 @@ function registerIpcHandlers() {
         return await service.getInformeFiscal();
     });
 
-    // ============= ASSETS (Yahoo Finance) =============
-    
-    safeHandle('get-assets', async () => {
-        const rows = await dbAll(db, `
-            SELECT a.*, c.nombre as categoria
-            FROM assets a
-            JOIN categorias c ON a.categoria_id = c.id
-            ORDER BY a.created_at DESC
-        `);
-        return rows || [];
-    });
-
-    safeHandle('add-asset', async (event, data) => {
-        const { company, ticker, shares, purchase_price } = data;
-        if (!company || !ticker || !shares || !purchase_price) {
-            throw new Error('Todos los campos son requeridos');
-        }
-        
-        // Obtener o crear categoría Assets
-        let cat = await dbGet(db, 'SELECT id FROM categorias WHERE nombre=? AND tipo="ingreso"', ['Assets']);
-        if (!cat || !cat.id) {
-            await dbRun(db, 'INSERT INTO categorias (nombre, tipo) VALUES (?, ?)', ['Assets', 'ingreso']);
-            cat = await dbGet(db, 'SELECT id FROM categorias WHERE nombre=? AND tipo="ingreso"', ['Assets']);
-        }
-        
-        await dbRun(db, 
-            "INSERT INTO assets (company, ticker, shares, purchase_price, categoria_id) VALUES (?, ?, ?, ?, ?)",
-            [company, ticker, parseFloat(shares), parseFloat(purchase_price), cat.id]
-        );
-        return { success: true };
-    });
-
-    safeHandle('update-asset', async (event, data) => {
-        const { id, company, ticker, shares, purchase_price } = data;
-        if (!id) {
-            throw new Error('ID es requerido');
-        }
-        
-        // Obtener o crear categoría Assets
-        let cat = await dbGet(db, 'SELECT id FROM categorias WHERE nombre=? AND tipo="ingreso"', ['Assets']);
-        if (!cat || !cat.id) {
-            await dbRun(db, 'INSERT INTO categorias (nombre, tipo) VALUES (?, ?)', ['Assets', 'ingreso']);
-            cat = await dbGet(db, 'SELECT id FROM categorias WHERE nombre=? AND tipo="ingreso"', ['Assets']);
-        }
-        
-        await dbRun(db,
-            "UPDATE assets SET company=?, ticker=?, shares=?, purchase_price=?, categoria_id=? WHERE id=?",
-            [company, ticker, parseFloat(shares), parseFloat(purchase_price), cat.id, id]
-        );
-        return { success: true };
-    });
-
-    safeHandle('delete-asset', async (event, data) => {
-        const { id } = data;
-        if (!id) {
-            throw new Error('ID es requerido');
-        }
-        await dbRun(db, "DELETE FROM assets WHERE id = ?", [id]);
-        return { success: true };
-    });
-
-    safeHandle('sell-asset', async (event, data) => {
-        const { id, sale_price } = data;
-        if (!id || !sale_price) {
-            throw new Error('ID y precio de venta son requeridos');
-        }
-
-        const asset = await dbGet(db, "SELECT * FROM assets WHERE id = ?", [id]);
-        if (!asset) {
-            throw new Error('Asset no encontrado');
-        }
-
-        const totalInvested = asset.shares * asset.purchase_price;
-        const totalSale = asset.shares * sale_price;
-        const profit = totalSale - totalInvested;
-
-        // Eliminar el asset
-        await dbRun(db, "DELETE FROM assets WHERE id = ?", [id]);
-
-        // Registrar la ganancia o pérdida como ingreso/gasto puntual
-        const categoria_id = asset.categoria_id;
-        const fecha = new Date().toISOString().slice(0, 10);
-        
-        if (profit >= 0) {
-            // Registrar como ingreso
-            await dbRun(db,
-                "INSERT INTO ingresos_puntuales (fecha, descripcion, monto, categoria_id) VALUES (?, ?, ?, ?)",
-                [fecha, `Venta ${asset.ticker}: Ganancia`, profit, categoria_id]
-            );
-        } else {
-            // Registrar como gasto
-            await dbRun(db,
-                "INSERT INTO gastos_puntuales (fecha, descripcion, monto, categoria_id) VALUES (?, ?, ?, ?)",
-                [fecha, `Venta ${asset.ticker}: Pérdida`, Math.abs(profit), categoria_id]
-            );
-        }
-
-        return { success: true, profit };
-    });
+    // ============= PRECIOS DE MERCADO (Yahoo Finance) =============
 
     safeHandle('get-asset-price', async (event, ticker) => {
         const safeTicker = String(ticker || '').trim().toUpperCase();
@@ -1079,18 +981,6 @@ function registerIpcHandlers() {
     safeHandle('bolsa-sync-dividendos', async () => {
         const result = await bolsaService.syncDividendosAuto(yahooFinanceService);
         return { success: true, stats: result.stats, totalAdded: result.totalAdded, totalUpdated: result.totalUpdated };
-    });
-
-    safeHandle('bolsa-get-desglose-sector', async () => {
-        return await bolsaService.getDesgloseSector();
-    });
-
-    safeHandle('bolsa-get-estadisticas-fiscales', async () => {
-        return await bolsaService.getEstadisticasFiscales();
-    });
-
-    safeHandle('asset-get-metadata', async (event, ticker) => {
-        return await yahooFinanceService.getAssetMetadata(ticker);
     });
 
     // ============= DASHBOARD EXTENSIONES =============
