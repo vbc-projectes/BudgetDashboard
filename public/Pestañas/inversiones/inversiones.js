@@ -189,12 +189,12 @@ async function _renderCartera() {
 
     await Promise.all(_inv.posiciones.map(async pos => {
         const precio = await _getPrice(pos.ticker);
-        if (precio === null) return;
-        const valor = precio * pos.cantidad;
-        const pnl   = valor - pos.coste_total;
+        // BUG-13: sin precio la posición vale su coste (como en Hucha y el widget);
+        // si se omitía, su coste seguía en "invertido" y salía una pérdida falsa.
+        const valor = precio === null ? Number(pos.coste_total) || 0 : precio * pos.cantidad;
         totalValor          += valor;
         allocData[pos.ticker] = valor;
-        pnlData[pos.ticker]   = pnl;
+        if (precio !== null) pnlData[pos.ticker] = valor - pos.coste_total;
     }));
 
     // Coste base de posiciones abiertas (lo que está actualmente en mercado)
