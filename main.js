@@ -12,13 +12,9 @@ async function startApp() {
         registerIpcHandlers();
 
         // Crear ventana principal
-        // Icono de la ventana / barra de tareas
-        const iconPath = (() => {
-            const base = path.join(__dirname, 'assets');
-            if (process.platform === 'win32')  return path.join(base, 'icon.ico');
-            if (process.platform === 'darwin') return path.join(base, 'icon.icns');
-            return path.join(base, 'icon.png');
-        })();
+        // Icono de la ventana / barra de tareas (CAL-12: la carpeta assets/ no existía).
+        // El de los instaladores lo genera electron-builder desde el mismo PNG (build.icon).
+        const iconPath = path.join(__dirname, 'public', 'icons', 'icon-512.png');
 
         mainWindow = new BrowserWindow({
             width: 1200,

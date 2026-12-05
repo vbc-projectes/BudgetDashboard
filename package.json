@@ -39,6 +39,7 @@
     "productName": "DashboardEconomic",
     "asar": true,
     "compression": "maximum",
+    "icon": "public/icons/icon-512.png",
     "win": {
       "artifactName": "dashboardeconomic_v${version}_windows_${arch}.${ext}",
       "target": [
@@ -48,8 +49,7 @@
             "x64"
           ]
         }
-      ],
-      "icon": "assets/icon.ico"
+      ]
     },
     "nsis": {
       "oneClick": false,
@@ -92,7 +92,6 @@
       "category": "public.app-category.finance"
     },
     "directories": {
-      "buildResources": "assets",
       "output": "dist"
     },
     "files": [
