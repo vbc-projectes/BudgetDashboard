@@ -98,5 +98,32 @@
         return porCategoria;
     }
 
-    global.DashboardData = { calcularPeriodo, interesCuentasPorCategoria };
+    // Media y desviación típica muestral (para los títulos de los gráficos)
+    function calcularMedia(arr) {
+        const validos = arr.filter(v => !isNaN(v));
+        if (validos.length === 0) return 0;
+        return validos.reduce((a, b) => a + b, 0) / validos.length;
+    }
+
+    function calcularVarianza(arr) {
+        const validos = arr.filter(v => !isNaN(v));
+        const n = validos.length;
+        if (n <= 1) return 0;
+
+        const media = calcularMedia(validos);
+
+        // Varianza muestral (n - 1) → correcta para análisis financiero
+        const suma = validos.reduce((acc, val) => {
+            return acc + Math.pow(val - media, 2);
+        }, 0);
+
+        return suma / (n - 1);
+    }
+
+
+    function calcularDesviacion(arr) {
+        return Math.sqrt(calcularVarianza(arr));
+    }
+
+    global.DashboardData = { calcularPeriodo, interesCuentasPorCategoria, calcularMedia, calcularVarianza, calcularDesviacion };
 }(window));

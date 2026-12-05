@@ -288,7 +288,82 @@
         };
     }
 
+    // Colores y opciones comunes de los gráficos del panel (ARQ-08, antes en dashboard.core.js)
+    function leerEstiloGraficos() {
+        const css = getComputedStyle(document.documentElement);
+        return {
+            chartTextColor: (css.getPropertyValue('--text-secondary') || '#475569').trim(),
+            chartGridSoft: (css.getPropertyValue('--border-light') || '#e2e8f0').trim(),
+            // Menos etiquetas en pantallas estrechas: con maxRotation:0, "8" no cabe
+            // sin solaparse en un móvil, aunque autoSkip lo permita en desktop.
+            xTicksLimit: window.innerWidth < 480 ? 4 : (window.innerWidth < 768 ? 6 : 8)
+        };
+    }
+
+    function crearOpcionesComunesGraficos() {
+        const { formatearEuro } = global.DashboardCoreUtils;
+        const { chartTextColor, chartGridSoft, xTicksLimit } = leerEstiloGraficos();
+
+        return {
+            responsive: true,
+            maintainAspectRatio: false,
+            elements: {
+                line: {
+                    tension: 0.38,
+                    borderWidth: 2.2
+                },
+                point: {
+                    radius: 2,
+                    hoverRadius: 4
+                }
+            },
+            plugins: {
+                legend: { 
+                    display: true, 
+                    position: 'bottom',
+                    labels: {
+                        color: chartTextColor,
+                        font: { size: 11, weight: '600' },
+                        padding: 11,
+                        usePointStyle: true
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                    padding: 10,
+                    titleFont: { size: 12, weight: '700' },
+                    bodyFont: { size: 11 },
+                    borderColor: 'rgba(148, 163, 184, 0.45)',
+                    borderWidth: 1,
+                    callbacks: {
+                        label: function(ctx) {
+                            return formatearEuro(ctx.raw);
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    ticks: { 
+                        color: chartTextColor, 
+                        font: { size: 11 },
+                        callback: function(value) {
+                            return formatearEuro(value);
+                        }
+                    },
+                    grid: { color: chartGridSoft }
+                },
+                x: {
+                    ticks: { color: chartTextColor, font: { size: 11 }, maxRotation: 0, autoSkip: true, autoSkipPadding: 24, maxTicksLimit: xTicksLimit },
+                    grid: { color: 'rgba(148, 163, 184, 0.18)' }
+                }
+            }
+        };
+    }
+
     global.DashboardChartHelpers = {
+        leerEstiloGraficos,
+        crearOpcionesComunesGraficos,
         crearOpcionesGrafico,
         crearDataset,
         crearUpdateChartStats,
