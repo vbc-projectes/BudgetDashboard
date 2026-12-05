@@ -13,7 +13,7 @@
 const sqlite3 = require('sqlite3').verbose();
 const { dbAll, dbRun } = require('../utils/dbHelpers');
 const { listUsers, getUserPaths } = require('../config/userManager');
-const { webpush } = require('../config/vapid');
+const { sendToSubscriptions } = require('./pushService');
 const logger = require('../utils/logger');
 
 const NOTIFY_HOUR = 8;
@@ -111,20 +111,9 @@ function buildPayload(title, items) {
 }
 
 async function notifyUser(dbPath, subscriptions, payload) {
-    for (const sub of subscriptions) {
-        const pushSubscription = { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } };
-        try {
-            await webpush.sendNotification(pushSubscription, payload);
-        } catch (err) {
-            if (err.statusCode === 404 || err.statusCode === 410) {
-                // El navegador/SO invalidó esta suscripción (desinstalada,
-                // permiso revocado...): dejar de intentarlo.
-                await removeSubscription(dbPath, sub.endpoint).catch(() => {});
-            } else {
-                logger.error(`Push falló (${dbPath}): ${err.message}`);
-            }
-        }
-    }
+    await sendToSubscriptions(subscriptions, payload, {
+        onGone: (endpoint) => removeSubscription(dbPath, endpoint)
+    });
 }
 
 async function runDailyPushNotifications() {

@@ -8,8 +8,8 @@
 const express = require('express');
 const db = require('../config/database');
 const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
-const { vapidKeys, webpush } = require('../config/vapid');
-const logger = require('../utils/logger');
+const { vapidKeys } = require('../config/vapid');
+const { sendToSubscriptions } = require('../services/pushService');
 
 const router = express.Router();
 
@@ -59,27 +59,9 @@ router.post('/push/test', async (req, res, next) => {
             url: '/'
         });
 
-        let enviadas = 0;
-        let fallidas = 0;
-        const errores = [];
-
-        for (const sub of subs) {
-            try {
-                await webpush.sendNotification(
-                    { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-                    payload
-                );
-                enviadas++;
-            } catch (err) {
-                fallidas++;
-                errores.push(`${err.statusCode || '?'}: ${err.body || err.message}`);
-                logger.error(`Push de prueba falló (${err.statusCode}): ${err.message}`);
-                if (err.statusCode === 404 || err.statusCode === 410) {
-                    await dbRun(db, 'DELETE FROM push_subscriptions WHERE endpoint = ?', [sub.endpoint]).catch(() => {});
-                }
-            }
-        }
-
+        const { enviadas, fallidas, errores } = await sendToSubscriptions(subs, payload, {
+            onGone: (endpoint) => dbRun(db, 'DELETE FROM push_subscriptions WHERE endpoint = ?', [endpoint])
+        });
         res.json({ enviadas, fallidas, total: subs.length, errores });
     } catch (err) { next(err); }
 });
