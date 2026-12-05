@@ -75,19 +75,9 @@ function cargarGastosForm() {
 
         const notas = document.getElementById('notasGasto')?.value?.trim() || null;
 
-        // Si no se fracciona, enviar una sola entrada
+        const peticiones = [];
         if (!fraccionar || partes <= 1) {
-            await fetch('/add/gasto_puntual', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    fecha: fecha,
-                    descripcion: desc,
-                    monto: monto,
-                    categoria_id: selectCatP.value,
-                    notas
-                })
-            });
+            peticiones.push({ url: '/add/gasto_puntual', body: { fecha, descripcion: desc, monto, categoria_id: selectCatP.value, notas } });
         } else {
             // Distribuir el monto en 'partes' respetando dos decimales
             const totalCents = Math.round(monto * 100);
@@ -105,45 +95,37 @@ function cargarGastosForm() {
                 return `${y}-${m}-${dd}`;
             }
 
-            const promises = [];
             for (let i = 0; i < partes; i++) {
-                let cents = base + (i < remainder ? 1 : 0);
-                const partMonto = (cents / 100);
-                const partFecha = addMonthsToDate(fecha, i);
-                promises.push(fetch('/add/gasto_puntual', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        fecha: partFecha,
+                const cents = base + (i < remainder ? 1 : 0);
+                peticiones.push({
+                    url: '/add/gasto_puntual',
+                    body: {
+                        fecha: addMonthsToDate(fecha, i),
                         descripcion: desc + gastosManager.t('gastos.parteFraccion', ` (parte ${i + 1}/${partes})`)
                             .replace('{parte}', i + 1).replace('{total}', partes),
-                        monto: partMonto,
+                        monto: cents / 100,
                         categoria_id: selectCatP.value
-                    })
-                }));
+                    }
+                });
             }
-            await Promise.all(promises);
         }
 
-        // Limpiar formulario
-        document.getElementById('fechaGasto').value = '';
-        document.getElementById('descGasto').value = '';
-        document.getElementById('montoGasto').value = '';
-        if (document.getElementById('notasGasto')) document.getElementById('notasGasto').value = '';
-        const chk = document.getElementById('fraccionarGasto');
-        if (chk) {
-            chk.checked = false;
-            chk.dispatchEvent(new Event('change'));
-        }
-        const partsInput = document.getElementById('partesGasto');
-        if (partsInput) partsInput.value = '2';
-        
-        gastosManager.loadData();
-        if (typeof window.gastoCalendarRefresh === 'function') window.gastoCalendarRefresh();
-        if (typeof cargarResumenPeriodos === 'function') cargarResumenPeriodos();
-        if (typeof notifySuccess === 'function') {
-            notifySuccess(gastosManager.t('mensajes.elementoCreado', 'Gasto guardado'));
-        }
+        await window.TabUiCommonUtils.guardarAlta({
+            peticiones,
+            limpiar: ['fechaGasto', 'descGasto', 'montoGasto', 'notasGasto'],
+            recargar: [gastosManager],
+            exito: gastosManager.t('mensajes.elementoCreado', 'Gasto guardado'),
+            despues: () => {
+                const chk = document.getElementById('fraccionarGasto');
+                if (chk) {
+                    chk.checked = false;
+                    chk.dispatchEvent(new Event('change'));
+                }
+                const partsInput = document.getElementById('partesGasto');
+                if (partsInput) partsInput.value = '2';
+                if (typeof window.gastoCalendarRefresh === 'function') window.gastoCalendarRefresh();
+            }
+        });
         checkSpendingLimit(selectCatP);
     };
 
@@ -172,28 +154,13 @@ function cargarGastosForm() {
         if (!desc) return showAlert(gastosManager.t('gastos.ingresaDescripcion', "Ingresa una descripción"));
         if (isNaN(monto) || monto <= 0) return showAlert(gastosManager.t('gastos.montoInvalido', "Monto inválido"));
 
-        await fetch('/add/gasto_real', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                fecha: fecha,
-                descripcion: desc,
-                monto: monto,
-                categoria_id: selectCat.value,
-                archivo_origen: 'manual'
-            })
+        await window.TabUiCommonUtils.guardarAlta({
+            peticiones: [{ url: '/add/gasto_real', body: { fecha, descripcion: desc, monto, categoria_id: selectCat.value, archivo_origen: 'manual' } }],
+            limpiar: ['fechaGastoReal', 'descGastoReal', 'montoGastoReal'],
+            recargar: [gastosRealesManager],
+            exito: gastosRealesManager.t('mensajes.elementoCreado', 'Gasto real guardado'),
+            despues: () => { if (typeof window.gastoCalendarRefresh === 'function') window.gastoCalendarRefresh(); }
         });
-
-        document.getElementById('fechaGastoReal').value = '';
-        document.getElementById('descGastoReal').value = '';
-        document.getElementById('montoGastoReal').value = '';
-
-        gastosRealesManager.loadData();
-        if (typeof window.gastoCalendarRefresh === 'function') window.gastoCalendarRefresh();
-        if (typeof cargarResumenPeriodos === 'function') cargarResumenPeriodos();
-        if (typeof notifySuccess === 'function') {
-            notifySuccess(gastosRealesManager.t('mensajes.elementoCreado', 'Gasto real guardado'));
-        }
     };
 
     // ===== LÓGICA ESPECÍFICA: AGREGAR GASTO MENSUAL =====
@@ -207,48 +174,27 @@ function cargarGastosForm() {
         const frecuenciaMeses = parseInt(document.getElementById('frecuenciaMensual')?.value) || 1;
         const ipcValue = Number.isNaN(ipcPorcentaje) ? 0 : ipcPorcentaje;
 
-        // Validación de formato YYYY-MM
-        const validarYYYYMM = (valor) => /^\d{4}-(0[1-9]|1[0-2])$/.test(valor);
-
-        if (!validarYYYYMM(desde)) return showAlert(gastosManager.t('gastos.formatoDesde', "El campo 'Desde' debe tener formato YYYY-MM"));
-        if (!validarYYYYMM(hasta)) return showAlert(gastosManager.t('gastos.formatoHasta', "El campo 'Hasta' debe tener formato YYYY-MM"));
+        if (!window.TabUiCommonUtils.esMesYYYYMM(desde)) return showAlert(gastosManager.t('gastos.formatoDesde', "El campo 'Desde' debe tener formato YYYY-MM"));
+        if (!window.TabUiCommonUtils.esMesYYYYMM(hasta)) return showAlert(gastosManager.t('gastos.formatoHasta', "El campo 'Hasta' debe tener formato YYYY-MM"));
         if (!desc) return showAlert(gastosManager.t('gastos.descripcionRequerida', "Descripción requerida"));
         if (isNaN(monto) || monto <= 0) return showAlert(gastosManager.t('gastos.montoInvalido', "Monto inválido"));
         if (!categoria) return showAlert(gastosManager.t('gastos.seleccionaCategoria', "Selecciona una categoría"));
 
         const notasMensual = document.getElementById('notasMensual')?.value?.trim() || null;
-        await fetch('/add/gasto_mensual', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                descripcion: desc,
-                monto: monto,
-                categoria_id: categoria,
-                desde: desde,
-                hasta: hasta,
-                ipc_porcentaje: ipcValue,
-                frecuencia_meses: frecuenciaMeses,
-                notas: notasMensual
-            })
+        await window.TabUiCommonUtils.guardarAlta({
+            peticiones: [{
+                url: '/add/gasto_mensual',
+                body: { descripcion: desc, monto, categoria_id: categoria, desde, hasta, ipc_porcentaje: ipcValue, frecuencia_meses: frecuenciaMeses, notas: notasMensual }
+            }],
+            limpiar: ['desdeGasto', 'hastaGasto', 'descMensual', 'montoMensual', 'ipcMensual', 'notasMensual'],
+            recargar: [gastosManager],
+            exito: gastosManager.t('mensajes.elementoCreado', 'Gasto mensual guardado'),
+            despues: () => {
+                const frecuenciaMensualSelect = document.getElementById('frecuenciaMensual');
+                if (frecuenciaMensualSelect) frecuenciaMensualSelect.value = '1';
+                if (typeof window.gastoCalendarRefresh === 'function') window.gastoCalendarRefresh();
+            }
         });
-
-        // Limpiar formulario
-        document.getElementById('desdeGasto').value = '';
-        document.getElementById('hastaGasto').value = '';
-        document.getElementById('descMensual').value = '';
-        document.getElementById('montoMensual').value = '';
-        const ipcMensualInput = document.getElementById('ipcMensual');
-        if (ipcMensualInput) ipcMensualInput.value = '';
-        const frecuenciaMensualSelect = document.getElementById('frecuenciaMensual');
-        if (frecuenciaMensualSelect) frecuenciaMensualSelect.value = '1';
-        if (document.getElementById('notasMensual')) document.getElementById('notasMensual').value = '';
-        
-        gastosManager.loadData();
-        if (typeof window.gastoCalendarRefresh === 'function') window.gastoCalendarRefresh();
-        if (typeof cargarResumenPeriodos === 'function') cargarResumenPeriodos();
-        if (typeof notifySuccess === 'function') {
-            notifySuccess(gastosManager.t('mensajes.elementoCreado', 'Gasto mensual guardado'));
-        }
     };
 
     // ===== TOGGLE MOSTRAR/OCULTAR ANTIGUOS =====

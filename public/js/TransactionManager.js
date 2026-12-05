@@ -391,7 +391,7 @@ class TransactionManager {
 
             // Validaciones específicas para cuentaRemunerada
             if (type === 'cuentaRemunerada') {
-                const validarMes = (valor) => /^\d{4}-(0[1-9]|1[0-2])$/.test(valor);
+                const validarMes = window.TabUiCommonUtils.esMesYYYYMM;
                 if (!validarMes(newData.desde)) {
                     showAlert(this.t('ingresos.formatoDesde', "El campo 'Desde' debe tener formato YYYY-MM"));
                     return;

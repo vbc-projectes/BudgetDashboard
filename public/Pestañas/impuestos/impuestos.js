@@ -50,22 +50,12 @@ async function inicializarTaxes() {
         if (!categoria) return showAlert(impuestosManager.t('impuestos.categoriaRequerida', "Categoría requerida"));
 
         const notas = document.getElementById('notas-impuesto-p')?.value?.trim() || null;
-        await fetch('/add/impuesto_puntual', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fecha, descripcion: desc, monto, categoria_id: categoria, notas })
+        await window.TabUiCommonUtils.guardarAlta({
+            peticiones: [{ url: '/add/impuesto_puntual', body: { fecha, descripcion: desc, monto, categoria_id: categoria, notas } }],
+            limpiar: ['fecha-impuesto-p', 'desc-impuesto-p', 'monto-impuesto-p'],
+            recargar: [impuestosManager],
+            exito: impuestosManager.t('mensajes.elementoCreado', 'Impuesto guardado')
         });
-
-        // Limpiar formulario
-        document.getElementById('fecha-impuesto-p').value = '';
-        document.getElementById('desc-impuesto-p').value = '';
-        document.getElementById('monto-impuesto-p').value = '';
-        
-        impuestosManager.loadData();
-        if (typeof cargarResumenPeriodos === 'function') cargarResumenPeriodos();
-        if (typeof notifySuccess === 'function') {
-            notifySuccess(impuestosManager.t('mensajes.elementoCreado', 'Impuesto guardado'));
-        }
     };
 
     // ===== AGREGAR IMPUESTO MENSUAL =====
@@ -76,32 +66,19 @@ async function inicializarTaxes() {
         const monto = parseFloat(document.getElementById('monto-impuesto-m').value);
         const categoria = document.getElementById('cat-impuesto-m').value;
 
-        const validarYYYYMM = (valor) => /^\d{4}-(0[1-9]|1[0-2])$/.test(valor);
-
-        if (!validarYYYYMM(desde)) return showAlert(impuestosManager.t('impuestos.formatoDesde', "Formato debe ser YYYY-MM"));
-        if (!validarYYYYMM(hasta)) return showAlert(impuestosManager.t('impuestos.formatoHasta', "Formato debe ser YYYY-MM"));
+        if (!window.TabUiCommonUtils.esMesYYYYMM(desde)) return showAlert(impuestosManager.t('impuestos.formatoDesde', "Formato debe ser YYYY-MM"));
+        if (!window.TabUiCommonUtils.esMesYYYYMM(hasta)) return showAlert(impuestosManager.t('impuestos.formatoHasta', "Formato debe ser YYYY-MM"));
         if (!desc) return showAlert(impuestosManager.t('impuestos.descripcionRequerida', "Descripción requerida"));
         if (isNaN(monto) || monto <= 0) return showAlert(impuestosManager.t('impuestos.montoInvalido', "Monto inválido"));
         if (!categoria) return showAlert(impuestosManager.t('impuestos.categoriaRequerida', "Categoría requerida"));
 
         const notasM = document.getElementById('notas-impuesto-m')?.value?.trim() || null;
-        await fetch('/add/impuesto_mensual', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ desde, hasta, descripcion: desc, monto, categoria_id: categoria, notas: notasM })
+        await window.TabUiCommonUtils.guardarAlta({
+            peticiones: [{ url: '/add/impuesto_mensual', body: { desde, hasta, descripcion: desc, monto, categoria_id: categoria, notas: notasM } }],
+            limpiar: ['desde-impuesto-m', 'hasta-impuesto-m', 'desc-impuesto-m', 'monto-impuesto-m'],
+            recargar: [impuestosManager],
+            exito: impuestosManager.t('mensajes.elementoCreado', 'Impuesto mensual guardado')
         });
-
-        // Limpiar formulario
-        document.getElementById('desde-impuesto-m').value = '';
-        document.getElementById('hasta-impuesto-m').value = '';
-        document.getElementById('desc-impuesto-m').value = '';
-        document.getElementById('monto-impuesto-m').value = '';
-        
-        impuestosManager.loadData();
-        if (typeof cargarResumenPeriodos === 'function') cargarResumenPeriodos();
-        if (typeof notifySuccess === 'function') {
-            notifySuccess(impuestosManager.t('mensajes.elementoCreado', 'Impuesto mensual guardado'));
-        }
     };
 
     // ===== TOGGLE MOSTRAR/OCULTAR ANTIGUOS =====

@@ -81,23 +81,12 @@ function cargarIngresosForm() {
         if (!categoria_id) return showAlert(ingresosManager.t('ingresos.seleccionaCategoria', 'Selecciona una categoría'));
 
         const notas = document.getElementById('notasIngresoPuntual')?.value?.trim() || null;
-        await fetch('/add/ingreso_puntual', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fecha, descripcion, monto, bruto, categoria_id, notas })
+        await window.TabUiCommonUtils.guardarAlta({
+            peticiones: [{ url: '/add/ingreso_puntual', body: { fecha, descripcion, monto, bruto, categoria_id, notas } }],
+            limpiar: ['fechaIngresoPuntual', 'descIngresoPuntual', 'montoIngresoPuntual', 'brutoIngresoPuntual', 'notasIngresoPuntual'],
+            recargar: [ingresosManager],
+            exito: ingresosManager.t('mensajes.elementoCreado', 'Ingreso guardado')
         });
-
-        document.getElementById('fechaIngresoPuntual').value = '';
-        document.getElementById('descIngresoPuntual').value = '';
-        document.getElementById('montoIngresoPuntual').value = '';
-        document.getElementById('brutoIngresoPuntual').value = '';
-        if (document.getElementById('notasIngresoPuntual')) document.getElementById('notasIngresoPuntual').value = '';
-        
-        ingresosManager.loadData();
-        if (typeof cargarResumenPeriodos === 'function') cargarResumenPeriodos();
-        if (typeof notifySuccess === 'function') {
-            notifySuccess(ingresosManager.t('mensajes.elementoCreado', 'Ingreso guardado'));
-        }
     };
 
     // ===== AGREGAR INGRESO REAL =====
@@ -112,21 +101,12 @@ function cargarIngresosForm() {
         if (isNaN(monto) || monto <= 0) return showAlert(ingresosManager.t('ingresos.montoInvalido', 'Monto inválido'));
         if (!categoria_id) return showAlert(ingresosManager.t('ingresos.seleccionaCategoria', 'Selecciona una categoría'));
 
-        await fetch('/add/ingreso_real', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fecha, descripcion, monto, categoria_id, archivo_origen: 'manual' })
+        await window.TabUiCommonUtils.guardarAlta({
+            peticiones: [{ url: '/add/ingreso_real', body: { fecha, descripcion, monto, categoria_id, archivo_origen: 'manual' } }],
+            limpiar: ['fechaIngresoReal', 'descIngresoReal', 'montoIngresoReal'],
+            recargar: [ingresosRealesManager],
+            exito: ingresosRealesManager.t('mensajes.elementoCreado', 'Ingreso real guardado')
         });
-
-        document.getElementById('fechaIngresoReal').value = '';
-        document.getElementById('descIngresoReal').value = '';
-        document.getElementById('montoIngresoReal').value = '';
-
-        ingresosRealesManager.loadData();
-        if (typeof cargarResumenPeriodos === 'function') cargarResumenPeriodos();
-        if (typeof notifySuccess === 'function') {
-            notifySuccess(ingresosRealesManager.t('mensajes.elementoCreado', 'Ingreso real guardado'));
-        }
     };
 
     // ===== AGREGAR INGRESO MENSUAL =====
@@ -138,36 +118,22 @@ function cargarIngresosForm() {
         const bruto = parseFloat(document.getElementById('brutoIngresoMensual').value) || null;
         const categoria_id = document.getElementById('categoriaIngresoMensual').value;
 
-        const validarMes = (valor) => /^\d{4}-(0[1-9]|1[0-2])$/.test(valor);
-
         if (!desde) return showAlert(ingresosManager.t('ingresos.ingresaDesde', "Ingresa el mes 'desde' en formato YYYY-MM"));
         if (!hasta) return showAlert(ingresosManager.t('ingresos.ingresaHasta', "Ingresa el mes 'hasta' en formato YYYY-MM"));
         if (!descripcion) return showAlert(ingresosManager.t('ingresos.ingresaDescripcion', "Ingresa una descripción"));
         if (isNaN(monto) || monto <= 0) return showAlert(ingresosManager.t('ingresos.montoInvalido', "Monto inválido"));
         if (!categoria_id) return showAlert(ingresosManager.t('ingresos.seleccionaCategoria', "Selecciona una categoría"));
-        if (!validarMes(desde)) return showAlert(ingresosManager.t('ingresos.formatoDesde', "El campo 'Desde' debe tener formato YYYY-MM"));
-        if (!validarMes(hasta)) return showAlert(ingresosManager.t('ingresos.formatoHasta', "El campo 'Hasta' debe tener formato YYYY-MM"));
+        if (!window.TabUiCommonUtils.esMesYYYYMM(desde)) return showAlert(ingresosManager.t('ingresos.formatoDesde', "El campo 'Desde' debe tener formato YYYY-MM"));
+        if (!window.TabUiCommonUtils.esMesYYYYMM(hasta)) return showAlert(ingresosManager.t('ingresos.formatoHasta', "El campo 'Hasta' debe tener formato YYYY-MM"));
         if (desde > hasta) return showAlert(ingresosManager.t('ingresos.desdeNoMayorHasta', "El mes 'desde' no puede ser mayor que 'hasta'"));
 
         const notasMensual = document.getElementById('notasIngresoMensual')?.value?.trim() || null;
-        await fetch('/add/ingreso_mensual', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ desde, hasta, descripcion, monto, bruto, categoria_id, notas: notasMensual })
+        await window.TabUiCommonUtils.guardarAlta({
+            peticiones: [{ url: '/add/ingreso_mensual', body: { desde, hasta, descripcion, monto, bruto, categoria_id, notas: notasMensual } }],
+            limpiar: ['desdeIngresoMensual', 'hastaIngresoMensual', 'descIngresoMensual', 'montoIngresoMensual', 'brutoIngresoMensual', 'notasIngresoMensual'],
+            recargar: [ingresosManager],
+            exito: ingresosManager.t('mensajes.elementoCreado', 'Ingreso mensual guardado')
         });
-
-        document.getElementById('desdeIngresoMensual').value = '';
-        document.getElementById('hastaIngresoMensual').value = '';
-        document.getElementById('descIngresoMensual').value = '';
-        document.getElementById('montoIngresoMensual').value = '';
-        document.getElementById('brutoIngresoMensual').value = '';
-        if (document.getElementById('notasIngresoMensual')) document.getElementById('notasIngresoMensual').value = '';
-        
-        ingresosManager.loadData();
-        if (typeof cargarResumenPeriodos === 'function') cargarResumenPeriodos();
-        if (typeof notifySuccess === 'function') {
-            notifySuccess(ingresosManager.t('mensajes.elementoCreado', 'Ingreso mensual guardado'));
-        }
     };
 
     // ===== CUENTA REMUNERADA (Usando TransactionManager) =====
@@ -185,13 +151,11 @@ function cargarIngresosForm() {
             const categoria_id = selectCatCR ? selectCatCR.value : null;
             const linked_to_bolsa = document.getElementById('linkedBolsaCR')?.checked ? 1 : 0;
 
-            const validarMes = (valor) => /^\d{4}-(0[1-9]|1[0-2])$/.test(valor);
-
             if (!desde) return showAlert(ingresosManager.t('ingresos.ingresaDesde'));
             if (isNaN(monto) || monto <= 0) return showAlert(ingresosManager.t('ingresos.montoInicialInvalido', 'Monto inválido'));
             if (!categoria_id) return showAlert(ingresosManager.t('ingresos.seleccionaCategoria'));
-            if (!validarMes(desde)) return showAlert(ingresosManager.t('ingresos.formatoDesde'));
-            if (hasta && !validarMes(hasta)) return showAlert(ingresosManager.t('ingresos.formatoHasta'));
+            if (!window.TabUiCommonUtils.esMesYYYYMM(desde)) return showAlert(ingresosManager.t('ingresos.formatoDesde'));
+            if (hasta && !window.TabUiCommonUtils.esMesYYYYMM(hasta)) return showAlert(ingresosManager.t('ingresos.formatoHasta'));
             if (hasta && desde > hasta) return showAlert(ingresosManager.t('ingresos.desdeNoMayorHasta'));
 
             const resCR = await fetch('/add/cuenta_remunerada', {

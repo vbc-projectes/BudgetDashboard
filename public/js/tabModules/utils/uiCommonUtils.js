@@ -82,8 +82,41 @@
         }
     }
 
+    /** Mes en formato YYYY-MM (01-12). */
+    function esMesYYYYMM(valor) {
+        return /^\d{4}-(0[1-9]|1[0-2])$/.test(valor);
+    }
+
+    /**
+     * Parte común de los formularios de alta: envía las peticiones, vacía los
+     * campos, recarga las tablas y el resumen, y avisa al usuario.
+     * @param {Object} cfg
+     * @param {Array<{url: string, body: Object}>} cfg.peticiones  POST JSON (en paralelo)
+     * @param {string[]} [cfg.limpiar]   ids de campos a vaciar
+     * @param {Array<{loadData: Function}>} [cfg.recargar]  managers a recargar
+     * @param {string} cfg.exito          texto de la notificación
+     * @param {Function} [cfg.despues]   pasos extra tras recargar
+     */
+    async function guardarAlta({ peticiones, limpiar = [], recargar = [], exito, despues }) {
+        await Promise.all(peticiones.map(({ url, body }) => fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        })));
+        limpiar.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        });
+        recargar.forEach(m => m.loadData());
+        if (typeof despues === 'function') despues();
+        if (typeof global.cargarResumenPeriodos === 'function') global.cargarResumenPeriodos();
+        if (typeof global.notifySuccess === 'function') global.notifySuccess(exito);
+    }
+
     global.TabUiCommonUtils = {
         getText,
+        esMesYYYYMM,
+        guardarAlta,
         initSubtabs,
         initOldToggle,
         formatCurrencyNoConvert,
