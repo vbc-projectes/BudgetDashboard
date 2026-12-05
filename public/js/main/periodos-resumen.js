@@ -45,16 +45,15 @@ async function cargarResumenPeriodos() {
                         const isFuturePeriodo = ['proximo1mes', 'proximos3meses', 'proximos6meses'].includes(periodo);
                         const { hasta: hastaRef } = getInicioDateRange(periodo);
                         const crFechaParam = (isFuturePeriodo && hastaRef) ? `&fecha=${hastaRef}` : '';
-                        const [resHucha, resCRSaldo, resBolsaPos, resSubHuchas] = await Promise.all([
+                        const [resHucha, resCRSaldo, bolsaPosiciones, resSubHuchas] = await Promise.all([
                             fetch('/hucha', { signal }),
                             fetch(`/cuenta-remunerada/saldo-hoy?retencionDivPct=${retencionPct}${crFechaParam}`, { signal }),
-                            fetch('/bolsa/posiciones', { signal }),
+                            window.PosicionesStore.obtener().catch(() => []),
                             fetch('/sub_huchas', { signal })
                         ]);
 
                         const dataHucha = resHucha.ok ? await resHucha.json() : [];
                         const crSaldoData = resCRSaldo.ok ? await resCRSaldo.json() : null;
-                        const bolsaPosiciones = resBolsaPos.ok ? await resBolsaPos.json() : [];
                         const subHuchasList = resSubHuchas.ok ? await resSubHuchas.json() : [];
 
                         const totalHuchaManual = dataHucha.reduce((acc, item) => acc + (parseFloat(item.cantidad) || 0), 0);
@@ -63,16 +62,7 @@ async function cargarResumenPeriodos() {
                         const totalCR = parseFloat(crSaldoData?.saldo) || 0;
 
                         // Valor actual de las posiciones abiertas (nuevo sistema bolsa)
-                        let totalAssets = 0;
-                        for (const pos of bolsaPosiciones) {
-                            try {
-                                const currentPrice = await window.getAssetPrice(pos.ticker);
-                                const appliedPrice = Number.isFinite(currentPrice) ? currentPrice : (Number(pos.precio_medio) || 0);
-                                totalAssets += (Number(pos.cantidad) || 0) * appliedPrice;
-                            } catch (e) {
-                                totalAssets += (Number(pos.coste_total) || 0);
-                            }
-                        }
+                        const totalAssets = await valorMercadoPosiciones(bolsaPosiciones);
 
                         hucha.textContent = formatearEuro(totalHuchaManual + totalCR + totalAssets);
 
@@ -82,14 +72,16 @@ async function cargarResumenPeriodos() {
                             subHuchasListEl.innerHTML = '';
                             if (subHuchasList.length > 0) {
                                 const mesRef = getReferenceMonthForPeriod(periodo);
-                                // Fetch puntuales per sub-hucha to calc individual balances
+                                // Aportaciones de todas las sub-huchas en una petición (REN-03)
                                 const puntualsByHucha = {};
-                                await Promise.all(subHuchasList.map(async (sh) => {
-                                    try {
-                                        const r = await fetch(`/sub_huchas/${sh.id}/puntuales`);
-                                        puntualsByHucha[sh.id] = r.ok ? await r.json() : [];
-                                    } catch { puntualsByHucha[sh.id] = []; }
-                                }));
+                                try {
+                                    const r = await fetch('/sub_huchas/puntuales');
+                                    for (const p of (r.ok ? await r.json() : [])) {
+                                        (puntualsByHucha[p.sub_hucha_id] ||= []).push(p);
+                                    }
+                                } catch (err) {
+                                    console.warn('[inicio] aportaciones de sub-huchas no disponibles', err);
+                                }
                                 for (const sh of subHuchasList) {
                                     const inicial = Number(sh.aportacion_inicial) || 0;
                                     const mensual = Number(sh.aportacion_mensual) || 0;
@@ -152,11 +144,10 @@ async function cargarResumenPeriodos() {
                         );
                     } else {
                         try {
-                            const [resPosiciones, resResumen] = await Promise.all([
-                                fetch('/bolsa/posiciones'),
+                            const [posiciones, resResumen] = await Promise.all([
+                                window.PosicionesStore.obtener().catch(() => []),
                                 fetch('/bolsa/resumen')
                             ]);
-                            const posiciones = resPosiciones.ok ? await resPosiciones.json() : [];
                             const resumen = resResumen.ok ? await resResumen.json() : {};
 
                             if (!posiciones.length && !resumen.ganancia_realizada && !resumen.total_dividendos) {
@@ -164,16 +155,7 @@ async function cargarResumenPeriodos() {
                                 updatePortfolioCard('€0 (0%)', '', 0);
                             } else {
                                 // Calcular valor actual de posiciones abiertas
-                                let totalValor = 0;
-                                await Promise.all(posiciones.map(async pos => {
-                                    try {
-                                        const currentPrice = await window.getAssetPrice(pos.ticker);
-                                        const appliedPrice = Number.isFinite(currentPrice) ? currentPrice : (Number(pos.precio_medio) || 0);
-                                        totalValor += (Number(pos.cantidad) || 0) * appliedPrice;
-                                    } catch (_) {
-                                        totalValor += Number(pos.coste_total) || 0;
-                                    }
-                                }));
+                                const totalValor = await valorMercadoPosiciones(posiciones);
 
                                 const invested = Number(resumen.total_invertido) || 0;
 

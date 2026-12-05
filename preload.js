@@ -92,6 +92,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     updateSubHucha: (data) => ipcRenderer.invoke('update-sub-hucha', data),
     deleteSubHucha: (data) => ipcRenderer.invoke('delete-sub-hucha', data),
     getSubHuchaPuntuales: (id) => ipcRenderer.invoke('get-sub-hucha-puntuales', id),
+    getSubHuchasPuntuales: () => ipcRenderer.invoke('get-sub-huchas-puntuales'),
     addSubHuchaPuntual: (data) => ipcRenderer.invoke('add-sub-hucha-puntual', data),
     deleteSubHuchaPuntual: (data) => ipcRenderer.invoke('delete-sub-hucha-puntual', data),
     getSubHuchasTotal: (mes) => ipcRenderer.invoke('get-sub-huchas-total', mes),

@@ -45,6 +45,11 @@ router.post('/delete/sub_hucha', async (req, res, next) => {
     try { await subHuchaService.delete(req.body.id); res.json({ success: true }); } catch (err) { next(err); }
 });
 
+// REN-03: todas las aportaciones de una vez (antes una petición por sub-hucha).
+router.get('/sub_huchas/puntuales', async (req, res, next) => {
+    try { res.json(await subHuchaService.getAllPuntuales()); } catch (err) { next(err); }
+});
+
 router.get('/sub_huchas/:id/puntuales', async (req, res, next) => {
     try { res.json(await subHuchaService.getPuntuales(Number(req.params.id))); } catch (err) { next(err); }
 });

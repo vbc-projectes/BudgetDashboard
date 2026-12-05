@@ -48,21 +48,6 @@ function _fmtNum(val, decimals = 4) {
     const n = Number(val);
     return Number.isFinite(n) ? n.toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: decimals }) : '—';
 }
-// Ejecuta `worker` sobre `items` con un máximo de `limit` peticiones en vuelo a la vez.
-// Evita disparar una petición HTTP por ticker simultáneamente sin límite (cada una puede
-// tardar varios segundos si Yahoo Finance está lento), lo que saturaba el servidor y
-// disparaba timeouts cuando la cartera tenía muchos tickers.
-async function _fetchConcurrencyLimited(items, limit, worker) {
-    let idx = 0;
-    async function run() {
-        while (idx < items.length) {
-            const i = idx++;
-            await worker(items[i], i);
-        }
-    }
-    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
-}
-
 function _fmtPct(val) {
     const n = Number(val);
     if (!Number.isFinite(n)) return '—';
@@ -96,7 +81,7 @@ async function _loadBolsaData(force = false) {
         const [opRes, divRes, posRes, resRes] = await Promise.all([
             fetch('/bolsa/operaciones').then(r => r.json()),
             fetch('/bolsa/dividendos').then(r => r.json()),
-            fetch('/bolsa/posiciones').then(r => r.json()),
+            window.PosicionesStore.obtener(),
             fetch('/bolsa/resumen').then(r => r.json())
         ]);
         _inv.operaciones = opRes || [];
@@ -327,7 +312,7 @@ async function _renderEvolutionChart(period) {
 
         // Fetch cached history per ticker, con concurrencia limitada
         const historias = {};
-        await _fetchConcurrencyLimited(allTickers, 4, async ticker => {
+        await window.TabUiCommonUtils.mapConLimite(allTickers, 4, async ticker => {
             try {
                 const r = await fetch(`/bolsa/ticker-history/${encodeURIComponent(ticker)}`);
                 if (r.ok) { const j = await r.json(); historias[ticker] = j.data || []; }

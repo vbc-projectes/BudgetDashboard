@@ -85,6 +85,7 @@ const RUTAS_EXACTAS = {
     'POST:/delete/hucha':                  (api, body, params) => api.deleteHucha(body),
     // Sub-Huchas
     'GET:/sub_huchas':                     (api, body, params) => api.getSubHuchas(),
+    'GET:/sub_huchas/puntuales':           (api, body, params) => api.getSubHuchasPuntuales(),
     'POST:/add/sub_hucha':                 (api, body, params) => api.addSubHucha(body),
     'POST:/update/sub_hucha':              (api, body, params) => api.updateSubHucha(body),
     'POST:/delete/sub_hucha':              (api, body, params) => api.deleteSubHucha(body),

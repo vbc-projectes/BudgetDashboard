@@ -63,24 +63,17 @@
         }
 
         async function loadSubHuchas() {
-            const [resSH] = await Promise.all([
+            // REN-03: dos peticiones en total (antes una por sub-hucha, más una
+            // a /sub_huchas/0/puntuales cuya respuesta se descartaba).
+            const [resSH, resPunt] = await Promise.all([
                 fetch('/sub_huchas'),
-                fetch('/sub_huchas/0/puntuales').catch(() => ({ ok: false }))
+                fetch('/sub_huchas/puntuales').catch((err) => {
+                    console.warn('[hucha] movimientos de las sub-huchas no disponibles', err);
+                    return { ok: false };
+                })
             ]);
             const huchas = resSH.ok ? await resSH.json() : [];
-
-            const allPuntuales = [];
-            await Promise.all(huchas.map(async (sh) => {
-                try {
-                    const r = await fetch(`/sub_huchas/${sh.id}/puntuales`);
-                    if (r.ok) {
-                        const items = await r.json();
-                        items.forEach(i => allPuntuales.push(i));
-                    }
-                } catch (err) {
-                    console.warn(`[hucha] movimientos de la sub-hucha ${sh.id} no disponibles`, err);
-                }
-            }));
+            const allPuntuales = resPunt.ok ? await resPunt.json() : [];
 
             const tbody = document.getElementById('tbodySubHuchas');
             if (tbody) {

@@ -443,6 +443,10 @@ function registerIpcHandlers() {
         return { success: true };
     });
 
+    safeHandle('get-sub-huchas-puntuales', async () => {
+        return await subHuchaService.getAllPuntuales();
+    });
+
     safeHandle('get-sub-hucha-puntuales', async (event, id) => {
         return await subHuchaService.getPuntuales(id);
     });

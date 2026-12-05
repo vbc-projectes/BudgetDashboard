@@ -47,4 +47,7 @@
 
     /** /dashboard: todas las tablas del usuario activo. */
     global.DashboardStore = crear('/dashboard');
+
+    /** Posiciones abiertas de bolsa (Inicio las pedía dos veces). */
+    global.PosicionesStore = crear('/bolsa/posiciones');
 }(window));

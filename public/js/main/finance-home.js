@@ -29,6 +29,21 @@ async function getAssetPrice(ticker) {
     return null;
 }
 
+// REN-03: una sola valoración de la cartera para Inicio y Hucha (había tres copias,
+// una con los precios en serie). Sin precio, la posición cuenta a coste, como en el
+// widget y en Inversiones (BUG-13).
+const PRECIOS_EN_PARALELO = 4;
+
+async function valorMercadoPosiciones(posiciones) {
+    const valores = await window.TabUiCommonUtils.mapConLimite(posiciones || [], PRECIOS_EN_PARALELO, async (pos) => {
+        const precio = await getAssetPrice(pos.ticker);
+        return Number.isFinite(precio) && precio > 0
+            ? (Number(pos.cantidad) || 0) * precio
+            : (Number(pos.coste_total) || 0);
+    });
+    return valores.reduce((s, v) => s + v, 0);
+}
+
 // ===== MONEDA =====
 // Todos los importes se guardan en EUR. BUG-15: el selector EUR/USD ponía "$"
 // sin convertir; se quita (y con él la petición de tipos de cambio a un tercero,

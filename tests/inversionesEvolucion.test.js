@@ -31,6 +31,7 @@ test('P&L diario con huecos de precio rellenados con el último cierre', async (
         return { ok: true, json: async () => ({ data: (historias[ticker] || []).map(([n, p]) => ({ fecha: dias(n), precio_cierre: p })) }) };
     });
     window.eval(fs.readFileSync(path.join(__dirname, '../public/js/shared/fechas.js'), 'utf8'));
+    window.eval(fs.readFileSync(path.join(__dirname, '../public/js/tabModules/utils/uiCommonUtils.js'), 'utf8'));
     window.eval(fs.readFileSync(path.join(__dirname, '../public/Pestañas/inversiones/inversiones.js'), 'utf8'));
     window._inv.operaciones = [
         { ticker: 'AAA', tipo: 'compra', cantidad: 10, precio_unitario: 10, comision: 0, fecha: dias(5) },

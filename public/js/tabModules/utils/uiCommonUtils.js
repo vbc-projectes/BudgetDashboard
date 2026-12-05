@@ -136,6 +136,24 @@
         return true;
     }
 
+    /**
+     * Aplica `fn` a cada elemento con un máximo de `limite` llamadas en curso a la
+     * vez y devuelve los resultados en el mismo orden (p. ej. un precio por ticker
+     * sin saturar el servidor cuando Yahoo va lento).
+     */
+    async function mapConLimite(items, limite, fn) {
+        const resultados = new Array(items.length);
+        let siguiente = 0;
+        async function trabajador() {
+            while (siguiente < items.length) {
+                const i = siguiente++;
+                resultados[i] = await fn(items[i], i);
+            }
+        }
+        await Promise.all(Array.from({ length: Math.min(limite, items.length) }, trabajador));
+        return resultados;
+    }
+
     const scriptsCargados = new Map(); // src → Promise
 
     /**
@@ -162,6 +180,7 @@
     global.TabUiCommonUtils = {
         getText,
         cargarScript,
+        mapConLimite,
         esMesYYYYMM,
         guardarAlta,
         postJson,

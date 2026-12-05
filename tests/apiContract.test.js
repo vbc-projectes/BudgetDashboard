@@ -70,3 +70,18 @@ test('BUG-07: saldo diario de la CR pasa retencionDivPct hasta el servicio', asy
         spy.mockRestore();
     }
 });
+
+test('REN-03: /sub_huchas/puntuales devuelve las aportaciones de todas las sub-huchas', async () => {
+    const alta = (url, body) => window.fetch(url, { method: 'POST', body: JSON.stringify(body) });
+    await alta('/add/sub_hucha', { nombre: 'Viaje', desde: '2026-01', hasta: '9999-12', aportacion_inicial: 0, aportacion_mensual: 0 });
+    await alta('/add/sub_hucha', { nombre: 'Coche', desde: '2026-01', hasta: '9999-12', aportacion_inicial: 0, aportacion_mensual: 0 });
+    const huchas = await (await window.fetch('/sub_huchas')).json();
+    for (const sh of huchas) await alta('/add/sub_hucha_puntual', { sub_hucha_id: sh.id, fecha: '2026-02-01', monto: 10 });
+
+    electron.ipcRenderer.invoke.mockClear();
+    const res = await window.fetch('/sub_huchas/puntuales');
+    expect(res.ok).toBe(true);
+    expect(ultimaInvocacion()).toEqual(['get-sub-huchas-puntuales']);
+    const todas = await res.json();
+    expect(new Set(todas.map(p => p.sub_hucha_id))).toEqual(new Set(huchas.map(h => h.id)));
+});

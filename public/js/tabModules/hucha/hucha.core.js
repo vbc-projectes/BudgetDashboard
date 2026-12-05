@@ -33,15 +33,14 @@ async function cargarHucha() {
         },
         
         async loadData() {
-            const [resHucha, resCRSaldo, resBolsaPos] = await Promise.all([
+            const [resHucha, resCRSaldo, bolsaPosiciones] = await Promise.all([
                 fetch('/hucha'),
                 fetch('/cuenta-remunerada/saldo-hoy?retencionDivPct=' + getRetencionDividendosPct(),),
-                fetch('/bolsa/posiciones')
+                window.PosicionesStore.obtener().catch(() => [])
             ]);
 
             const data = resHucha.ok ? await resHucha.json() : [];
             const crResumen = resCRSaldo.ok ? await resCRSaldo.json() : null;
-            const bolsaPosiciones = resBolsaPos.ok ? await resBolsaPos.json() : [];
             
             this.tbody.innerHTML = '';
             data.forEach(item => {
@@ -76,18 +75,8 @@ async function cargarHucha() {
                 this.tbody.appendChild(tr);
             }
 
-            // Calcular valor actual de posiciones bolsa en paralelo
-            const totalAssets = (await Promise.all(
-                bolsaPosiciones.map(async (pos) => {
-                    try {
-                        const currentPrice = await window.getAssetPrice(pos.ticker);
-                        const appliedPrice = Number.isFinite(currentPrice) ? currentPrice : (Number(pos.precio_medio) || 0);
-                        return (Number(pos.cantidad) || 0) * appliedPrice;
-                    } catch (_) {
-                        return Number(pos.coste_total) || 0;
-                    }
-                })
-            )).reduce((acc, value) => acc + (Number(value) || 0), 0);
+            // Valor actual de la cartera (misma función que Inicio)
+            const totalAssets = await window.valorMercadoPosiciones(bolsaPosiciones);
 
             // Agregar fila con valor actual de la cartera de inversiones
             if (totalAssets > 0) {
