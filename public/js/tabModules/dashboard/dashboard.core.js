@@ -922,58 +922,23 @@ function obtenerLabelsTraducidos() {
 
             const resumenAnterior = crearResumenPeriodo(dataTotalesPrev);
 
-            const totalIngresos = dataTotales.reduce((sum, m) => sum + (m.ingresos || 0), 0); // ingresos netos base
-            const totalGastos = dataTotales.reduce((sum, m) => sum + (m.total_gastos ?? m.gastos ?? 0), 0);
-            const totalCuentasRemuneradas = dataTotales.reduce((sum, m) => sum + (m.cuentas_remuneradas || 0), 0);
-            const totalAhorros = dataTotales.reduce((sum, m) => sum + (m.ahorros || 0), 0);
-
-            const meses = dataTotales.map(m => m.mes);
-            const ingresosMes = dataTotales.map(m => m.ingresos || 0);
-            const cuentasRemuneradasMes = dataTotales.map(m => m.cuentas_remuneradas || 0);
-            const gastosMes = dataTotales.map(m => m.gastos || 0);
-            const ahorrosMes = dataTotales.map(m => m.ahorros || 0);
-            const retencionCRMes = dataTotales.map(m => m.retencion_cr || 0);
-            const cuentasRemuneradasNetasMes = cuentasRemuneradasMes.map((cr, idx) => cr - retencionCRMes[idx]);
-            const totalRetencionCR = retencionCRMes.reduce((sum, m) => sum + m, 0);
-
-            const ingresosRealesMes = Array.isArray(dataAhorrosReal) ? dataAhorrosReal.map(m => m.ingresos || 0) : [];
-            const ahorrosRealesMes = Array.isArray(dataAhorrosReal) ? dataAhorrosReal.map(m => m.ahorros || 0) : [];
-
-            // Categorías (ya cargadas en paralelo)
-            const catIngresos = Object.keys(dataCat.ingresos || {});
-            const valIngresos = Object.values(dataCat.ingresos || {});
-            const catGastos = Object.keys(dataCat.gastos || {});
-            const valGastos = Object.values(dataCat.gastos || {});
-
-            // Cuentas remuneradas (ya cargadas en paralelo)
-            const cuentasRemuneradasPorCategoria = {};
-            const cuentaRemunerada = Array.isArray(dataDashboard?.cuenta_remunerada) ? dataDashboard.cuenta_remunerada : [];
-            cuentaRemunerada.forEach(cr => {
-                const crDesde = new Date(cr.desde + "-28");
-                const crHasta = cr.hasta ? new Date(cr.hasta + "-28") : new Date(9999,11,31);
-                const desdeDate = new Date(desde);
-                const hastaDate = new Date(hasta);
-                
-                // Calcular el solapamiento entre el período de la cuenta y el período seleccionado
-                const overlapDesde = desdeDate > crDesde ? desdeDate : crDesde;
-                const overlapHasta = hastaDate < crHasta ? hastaDate : crHasta;
-                
-                // Verificar si hay solapamiento con el período
-                if (overlapDesde <= overlapHasta) {
-                    const categoriaKey = cr.categoria;
-                    // Calcular los días totales del período de la cuenta
-                    const diasTotalCuenta = Math.max(1, Math.floor((crHasta - crDesde) / (1000 * 60 * 60 * 24)));
-                    // Calcular los días de solapamiento
-                    const diasSolapamiento = Math.max(1, Math.floor((overlapHasta - overlapDesde) / (1000 * 60 * 60 * 24)));
-                    // Calcular los intereses proporcionales al período seleccionado
-                    const interesProporcional = (cr.interes_generado || 0) * (diasSolapamiento / diasTotalCuenta);
-                    
-                    cuentasRemuneradasPorCategoria[categoriaKey] = (cuentasRemuneradasPorCategoria[categoriaKey] || 0) + interesProporcional;
-                }
-            });
-
             // Gastos por mes (ya cargados en paralelo)
-            const labelsMeses = dashboardFeatures.simpleGastos ? meses : Object.keys(dataGastoMes).sort();
+            const labelsMeses = dashboardFeatures.simpleGastos ? dataTotales.map(m => m.mes) : Object.keys(dataGastoMes).sort();
+
+            // Cálculos del periodo (ARQ-08: dashboard.data.js, sin DOM)
+            const {
+                meses, totalGastos, totalAhorros,
+                gastosMes, ahorrosMes, retencionCRMes,
+                cuentasRemuneradasNetasMes, totalRetencionCR, ingresosRealesMes, ahorrosRealesMes,
+                catIngresos, valIngresos, catGastos, valGastos,
+                totalImpuestosIngresosNoCR, impuestosIngresosNetMes,
+                totalImpuestosStandalone, gastosConImpuestosMes,
+                ingresosTotalesMes, ingresoNetoMes, incomeBruto, incomeNeto, totalGastosConImpuestos, ratioAhorro
+            } = window.DashboardData.calcularPeriodo({
+                dataTotales, dataAhorrosReal, dataCat, dataImpuestosMes, dataGastoMes, labelsMeses,
+                simpleMode: dashboardFeatures.simpleMode
+            });
+            const cuentasRemuneradasPorCategoria = window.DashboardData.interesCuentasPorCategoria(dataDashboard?.cuenta_remunerada, desde, hasta);
 
             if (filtroGastoCategoria) {
                 const textoTodas = traducir('dashboard.todasCategorias', 'Todas las categorías');
@@ -1055,26 +1020,6 @@ function obtenerLabelsTraducidos() {
             const { chartTextColor, chartGridSoft, xTicksLimit } = leerEstiloGraficos();
             const optComun = crearOpcionesComunesGraficos();
 
-            // ===== OBTENER IMPUESTOS POR MES (ya cargados en paralelo) =====
-            const impuestosMes = (Array.isArray(dataImpuestosMes) ? dataImpuestosMes : []).map(m => m.impuestos || 0); 
-            const totalImpuestosIngresos = impuestosMes.reduce((sum, m) => sum + m, 0);
-            // Restar CR retention de impuestosIngresos donde se muestra por separado (evitar doble conteo)
-            const totalImpuestosIngresosNoCR = Math.max(0, totalImpuestosIngresos - totalRetencionCR);
-            const impuestosIngresosNetMes = impuestosMes.map((imp, idx) => Math.max(0, imp - retencionCRMes[idx]));
-            
-            // ===== OBTENER IMPUESTOS STANDALONE (de tablas impuestos_puntuales/mensuales) =====  
-            const totalImpuestosStandalone = dashboardFeatures.simpleMode ? 0 : labelsMeses.reduce((sum, mes) => { 
-                return sum + (dataGastoMes[mes]?.['taxes'] || 0);
-            }, 0);
-
-            const impuestosStandaloneMes = meses.map(mes => dataGastoMes?.[mes]?.['taxes'] || 0);
-            const gastosConImpuestosMes = gastosMes.map((g, idx) => g + (impuestosStandaloneMes[idx] || 0));
-            const ingresosTotalesMes = ingresosMes.map((ing, idx) => ing + (cuentasRemuneradasMes[idx] || 0) + (impuestosMes[idx] || 0));
-            const ingresoNetoMes = ingresosTotalesMes.map((ingBruto, idx) => ingBruto - (impuestosMes[idx] || 0));
-            const incomeBruto = totalIngresos + totalCuentasRemuneradas + totalImpuestosIngresos;
-            const incomeNeto = incomeBruto - totalImpuestosIngresos;
-            const totalGastosConImpuestos = totalGastos + totalImpuestosStandalone;
-            const ratioAhorro = incomeBruto > 0 ? (totalAhorros / incomeBruto) * 100 : 0;
 
             guardarPreferenciasDashboard({
                 categoriaGasto: catSel || '',
