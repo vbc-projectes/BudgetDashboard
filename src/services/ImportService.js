@@ -6,7 +6,7 @@
 
 const crypto = require('crypto');
 const db = require('../config/database');
-const { dbRun } = require('../utils/dbHelpers');
+const { dbRun, dbGet } = require('../utils/dbHelpers');
 const { validateImportItem } = require('../utils/validation');
 const logger = require('../utils/logger');
 
@@ -46,8 +46,7 @@ async function importBatch(service, datos, { validate = true, dedupTable = null 
                 if (validate) validateImportItem(item);
                 if (dedupTable) {
                     const hash = computeHash(item);
-                    // TODO BUG-01: get() de node-sqlite3 es asíncrono y devuelve el Statement.
-                    const existing = db.prepare(`SELECT id FROM ${dedupTable} WHERE hash_dedup = ?`).get(hash);
+                    const existing = await dbGet(db, `SELECT id FROM ${dedupTable} WHERE hash_dedup = ?`, [hash]);
                     if (existing) {
                         duplicados.push({ ...item, duplicado: true, id_existente: existing.id });
                         continue;

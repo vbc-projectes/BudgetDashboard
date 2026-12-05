@@ -62,3 +62,28 @@ describe('validateImportItem', () => {
         expect(() => validateImportItem({ fecha: '2026-03-31' })).not.toThrow();
     });
 });
+
+describe('ImportService deduplicación (gastos_reales)', () => {
+    let categoriaId;
+    const reales = new PuntualService('gastos_reales');
+    const opts = { dedupTable: 'gastos_reales' };
+
+    beforeAll(async () => {
+        await runMigrations();
+        await dbRun(db, "INSERT OR IGNORE INTO categorias (nombre, tipo) VALUES ('Dedup test', 'gasto')");
+        categoriaId = (await dbGet(db, "SELECT id FROM categorias WHERE nombre = 'Dedup test'")).id;
+    });
+
+    beforeEach(async () => {
+        await dbRun(db, 'DELETE FROM gastos_reales');
+    });
+
+    const mov = (over = {}) => ({ fecha: '2026-04-02', descripcion: 'Super', monto: 30, categoria_id: categoriaId, archivo_origen: 'extracto.csv', ...over });
+
+    test('BUG-01: un lote nuevo se importa (no se marca como duplicado)', async () => {
+        const r = await importBatch(reales, [mov(), mov({ descripcion: 'Farmacia' })], opts);
+        expect(r).toMatchObject({ success: true, exitosos: 2 });
+        expect(r.duplicados).toHaveLength(0);
+        expect(await dbAll(db, 'SELECT * FROM gastos_reales')).toHaveLength(2);
+    });
+});
