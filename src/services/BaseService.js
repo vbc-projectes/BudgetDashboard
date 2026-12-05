@@ -194,23 +194,6 @@ class BaseService {
         logger.debug(`delete ${this.tableName} id=${id}`);
         await dbRun(db, `DELETE FROM ${this.tableName} WHERE id = ?`, [id]);
     }
-
-    /**
-     * Get records filtered by category
-     * @param {number} categoria_id - Category filter
-     * @returns {Promise<Array>} Filtered records
-     */
-    async getByCategory(categoria_id) {
-        let query = `SELECT monto, ${this.dateField || 'id'} FROM ${this.tableName}`;
-        const params = [];
-        
-        if (categoria_id) {
-            query += " WHERE categoria_id = ?";
-            params.push(categoria_id);
-        }
-        
-        return await dbAll(db, query, params);
-    }
 }
 
 module.exports = BaseService;

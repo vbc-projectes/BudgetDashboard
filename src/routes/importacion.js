@@ -18,8 +18,6 @@ const { readLastUser, ensureUserFolders } = require('../config/userManager');
 const router = express.Router();
 
 // ── Services (shared instances for import) ──────────────────────────
-const gastosPuntualesService = new PuntualService('gastos_puntuales');
-const ingresosPuntualesService = new PuntualService('ingresos_puntuales');
 const gastosRealesService = new PuntualService('gastos_reales');
 const ingresosRealesService = new PuntualService('ingresos_reales');
 
@@ -184,14 +182,6 @@ router.post('/api/importacion/upload', upload.single('archivo'), (req, res, next
 });
 
 // ── Batch data import endpoints ───────────────────────────────────────
-router.post('/import/gasto_puntual', async (req, res, next) => {
-    try { res.json(await importBatch(gastosPuntualesService, req.body?.datos)); } catch (err) { next(err); }
-});
-
-router.post('/import/ingreso_puntual', async (req, res, next) => {
-    try { res.json(await importBatch(ingresosPuntualesService, req.body?.datos)); } catch (err) { next(err); }
-});
-
 router.post('/import/gasto_real', async (req, res, next) => {
     try { res.json(await importBatch(gastosRealesService, req.body?.datos, { checkDedup: true, tableName: 'gastos_reales' })); } catch (err) { next(err); }
 });

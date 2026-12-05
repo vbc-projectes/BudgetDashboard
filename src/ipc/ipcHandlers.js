@@ -172,17 +172,6 @@ function registerIpcHandlers() {
         }
     });
 
-        // Limpiar caché de dashboardService al iniciar la app
-        try {
-            const dashboardService = require('../services/dashboardService');
-            if ('resumenCache' in dashboardService) dashboardService.resumenCache = null;
-            if ('resumenCacheTime' in dashboardService) dashboardService.resumenCacheTime = 0;
-            if ('resumenCacheKey' in dashboardService) dashboardService.resumenCacheKey = null;
-        } catch (e) {
-            logger.warn('could not clear dashboardService cache:', e.message);
-        }
-    // ============= USUARIOS =============
-
     // ============= WINDOW CONTROLS =============
     safeHandle('window-minimize', async (event) => {
         const win = BrowserWindow.fromWebContents(event.sender);

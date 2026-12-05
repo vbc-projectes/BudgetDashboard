@@ -46,29 +46,6 @@ class MensualService extends BaseService {
     }
 
     /**
-     * Get records active during a period
-     * @param {string} desde - Start date
-     * @param {string} hasta - End date
-     * @param {number} categoria_id - Optional category filter
-     * @returns {Promise<Array>} Active records
-     */
-    async getActiveDuring(desde, hasta, categoria_id = null) {
-        let query = `
-            SELECT * 
-            FROM ${this.tableName}
-            WHERE desde <= ? AND hasta >= ?
-        `;
-        const params = [hasta, desde];
-        
-        if (categoria_id) {
-            query += " AND categoria_id = ?";
-            params.push(categoria_id);
-        }
-        
-        return await dbAll(db, query, params);
-    }
-
-    /**
      * Get all records for calculations (used in dashboard aggregations)
      * @param {number} categoria_id - Optional category filter
      * @returns {Promise<Array>} Records with monto, desde, hasta

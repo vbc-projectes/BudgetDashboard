@@ -13,10 +13,6 @@ module.exports = {
     REQUEST_TIMEOUT: 30000,
     QUERY_LIMIT: Number(process.env.QUERY_LIMIT || 2000),
     
-    // Cache
-    CACHE_DURATION: 60 * 1000, // 1 minuto
-    EXCHANGE_RATE_CACHE: 60 * 60 * 1000, // 1 hora
-    
     // Seguridad
     // En producción con reverse proxy: CORS_ORIGIN=https://tu-dominio.com (sin barra final)
     CORS_ORIGIN: (process.env.CORS_ORIGIN || '*').replace(/\/$/, ''),
