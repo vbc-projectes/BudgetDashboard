@@ -69,11 +69,8 @@ TRADUCCIONES.ca = {
         resumen: {
             totalIngresos: 'Total ingressos',
             totalGastos: 'Total despeses',
-            saldo: 'Saldo',
             saldoDisponible: 'Saldo disponible',
             totalImpuestos: 'Impost renda + Impost altres',
-            impuestosPre: 'Pre',
-            impuestosPost: 'Post',
             totalHucha: 'Total guardiola',
             portfolioRendimiento: 'Rendiment del portafoli',
             portfolioValorTotal: 'Valor total'
@@ -90,11 +87,7 @@ TRADUCCIONES.ca = {
 
         // ===== TEMA =====
         tema: {
-            cambiarTema: 'Tema:',
-            seleccionar: 'Seleccionar tema',
-            claro: 'Clar',
-            oscuro: 'Fosc',
-            automático: 'Automàtic'
+            cambiarTema: 'Tema:'
         },
 
         // ===== IDIOMA =====
@@ -111,7 +104,6 @@ TRADUCCIONES.ca = {
             concepto: 'Concepte',
             cantidad: 'Quantitat',
             placeholderConcepto: 'Concepte...',
-            placeholderCantidad: '0.00',
             principal: 'Guardiola Principal'
         },
         subHucha: {
@@ -134,10 +126,8 @@ TRADUCCIONES.ca = {
             gastos: 'Despeses',
             ingresos: 'Ingressos',
             impuestos: 'Impostos',
-            importacionBancaria: 'Importar banc',
             importarBanco: 'Importar banc',
             dashboard: 'Quadre de comandament',
-            dashboardReal: 'Quadre de comandament real',
             hucha: 'Guardiola real',
             ajustes: 'Ajustos',
             usuario: 'Usuari',
@@ -145,9 +135,6 @@ TRADUCCIONES.ca = {
         },
 
         // ===== DASHBOARD REAL =====
-        dashboardReal: {
-                titulo: 'Quadre de comandament real'
-            },
 
             // ===== AJUSTOS =====
             ajustes: {
@@ -162,15 +149,9 @@ TRADUCCIONES.ca = {
         },
 
         usuarios: {
-            seleccionaUsuario: 'Selecciona usuari',
-            usuarios: 'Usuaris',
-            entrar: 'Entrar',
-            icono: 'Icona',
-            o: 'o',
             nuevoUsuario: 'Nou usuari',
             placeholderNombre: 'Nom',
             crear: 'Crear',
-            refrescar: 'Refrescar',
             sinUsuario: 'Sense usuari',
             quienEres: 'Qui ets?',
             gestionarPerfiles: 'Gestionar perfils',
@@ -194,13 +175,10 @@ TRADUCCIONES.ca = {
             gestionarLimites: 'Gestionar límits',
             categoria: 'Categoria',
             limite: 'Límit',
-            limitePeriodo: 'Límit període',
             gastado: 'Gastat',
             restante: 'Restant',
             progreso: 'Progrés',
             estado: 'Estat',
-            superado: '⚠️ Superat',
-            ok: '✓ OK',
             sinPresupuestos: 'Sense pressupostos configurats. Fes clic a "Gestionar límits" per afegir-ne.',
             errorCargando: 'Error en carregar pressupostos.',
             sinRango: 'Sense rang de dates.'
@@ -236,23 +214,11 @@ TRADUCCIONES.ca = {
             filtradas: 'filtrades',
             confirmarMapeo: 'Confirmar mapeig',
             cancelar: 'Cancel·lar',
-            categorizacionDatos: 'Categorització de dades',
-            asignarCategorias: 'Assigna categories als moviments abans d\'importar:',
-            autoCategorizar: 'Auto-categoritzar',
-            marcarTodosCompleta: 'Marcar tots com a complets',
-            fecha: 'Data',
             concepto: 'Concepte',
             importe: 'Import',
             error: 'Error',
             categoria: 'Categoria',
-            importar: 'Importar moviments',
             volver: 'Enrere',
-            resumenImportacion: 'Resum d\'importació',
-            totalMovimientos: 'Total de moviments',
-            ingresos: 'Ingressos',
-            gastos: 'Despeses',
-            saldo: 'Saldo total',
-            detallesImportacion: 'Detalls d\'importació',
             nueva: 'Nova importació',
             analisisMovimientos: 'Anàlisi de moviments importats',
             filtrarDesde: 'Des de:',
@@ -284,12 +250,10 @@ TRADUCCIONES.ca = {
             errorRangoFechas: 'Si us plau selecciona un rang de dates',
             errorSinDatosRango: 'No hi ha dades en el rang de dates seleccionat',
             fechasDisponibles: 'Dates disponibles',
-            exitoGraficos: 'Gràfics actualitzats correctament',
             errorGraficoCategoria: 'Error en generar el gràfic de categories',
             errorGraficoIngresoVsGasto: 'Error en generar el gràfic d\'Ingressos vs Despeses',
             errorGraficoEvolucionSaldo: 'Error en generar el gràfic d\'Evolució del saldo',
             errorGraficoMovimientosPorMes: 'Error en generar el gràfic de moviments per mes',
-            exitoDatosExportados: 'Dades exportades correctament',
             guardarEnBD: 'Guardar a la BD',
             seleccionCategorias: 'Seleccionar categories',
             descripcionCategorias: 'Assigna categoria a cada concepte/moviment',
@@ -314,16 +278,13 @@ TRADUCCIONES.ca = {
             errorCargandoArchivos: 'Error carregant arxius',
             cargandoArchivo: 'Carregant arxiu...',
             errorCargandoArchivo: 'Error carregant arxiu',
-            exitoArchivoCargado: 'Arxiu carregat correctament',
             errorDescargandoArchivo: 'Error descarregant arxiu',
             eliminandoArchivo: 'Eliminant arxiu...',
             errorEliminandoArchivo: 'Error eliminant arxiu',
             archivoEliminado: 'Arxiu eliminat',
-            exitoArchivoEliminado: 'Arxiu eliminat correctament',
             errorSinDatos: 'No hi ha dades per guardar',
             guardandoArchivo: 'Guardant arxiu...',
             errorGuardandoArchivo: 'Error guardant arxiu',
-            exitoArchivoGuardado: 'Arxiu guardat correctament',
             errorPresetMapeoVacio: 'Has de completar un mapeig vàlid abans de desar el preset',
             nombrePresetMapeo: 'Nom del preset de mapeig:',
             presetBancoDefault: 'Preset banc',
@@ -334,16 +295,11 @@ TRADUCCIONES.ca = {
 
         // ===== DASHBOARD =====
         dashboard: {
-            titulo: 'Resum financer',
             cargando: 'Carregant gràfics...',
-            periodoRapido: 'Període ràpid',
             desde: 'Des de',
             hasta: 'Fins a',
             desdeDate: 'Selecciona data d\'inici',
             hastaDate: 'Selecciona data de fi',
-            actualizar: 'Actualitzar',
-            totalPeriodo: 'Totals període',
-            gastosPorMes: 'Despeses per mes',
             todasCategorias: 'Totes les categories',
             ingresos: 'Ingressos',
             gastos: 'Despeses',
@@ -360,18 +316,13 @@ TRADUCCIONES.ca = {
             retencionCR: 'Retenció CR',
             impuestosIngresos: 'Impost renda',
             impuestosOtros: 'Impost altres',
-            impuestosRetenciones: 'Imp. retencions (ingressos)',
-            impuestosOtrosCorto: 'Imp. altres',
-            incomeBruto: 'Ingressos bruts',
             ingresoNeto: 'Ingressos nets',
             ingresoBruto: 'Ingrés brut',
             gastosImpuestosOtros: 'Despeses + Impostos (altres)',
             porcentajes: 'Anàlisi de percentatges',
             gastosMesCategoria: 'Despeses per mes',
             mediaMensualTotal: 'Mitjana mensual total',
-            total: 'Total',
             totalIngresos: 'Total ingressos',
-            cuentasRemuneradasAbrev: 'Ctes. Rem.',
             impuestosCategoria: 'Impostos',
             errorHastaMenorDesde: 'La data "fins a" no pot ser menor que "des de"',
             seleccionaRango: 'Si us plau selecciona un rang de dates',
@@ -388,17 +339,11 @@ TRADUCCIONES.ca = {
 
         // ===== CATEGORIES =====
         categorias: {
-            titulo: 'Administrar categories',
             gastos: 'Despeses',
             ingresos: 'Ingressos',
             categoriasGasto: 'Categories de despesa',
             categoriasIngreso: 'Categories d\'ingrés',
             nuevaCategoria: 'Nova categoria...',
-            noHayCategoriasGasto: 'No hi ha categories de despesa',
-            noHayCategoriasIngreso: 'No hi ha categories d\'ingrés',
-            categoriaAgregada: 'Categoria afegida correctament',
-            categoriaEliminada: 'Categoria eliminada correctament',
-            categoriaActualizada: 'Categoria actualitzada correctament',
             confirmarEliminar: 'Eliminar categoria "{nombre}"?',
             errorActualizar: 'Error en actualitzar la categoria',
             errorEliminar: 'Error en eliminar la categoria',
@@ -409,7 +354,6 @@ TRADUCCIONES.ca = {
 
         // ===== DESPESES =====
         gastos: {
-            titulo: 'Administrar despeses',
             puntuales: 'Despeses puntuals',
             mensuales: 'Despeses mensuals',
             descripcion: 'Descripció...',
@@ -420,45 +364,29 @@ TRADUCCIONES.ca = {
             frecTrimestral: 'Trimestral',
             frecSemestral: 'Semestral',
             frecAnual: 'Anual',
-            monto: 'Import',
             ipc: 'IPC %',
             montoAjustado: 'Import ajustat',
             ipcPlaceholder: '0.00',
             mostrarAntiguos: 'Mostrar antics',
             ocultarAntiguos: 'Amagar antics',
             fraccionar: 'Fraccionar',
-            noHayGastos: 'No hi ha despeses registrades',
-            gastoAgregado: 'Despesa afegida correctament',
-            gastoEliminado: 'Despesa eliminada correctament',
-            gastoActualizado: 'Despesa actualitzada correctament',
-            validarFecha: 'Si us plau selecciona una data vàlida',
-            validarMonto: 'Si us plau introdueix un import vàlid',
-            validarCategoria: 'Si us plau selecciona una categoria',
-            noHayCambios: 'No hi ha canvis',
             descripcionRequerida: 'Descripció requerida',
-            categoriaRequerida: 'Categoria requerida',
             montoInvalido: 'Import invàlid',
-            fechaRequerida: 'Data requerida',
             formatoDesde: "El camp 'Des de' ha de tenir format YYYY-MM",
             formatoHasta: "El camp 'Fins a' ha de tenir format YYYY-MM",
             seleccionaFecha: 'Selecciona una data',
             ingresaDescripcion: 'Introdueix una descripció',
             seleccionaCategoria: 'Selecciona una categoria',
-            confirmarEliminarPuntual: 'Eliminar aquesta despesa?',
-            confirmarEliminarMensual: 'Eliminar aquesta despesa mensual?',
             parteFraccion: ' (part {parte}/{total})'
         },
 
         // ===== INGRESSOS =====
         ingresos: {
-            titulo: 'Administrar ingressos',
             puntuales: 'Ingressos puntuals',
             mensuales: 'Ingressos mensuals',
             cuenta_remunerada: 'Compte remunerat',
-            descripcion: 'Descripció...',
             desde: 'Des de',
             hasta: 'Fins a',
-            bruto: 'Brut',
             aportacionInicial: 'Aportació inicial',
             aportacionMensual: 'Aportació mensual',
             interes: 'Interès (%)',
@@ -467,23 +395,10 @@ TRADUCCIONES.ca = {
             interesNeto: 'Interès net',
             mostrarAntiguos: 'Mostrar antics',
             ocultarAntiguos: 'Amagar antics',
-            noHayIngresos: 'No hi ha ingressos registrats',
-            ingresoAgregado: 'Ingrés afegit correctament',
-            ingresoEliminado: 'Ingrés eliminat correctament',
-            ingresoActualizado: 'Ingrés actualitzat correctament',
-            validarFecha: 'Si us plau selecciona una data vàlida',
-            validarMonto: 'Si us plau introdueix un import vàlid',
-            validarCategoria: 'Si us plau selecciona una categoria',
             assets: 'Actius',
-            noHayCambios: 'No hi ha canvis',
-            descripcionRequerida: 'Descripció requerida',
-            categoriaRequerida: 'Categoria requerida',
             montoInvalido: 'Import invàlid',
-            fechaRequerida: 'Data requerida',
             formatoDesde: "El camp 'Des de' ha de tenir format YYYY-MM",
             formatoHasta: "El camp 'Fins a' ha de tenir format YYYY-MM",
-            aportacionInvalida: 'Aportació mensual invàlida',
-            interesInvalido: 'Interès invàlid',
             seleccionaFecha: 'Selecciona una data',
             ingresaDescripcion: 'Introdueix una descripció',
             seleccionaCategoria: 'Selecciona una categoria',
@@ -491,53 +406,12 @@ TRADUCCIONES.ca = {
             ingresaHasta: "Introdueix el mes 'fins a' en format YYYY-MM",
             montoInicialInvalido: 'Import inicial invàlid',
             desdeNoMayorHasta: "El mes 'des de' no pot ser major que 'fins a'",
-            ingresaNombreCompania: 'Introdueix el nom de la companyia',
-            ingresaTicker: 'Introdueix el ticker',
-            accionesInvalidas: 'Nombre d\'accions invàlid',
-            precioCompraInvalido: 'Preu de compra invàlid',
-            precioVentaInvalido: 'Si us plau introdueix un preu de venda vàlid',
-            confirmarVenta: 'Confirmar venda de {shares} accions de {company} a {price} per acció?',
-            ventaExitosa: 'Venda exitosa. Guany registrat: {profit}',
-            errorVenta: 'Error: {error}',
-            errorProcesarVenta: 'Error en processar la venda',
-            eliminarAsset: 'Eliminar aquest actiu?',
-            company: 'Companyia',
-            ticker: 'Ticker',
-            shares: 'Accions',
-            purchasePrice: 'Preu compra',
-            totalInvestment: 'Total invertit',
-            currentPrice: 'Preu actual',
-            currentValue: 'Valor actual',
-            diffPercent: 'Dif. %',
-            diffAmount: 'Dif. €',
-            sellAsset: 'Vendre actiu',
-            salePrice: 'Preu de venda',
-            saleValue: 'Valor venda',
-            profit: 'Guany/Pèrdua',
-            confirmSale: 'Confirmar venda',
             placeholderDescripcion: 'Descripció...',
             placeholderMonto: '0.00',
             placeholderYYYYMM: 'YYYY-MM',
-            placeholderCompany: 'Apple Inc.',
-            placeholderTicker: 'AAPL',
-            placeholderShares: '10',
-            placeholderPrice: '150.00',
             placeholderInteres: '0.00',
             placeholderRetencion: '0.00',
             placeholderAportacion: '0.00',
-            confirmarEliminarPuntual: 'Eliminar aquest ingrés?',
-            confirmarEliminarMensual: 'Eliminar aquest ingrés mensual?',
-            confirmarEliminarAportacion: 'Eliminar aquesta aportació?',
-            companyRequerido: 'Companyia requerida',
-            tickerRequerido: 'Ticker requerit',
-            numeroAccionesInvalido: 'Nombre d\'accions invàlid',
-            precioCompraInvalidoAlt: 'Preu de compra invàlid',
-            verHistorico: 'Veure històric',
-            historicalChart: 'Històric de',
-            precioEur: 'Preu (€)',
-            fechaEje: 'Data',
-            cargandoPrecio: 'Carregant...',
-            errorCargarDatos: 'Error en carregar les dades',
             errorGuardar: 'Error en desar'
         },
 
@@ -545,14 +419,6 @@ TRADUCCIONES.ca = {
         taxes: {
             puntualesTitulo: 'Impostos Puntuals',
             mensualesTitulo: 'Impostos Mensuals',
-            agregarPuntual: 'Afegir impost puntual',
-            agregarMensual: 'Afegir impost mensual',
-            impuestoAgregado: 'Impost afegit correctament',
-            impuestoEliminado: 'Impost eliminat correctament',
-            impuestoActualizado: 'Impost actualitzat correctament',
-            desde: 'Des de',
-            hasta: 'Fins a',
-            completaCampos: 'Completa tots els camps',
             mostrarAntiguos: 'Mostrar antics'
         },
 
@@ -568,26 +434,18 @@ TRADUCCIONES.ca = {
             editar: 'Editar',
             eliminar: 'Eliminar',
             agregar: 'Afegir',
-            buscar: 'Cercar',
             nombre: 'Nom',
             descripcion: 'Descripció',
-            cantidad: 'Quantitat',
             monto: 'Import',
             categoria: 'Categoria',
             fecha: 'Data',
             desde: 'Des de',
             hasta: 'Fins a',
             bruto: 'Brut',
-            interes: 'Interès',
-            accion: 'Acció',
-            acciones: 'Accions',
-            obligatorio: 'Camp obligatori',
             confirmarEliminar: 'Estàs segur que vols eliminar això?',
             si: 'Sí',
             no: 'No',
-            cerrar: 'Tancar',
             aceptar: 'Acceptar',
-            rechazar: 'Rebutjar',
             placeholderDescripcion: 'Descripció...',
             placeholderMonto: '0.00',
             placeholderYYYYMM: 'YYYY-MM',
@@ -605,35 +463,14 @@ TRADUCCIONES.ca = {
         },
 
         // ===== BOTONS =====
-        botones: {
-            agregar: 'Afegir',
-            actualizar: 'Actualitzar',
-            editar: 'Editar',
-            eliminar: 'Eliminar',
-            guardar: 'Desar',
-            cancelar: 'Cancel·lar'
-        },
 
         // ===== PESTANYES =====
-        tabs: {
-            puntuales: 'Puntuals',
-            mensuales: 'Mensuals'
-        },
 
         // ===== MISSATGES =====
         mensajes: {
-            exito: 'Operació completada amb èxit',
-            error: 'S\'ha produït un error',
-            cargando: 'Carregant...',
             noHayDatos: 'No hi ha dades disponibles',
-            seleccionaRango: 'Selecciona un rang de dates',
-            categoriasCargadas: 'Categories carregades',
-            dashboardActualizado: 'Quadre de comandament actualitzat',
-            errorCargando: 'Error carregant dades',
             errorGuardando: 'Error guardant dades',
-            errorEliminando: 'Error eliminant dades',
-            validacionError: 'Si us plau omple tots els camps obligatoris',
-            confirmacion: 'Confirmació requerida'
+            errorEliminando: 'Error eliminant dades'
         },
 
         // ===== TAULES =====
@@ -644,34 +481,12 @@ TRADUCCIONES.ca = {
             monto: 'Import',
             categoria: 'Categoria',
             acciones: 'Accions',
-            cargando: 'Carregant...',
-            mostrandoRegistros: 'Mostrant {0} de {1} registres',
-            siguiente: 'Següent',
-            anterior: 'Anterior',
-            primera: 'Primera',
-            ultima: 'Última',
-            porPagina: 'Registres per pàgina'
+            mostrandoRegistros: 'Mostrant {0} de {1} registres'
         },
 
         // ===== ERRORS =====
-        errores: {
-            campoObligatorio: 'Aquest camp és obligatori',
-            formatoInvalido: 'Format invàlid',
-            montoNegativo: 'L\'import no pot ser negatiu',
-            fechaInvalida: 'Data invàlida',
-            seleccionaCategoria: 'Has de seleccionar una categoria',
-            seleccionaFecha: 'Has de seleccionar una data',
-            sinConexion: 'Error de connexió',
-            tiempoAgotado: 'Temps de connexió esgotat'
-        },
 
         // ===== CONFIRMACIONS =====
-        confirmaciones: {
-            guardar: 'Vols desar els canvis?',
-            eliminar: 'Estàs segur que vols eliminar aquest element?',
-            cancelar: 'Vols cancel·lar aquesta operació?',
-            salirSinGuardar: 'Vols sortir sense desar els canvis?'
-        },
 
         // ===== INVERSIONS =====
         inversiones: {
@@ -708,8 +523,6 @@ TRADUCCIONES.ca = {
             rendimientoHistorico: 'Evolució P&L (realitzat + latent)',
             rendimientoEnPeriodo: 'P&L acumulat al final del període',
             cargandoHistorico: 'Carregant dades històriques...',
-            sinDatosHistoricos: 'Sense dades històriques. Afegeix operacions per veure el rendiment.',
-            operaciones: 'Operacions',
             importarCSV: 'Importar CSV',
             compra: 'Compra',
             venta: 'Venda',
@@ -731,35 +544,11 @@ TRADUCCIONES.ca = {
             sinDividendos: 'Sense dividends. Prem "Sincronitzar" per obtenir-los de Yahoo Finance.',
             sincronizando: 'Sincronitzant…',
             sinDividendosEncontrados: 'Sense dividends trobats',
-            posicionCerrada: 'Posició de {ticker} tancada',
             camposObligatorios: 'Ticker, data, quantitat i preu són obligatoris.',
             confirmarEliminarOp: 'Eliminar aquesta operació?',
             sinOperacionesSeleccionadas: 'No hi ha operacions seleccionades.',
-            operacionesImportadas: '{n} operació(ns) importada(es) correctament',
-            operacionesFallaron: '{n} operació(ns) han fallat en importar',
-            sinOperacionesEnArchivo: 'No s’han trobat operacions de compra/venda al fitxer.',
-            sinDatos: 'Sense dades',
             cargando: 'Carregant…'
         },
 
         // ===== BORSA =====
-        bolsa: {
-            titulo: 'Borsa',
-            tabs: {
-                cartera: 'Cartera',
-                operaciones: 'Operacions',
-                dividendos: 'Dividends'
-            },
-            resumenCartera: 'Resum de Cartera',
-            operaciones: 'Operacions',
-            dividendos: 'Dividends',
-            obteniendoPrecios: 'Obtenint preus...',
-            sinPosiciones: 'Sense posicions obertes',
-            sinOperaciones: 'Sense operacions registrades',
-            sinDividendos: 'Sense dividends registrats',
-            camposObligatorios: 'Ticker, data, quantitat i preu són obligatoris.',
-            camposDividendoObligatorios: 'Ticker, data i import brut són obligatoris.',
-            confirmarEliminarOp: 'Eliminar aquesta operació?',
-            confirmarEliminarDiv: 'Eliminar aquest dividend?'
-        }
     };
