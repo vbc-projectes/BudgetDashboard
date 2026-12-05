@@ -4,8 +4,6 @@
 
 const { ipcMain, BrowserWindow } = require('electron');
 const db = require('../config/database');
-const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
-const { calcularInteresGenerado, generarDescripcionRandom } = require('../utils/calculations');
 const logger = require('../utils/logger');
 const { runMigrations } = require('../database/migrationRunner');
 const { fechaLocal } = require('../utils/dates');
@@ -33,8 +31,8 @@ const SubHuchaService = require('../services/SubHuchaService');
 const CategoriaService = require('../services/CategoriaService');
 const PresupuestoService = require('../services/PresupuestoService');
 const SettingsService = require('../services/SettingsService');
+const CuentaRemuneradaCrudService = require('../services/CuentaRemuneradaCrudService');
 const yahooFinanceService = require('../services/yahooFinanceService');
-const CuentaRemuneradaService = require('../services/CuentaRemuneradaService');
 const {
     getDashboardData,
     getDashboardRealData,
@@ -64,6 +62,7 @@ const huchaService = new HuchaService();
 const categoriaService = new CategoriaService();
 const presupuestoService = new PresupuestoService();
 const settingsService = new SettingsService();
+const crCrud = new CuentaRemuneradaCrudService();
     const subHuchaService = new SubHuchaService();
 const gastosRealesService = new PuntualService('gastos_reales');
 const ingresosRealesService = new PuntualService('ingresos_reales');
@@ -427,150 +426,26 @@ function registerIpcHandlers() {
     });
 
     // ============= CUENTA REMUNERADA =============
-    
-    safeHandle('get-cuenta-remunerada', async () => {
-        const rows = await dbAll(db, "SELECT * FROM cuenta_remunerada ORDER BY created_at DESC");
-        return rows || [];
-    });
+    // Mismo servicio que routes/cuentaRemunerada.js (ARQ-01).
+    safeHandle('get-cuenta-remunerada', async () => crCrud.getAll());
+    safeHandle('add-cuenta-remunerada', async (event, data) => crCrud.add(data));
+    safeHandle('update-cuenta-remunerada', async (event, data) => crCrud.update(data));
+    safeHandle('delete-cuenta-remunerada', async (event, data) => crCrud.delete(data));
+    safeHandle('cuenta-remunerada-set-link', async (event, data) => crCrud.setLink(data));
+    safeHandle('cr-get-saldo-hoy', async (event, data) => crCrud.getSaldoHoy(data));
+    safeHandle('cr-informe-fiscal', async () => crCrud.getInformeFiscal());
 
-    safeHandle('add-cuenta-remunerada', async (event, data) => {
-        const { descripcion, monto, aportacion_mensual, interes, retencion, categoria_id, desde, hasta, linked_to_bolsa } = data;
-        if (monto === undefined || categoria_id === undefined || !desde) {
-            throw new Error('Monto, categoría y desde son requeridos');
-        }
-
-        const descripcionFinal = (descripcion || '').trim() || generarDescripcionRandom();
-        const interesGenerado = calcularInteresGenerado(monto, aportacion_mensual || 0, interes || 0, desde, hasta);
-        const linkedVal = linked_to_bolsa ? 1 : 0;
-        if (linkedVal === 1) {
-            await dbRun(db, `UPDATE cuenta_remunerada SET linked_to_bolsa = 0`);
-        }
-
-        await dbRun(db, `
-            INSERT INTO cuenta_remunerada (descripcion, monto, aportacion_mensual, interes, retencion, interes_generado, categoria_id, desde, hasta, linked_to_bolsa)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `, [descripcionFinal, monto, aportacion_mensual || null, interes || null, retencion || 0, interesGenerado, categoria_id, desde, hasta || null, linkedVal]);
-        CuentaRemuneradaService.invalidateCache();
-        return { success: true };
-    });
-
-    safeHandle('update-cuenta-remunerada', async (event, data) => {
-        const { id, desde, hasta, monto, aportacion_mensual, interes, retencion, categoria_id, categoria, descripcion, linked_to_bolsa } = data;
-        if (!id) {
-            throw new Error('ID es requerido');
-        }
-
-        let catId = categoria_id;
-        if (!catId && categoria) {
-            const cat = await dbGet(db, "SELECT id FROM categorias WHERE nombre = ? AND tipo = 'ingreso'", [categoria]);
-            if (!cat) {
-                throw new Error('Categoría no encontrada');
-            }
-            catId = cat.id;
-        }
-
-        if (!catId) {
-            throw new Error('Categoría es requerida');
-        }
-
-        let descripcionFinal = (descripcion || '').trim();
-        if (!descripcionFinal) {
-            const existing = await dbGet(db, "SELECT descripcion FROM cuenta_remunerada WHERE id = ?", [id]);
-            descripcionFinal = existing?.descripcion || generarDescripcionRandom();
-        }
-        const interesGenerado = calcularInteresGenerado(monto, aportacion_mensual, interes, desde, hasta);
-
-        // Si se activa linked_to_bolsa, desactivar en las demás cuentas
-        const linkedVal = linked_to_bolsa !== undefined ? (linked_to_bolsa ? 1 : 0) : undefined;
-        if (linkedVal === 1) {
-            await dbRun(db, `UPDATE cuenta_remunerada SET linked_to_bolsa = 0 WHERE id != ?`, [id]);
-        }
-
-        const linkedSet = linkedVal !== undefined ? ', linked_to_bolsa=?' : '';
-        const linkedParam = linkedVal !== undefined ? [linkedVal] : [];
-
-        await dbRun(db, `
-            UPDATE cuenta_remunerada 
-            SET descripcion = ?, desde = ?, hasta = ?, monto = ?, aportacion_mensual = ?, interes = ?, retencion = ?, interes_generado = ?, categoria_id = ?${linkedSet}
-            WHERE id = ?
-        `, [descripcionFinal, desde, hasta, monto, aportacion_mensual || null, interes || null, retencion !== undefined ? (parseFloat(retencion) || 0) : 0, interesGenerado, catId, ...linkedParam, id]);
-
-        CuentaRemuneradaService.invalidateCache();
-        return { success: true };
-    });
-
-    safeHandle('delete-cuenta-remunerada', async (event, data) => {
-        const { id } = data;
-        if (!id) {
-            throw new Error('ID es requerido');
-        }
-        await dbRun(db, "DELETE FROM cuenta_remunerada WHERE id = ?", [id]);
-        CuentaRemuneradaService.invalidateCache();
-        return { success: true };
-    });
-
-    safeHandle('cuenta-remunerada-set-link', async (event, data) => {
-        await CuentaRemuneradaService.setLinkedToBolsa(data?.id, data?.linked);
-        return { success: true };
-    });
-
-    safeHandle('cr-get-saldo-hoy', async (event, data) => {
-        const ret   = Math.max(0, Math.min(100, parseFloat(data?.retencionDivPct) || 0));
-        const fecha = /^\d{4}-\d{2}-\d{2}$/.test(data?.fecha || '') ? data.fecha : null;
-        return new CuentaRemuneradaService().getSaldoHoy(ret, fecha);
-    });
-
-    // ── CR aportaciones variables ────────────────────────────────────────────
-    safeHandle('cr-get-aportaciones', async (event, data) => {
-        return await dbAll(db, `SELECT * FROM cuenta_remunerada_aportaciones WHERE cuenta_id = ? ORDER BY desde ASC`, [data.id]);
-    });
-    safeHandle('cr-add-aportacion', async (event, data) => {
-        const { id, desde, cantidad } = data;
-        await dbRun(db, `INSERT INTO cuenta_remunerada_aportaciones (cuenta_id, desde, cantidad) VALUES (?, ?, ?)`, [id, desde, cantidad]);
-        CuentaRemuneradaService.invalidateCache();
-        return { success: true };
-    });
-    safeHandle('cr-delete-aportacion', async (event, data) => {
-        await dbRun(db, `DELETE FROM cuenta_remunerada_aportaciones WHERE id = ?`, [data.id]);
-        CuentaRemuneradaService.invalidateCache();
-        return { success: true };
-    });
-
-    // ── CR ajustes manuales de saldo ─────────────────────────────────────────
-    safeHandle('cr-get-ajustes', async (event, data) => {
-        return await dbAll(db, `SELECT * FROM cuenta_remunerada_ajustes WHERE cuenta_id = ? ORDER BY fecha ASC`, [data.id]);
-    });
-    safeHandle('cr-add-ajuste', async (event, data) => {
-        const { id, fecha, saldo, descripcion } = data;
-        await dbRun(db, `INSERT INTO cuenta_remunerada_ajustes (cuenta_id, fecha, saldo, descripcion) VALUES (?, ?, ?, ?)`, [id, fecha, saldo, descripcion || null]);
-        CuentaRemuneradaService.invalidateCache();
-        return { success: true };
-    });
-    safeHandle('cr-delete-ajuste', async (event, data) => {
-        await dbRun(db, `DELETE FROM cuenta_remunerada_ajustes WHERE id = ?`, [data.id]);
-        CuentaRemuneradaService.invalidateCache();
-        return { success: true };
-    });
-
-    // ── CR tipos de interés ──────────────────────────────────────────────────
-    safeHandle('cr-get-tipos-interes', async (event, data) => {
-        return await dbAll(db, `SELECT * FROM historial_tipos_interes WHERE cuenta_remunerada_id = ? ORDER BY desde ASC`, [data.id]) || [];
-    });
-    safeHandle('cr-add-tipo-interes', async (event, data) => {
-        const { id, desde, interes } = data;
-        await dbRun(db, `INSERT INTO historial_tipos_interes (cuenta_remunerada_id, desde, interes) VALUES (?, ?, ?)`, [id, desde, interes]);
-        CuentaRemuneradaService.invalidateCache();
-        return { success: true };
-    });
-    safeHandle('cr-delete-tipo-interes', async (event, data) => {
-        await dbRun(db, `DELETE FROM historial_tipos_interes WHERE id = ?`, [data.id]);
-        CuentaRemuneradaService.invalidateCache();
-        return { success: true };
-    });
-    safeHandle('cr-informe-fiscal', async () => {
-        const service = new CuentaRemuneradaService();
-        return await service.getInformeFiscal();
-    });
+    // Tablas hijas: el id del GET/POST es el de la cuenta; el del DELETE, el de la fila.
+    const CR_HIJAS = [
+        ['aportaciones', 'cr-get-aportaciones', 'cr-add-aportacion', 'cr-delete-aportacion'],
+        ['ajustes', 'cr-get-ajustes', 'cr-add-ajuste', 'cr-delete-ajuste'],
+        ['tiposInteres', 'cr-get-tipos-interes', 'cr-add-tipo-interes', 'cr-delete-tipo-interes'],
+    ];
+    for (const [nombre, listar, anadir, borrar] of CR_HIJAS) {
+        safeHandle(listar, async (event, data) => crCrud.listar(nombre, data?.id));
+        safeHandle(anadir, async (event, data) => crCrud.anadir(nombre, data?.id, data));
+        safeHandle(borrar, async (event, data) => crCrud.borrar(nombre, data?.id));
+    }
 
     // ============= PRECIOS DE MERCADO (Yahoo Finance) =============
 
