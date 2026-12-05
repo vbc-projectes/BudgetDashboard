@@ -242,12 +242,9 @@ buttons.forEach(btn => {
 
 // Cargar la pestaña inicial
 document.addEventListener('DOMContentLoaded', () => {
-    const temaGuardado = localStorage.getItem('tema') || 'azul';
+    // El tema lo aplica GestorTemas al arrancar (BUG-30).
     const idiomaGuardado = localStorage.getItem('idioma') || 'es';
 
-    if (typeof gestorTemas !== 'undefined') {
-        gestorTemas.aplicarTema(temaGuardado);
-    }
     if (typeof gestorIdiomas !== 'undefined') {
         gestorIdiomas.cambiarIdioma(idiomaGuardado);
     }

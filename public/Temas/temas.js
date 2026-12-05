@@ -404,7 +404,9 @@ const TEMAS = {
 class GestorTemas {
     // Constantes
     static STORAGE_KEY = 'tema';
-    static DEFAULT_THEME = 'verde';
+    // BUG-30: único valor por defecto (es el que veían los usuarios: main.js lo
+    // reaplicaba en DOMContentLoaded por encima de este).
+    static DEFAULT_THEME = 'azul';
 
     constructor() {
         if (document.readyState === 'loading') {
