@@ -24,6 +24,103 @@ if (typeof window.electronAPI === 'undefined') {
 } else {
 // ── Electron mode: route API calls through IPC ────────────────────────
 
+// ── Rutas exactas (consulta O(1)) ──────────────────────────────────
+// Construida una sola vez (REN-09: antes, ~90 closures en cada llamada).
+// Cada entrada recibe la API de Electron, el cuerpo JSON y la query string.
+const RUTAS_EXACTAS = {
+    // Categorías
+    'GET:/categorias':                     (api, body, params) => api.getCategorias(),
+    'POST:/add/categoria':                 (api, body, params) => api.addCategoria(body),
+    'POST:/update/categoria':              (api, body, params) => api.updateCategoria(body),
+    'POST:/delete/categoria':              (api, body, params) => api.deleteCategoria(body),
+    // Gastos Puntuales
+    'POST:/add/gasto_puntual':             (api, body, params) => api.addGastoPuntual(body),
+    'POST:/delete/gasto_puntual':          (api, body, params) => api.deleteGastoPuntual(body),
+    'POST:/update/gasto_puntual':          (api, body, params) => api.updateGastoPuntual(body),
+    // Gastos Reales
+    'POST:/add/gasto_real':                (api, body, params) => api.addGastoReal(body),
+    'POST:/delete/gasto_real':             (api, body, params) => api.deleteGastoReal(body),
+    'POST:/update/gasto_real':             (api, body, params) => api.updateGastoReal(body),
+    // Gastos Mensuales
+    'POST:/add/gasto_mensual':             (api, body, params) => api.addGastoMensual(body),
+    'POST:/delete/gasto_mensual':          (api, body, params) => api.deleteGastoMensual(body),
+    'POST:/update/gasto_mensual':          (api, body, params) => api.updateGastoMensual(body),
+    // Ingresos Puntuales
+    'POST:/add/ingreso_puntual':           (api, body, params) => api.addIngresoPuntual(body),
+    'POST:/delete/ingreso_puntual':        (api, body, params) => api.deleteIngresoPuntual(body),
+    'POST:/update/ingreso_puntual':        (api, body, params) => api.updateIngresoPuntual(body),
+    // Ingresos Reales
+    'POST:/add/ingreso_real':              (api, body, params) => api.addIngresoReal(body),
+    'POST:/delete/ingreso_real':           (api, body, params) => api.deleteIngresoReal(body),
+    'POST:/update/ingreso_real':           (api, body, params) => api.updateIngresoReal(body),
+    // Ingresos Mensuales
+    'POST:/add/ingreso_mensual':           (api, body, params) => api.addIngresoMensual(body),
+    'POST:/delete/ingreso_mensual':        (api, body, params) => api.deleteIngresoMensual(body),
+    'POST:/update/ingreso_mensual':        (api, body, params) => api.updateIngresoMensual(body),
+    // Import (banco)
+    'POST:/import/gasto_puntual':          (api, body, params) => api.importGastosPuntuales(body),
+    'POST:/import/ingreso_puntual':        (api, body, params) => api.importIngresosPuntuales(body),
+    'POST:/import/gasto_real':             (api, body, params) => api.importGastosReales(body),
+    'POST:/import/ingreso_real':           (api, body, params) => api.importIngresosReales(body),
+    // Impuestos Puntuales
+    'POST:/add/impuesto_puntual':          (api, body, params) => api.addImpuestoPuntual(body),
+    'POST:/delete/impuesto_puntual':       (api, body, params) => api.deleteImpuestoPuntual(body),
+    'POST:/update/impuesto_puntual':       (api, body, params) => api.updateImpuestoPuntual(body),
+    // Impuestos Mensuales
+    'POST:/add/impuesto_mensual':          (api, body, params) => api.addImpuestoMensual(body),
+    'POST:/delete/impuesto_mensual':       (api, body, params) => api.deleteImpuestoMensual(body),
+    'POST:/update/impuesto_mensual':       (api, body, params) => api.updateImpuestoMensual(body),
+    // Hucha
+    'GET:/hucha':                          (api, body, params) => api.getHucha(),
+    'POST:/add/hucha':                     (api, body, params) => api.addHucha(body),
+    'POST:/update/hucha':                  (api, body, params) => api.updateHucha(body),
+    'POST:/delete/hucha':                  (api, body, params) => api.deleteHucha(body),
+    // Sub-Huchas
+    'GET:/sub_huchas':                     (api, body, params) => api.getSubHuchas(),
+    'POST:/add/sub_hucha':                 (api, body, params) => api.addSubHucha(body),
+    'POST:/update/sub_hucha':              (api, body, params) => api.updateSubHucha(body),
+    'POST:/delete/sub_hucha':              (api, body, params) => api.deleteSubHucha(body),
+    'POST:/add/sub_hucha_puntual':         (api, body, params) => api.addSubHuchaPuntual(body),
+    'POST:/delete/sub_hucha_puntual':      (api, body, params) => api.deleteSubHuchaPuntual(body),
+    // Cuenta Remunerada
+    'GET:/cuenta_remunerada':              (api, body, params) => api.getCuentaRemunerada(),
+    'POST:/add/cuenta_remunerada':         (api, body, params) => api.addCuentaRemunerada(body),
+    'POST:/update/cuenta_remunerada':      (api, body, params) => api.updateCuentaRemunerada(body),
+    'POST:/delete/cuenta_remunerada':      (api, body, params) => api.deleteCuentaRemunerada(body),
+    'POST:/cuenta_remunerada/set-link':    (api, body, params) => api.setCuentaRemuneradaLink(body),
+    // Dashboard
+    'GET:/dashboard':                      (api, body, params) => api.getDashboard(),
+    'GET:/dashboard-real':                 (api, body, params) => api.getDashboardReal(),
+    'GET:/resumen-periodos':               (api, body, params) => api.getResumenPeriodos(),
+    // Importación Bancaria
+    'GET:/api/importacion/listar':         (api, body, params) => api.importList(),
+    'POST:/api/importacion/guardar':       (api, body, params) => api.importSave(body),
+    // Usuarios
+    'GET:/users':                          (api, body, params) => api.listUsers(),
+    'GET:/users/current':                  (api, body, params) => api.getCurrentUser(),
+    'POST:/users/create':                  (api, body, params) => api.createUser(body),
+    'POST:/users/select':                  (api, body, params) => api.setCurrentUser(body),
+    // Bolsa / Inversiones
+    'GET:/bolsa/operaciones':              (api, body, params) => api.bolsaGetOperaciones(),
+    'POST:/bolsa/operaciones':             (api, body, params) => api.bolsaAddOperacion(body),
+    'GET:/bolsa/dividendos':               (api, body, params) => api.bolsaGetDividendos(),
+    'GET:/bolsa/posiciones':               (api, body, params) => api.bolsaGetPosiciones(),
+    'GET:/bolsa/resumen':                  (api, body, params) => api.bolsaGetResumen(),
+    'GET:/bolsa/estadisticas':             (api, body, params) => api.bolsaGetEstadisticas(),
+    'POST:/bolsa/sync-dividendos':         (api, body, params) => api.bolsaSyncDividendos(),
+    'GET:/bolsa/cuenta-remunerada/saldo-diario': (api, body, params) => api.bolsaGetCRSaldoDiario({ retencionDivPct: params.get('retencionDivPct') }),
+    'GET:/cuenta-remunerada/saldo-hoy':    (api, body, params) => api.getCRSaldoHoy({ retencionDivPct: params.get('retencionDivPct'), fecha: params.get('fecha') }),
+    // Dashboard extensiones
+    'GET:/dashboard/net-worth':            (api, body, params) => api.getDashboardNetWorth(),
+    // Presupuestos
+    'GET:/presupuestos':                   (api, body, params) => api.presupuestosGetAll(),
+    'POST:/presupuestos':                  (api, body, params) => api.presupuestosSave(body),
+    // App
+    'GET:/api/version':                    (api, body, params) => api.getAppVersion(),
+    // Backup
+    'GET:/backup/download':                (api, body, params) => api.backupDownload(),
+};
+
 window.API = {
     /**
      * Simula una llamada fetch pero usa IPC de Electron solo para rutas de la API interna
@@ -78,103 +175,8 @@ window.API = {
         const basePath = qmark >= 0 ? url.slice(0, qmark) : url;
         const params   = qmark >= 0 ? new URLSearchParams(url.slice(qmark + 1)) : new URLSearchParams();
 
-        // ── Exact-match route table (O(1) lookup) ─────────────────────
-        const EXACT = {
-            // Categorías
-            'GET:/categorias':                     () => api.getCategorias(),
-            'POST:/add/categoria':                 () => api.addCategoria(body),
-            'POST:/update/categoria':              () => api.updateCategoria(body),
-            'POST:/delete/categoria':              () => api.deleteCategoria(body),
-            // Gastos Puntuales
-            'POST:/add/gasto_puntual':             () => api.addGastoPuntual(body),
-            'POST:/delete/gasto_puntual':          () => api.deleteGastoPuntual(body),
-            'POST:/update/gasto_puntual':          () => api.updateGastoPuntual(body),
-            // Gastos Reales
-            'POST:/add/gasto_real':                () => api.addGastoReal(body),
-            'POST:/delete/gasto_real':             () => api.deleteGastoReal(body),
-            'POST:/update/gasto_real':             () => api.updateGastoReal(body),
-            // Gastos Mensuales
-            'POST:/add/gasto_mensual':             () => api.addGastoMensual(body),
-            'POST:/delete/gasto_mensual':          () => api.deleteGastoMensual(body),
-            'POST:/update/gasto_mensual':          () => api.updateGastoMensual(body),
-            // Ingresos Puntuales
-            'POST:/add/ingreso_puntual':           () => api.addIngresoPuntual(body),
-            'POST:/delete/ingreso_puntual':        () => api.deleteIngresoPuntual(body),
-            'POST:/update/ingreso_puntual':        () => api.updateIngresoPuntual(body),
-            // Ingresos Reales
-            'POST:/add/ingreso_real':              () => api.addIngresoReal(body),
-            'POST:/delete/ingreso_real':           () => api.deleteIngresoReal(body),
-            'POST:/update/ingreso_real':           () => api.updateIngresoReal(body),
-            // Ingresos Mensuales
-            'POST:/add/ingreso_mensual':           () => api.addIngresoMensual(body),
-            'POST:/delete/ingreso_mensual':        () => api.deleteIngresoMensual(body),
-            'POST:/update/ingreso_mensual':        () => api.updateIngresoMensual(body),
-            // Import (banco)
-            'POST:/import/gasto_puntual':          () => api.importGastosPuntuales(body),
-            'POST:/import/ingreso_puntual':        () => api.importIngresosPuntuales(body),
-            'POST:/import/gasto_real':             () => api.importGastosReales(body),
-            'POST:/import/ingreso_real':           () => api.importIngresosReales(body),
-            // Impuestos Puntuales
-            'POST:/add/impuesto_puntual':          () => api.addImpuestoPuntual(body),
-            'POST:/delete/impuesto_puntual':       () => api.deleteImpuestoPuntual(body),
-            'POST:/update/impuesto_puntual':       () => api.updateImpuestoPuntual(body),
-            // Impuestos Mensuales
-            'POST:/add/impuesto_mensual':          () => api.addImpuestoMensual(body),
-            'POST:/delete/impuesto_mensual':       () => api.deleteImpuestoMensual(body),
-            'POST:/update/impuesto_mensual':       () => api.updateImpuestoMensual(body),
-            // Hucha
-            'GET:/hucha':                          () => api.getHucha(),
-            'POST:/add/hucha':                     () => api.addHucha(body),
-            'POST:/update/hucha':                  () => api.updateHucha(body),
-            'POST:/delete/hucha':                  () => api.deleteHucha(body),
-            // Sub-Huchas
-            'GET:/sub_huchas':                     () => api.getSubHuchas(),
-            'POST:/add/sub_hucha':                 () => api.addSubHucha(body),
-            'POST:/update/sub_hucha':              () => api.updateSubHucha(body),
-            'POST:/delete/sub_hucha':              () => api.deleteSubHucha(body),
-            'POST:/add/sub_hucha_puntual':         () => api.addSubHuchaPuntual(body),
-            'POST:/delete/sub_hucha_puntual':      () => api.deleteSubHuchaPuntual(body),
-            // Cuenta Remunerada
-            'GET:/cuenta_remunerada':              () => api.getCuentaRemunerada(),
-            'POST:/add/cuenta_remunerada':         () => api.addCuentaRemunerada(body),
-            'POST:/update/cuenta_remunerada':      () => api.updateCuentaRemunerada(body),
-            'POST:/delete/cuenta_remunerada':      () => api.deleteCuentaRemunerada(body),
-            'POST:/cuenta_remunerada/set-link':    () => api.setCuentaRemuneradaLink(body),
-            // Dashboard
-            'GET:/dashboard':                      () => api.getDashboard(),
-            'GET:/dashboard-real':                 () => api.getDashboardReal(),
-            'GET:/resumen-periodos':               () => api.getResumenPeriodos(),
-            // Importación Bancaria
-            'GET:/api/importacion/listar':         () => api.importList(),
-            'POST:/api/importacion/guardar':       () => api.importSave(body),
-            // Usuarios
-            'GET:/users':                          () => api.listUsers(),
-            'GET:/users/current':                  () => api.getCurrentUser(),
-            'POST:/users/create':                  () => api.createUser(body),
-            'POST:/users/select':                  () => api.setCurrentUser(body),
-            // Bolsa / Inversiones
-            'GET:/bolsa/operaciones':              () => api.bolsaGetOperaciones(),
-            'POST:/bolsa/operaciones':             () => api.bolsaAddOperacion(body),
-            'GET:/bolsa/dividendos':               () => api.bolsaGetDividendos(),
-            'GET:/bolsa/posiciones':               () => api.bolsaGetPosiciones(),
-            'GET:/bolsa/resumen':                  () => api.bolsaGetResumen(),
-            'GET:/bolsa/estadisticas':             () => api.bolsaGetEstadisticas(),
-            'POST:/bolsa/sync-dividendos':         () => api.bolsaSyncDividendos(),
-            'GET:/bolsa/cuenta-remunerada/saldo-diario': () => api.bolsaGetCRSaldoDiario({ retencionDivPct: params.get('retencionDivPct') }),
-            'GET:/cuenta-remunerada/saldo-hoy':    () => api.getCRSaldoHoy({ retencionDivPct: params.get('retencionDivPct'), fecha: params.get('fecha') }),
-            // Dashboard extensiones
-            'GET:/dashboard/net-worth':            () => api.getDashboardNetWorth(),
-            // Presupuestos
-            'GET:/presupuestos':                   () => api.presupuestosGetAll(),
-            'POST:/presupuestos':                  () => api.presupuestosSave(body),
-            // App
-            'GET:/api/version':                    () => api.getAppVersion(),
-            // Backup
-            'GET:/backup/download':                () => api.backupDownload(),
-        };
-
         const exactKey = `${method}:${basePath}`;
-        if (EXACT[exactKey]) return EXACT[exactKey]();
+        if (RUTAS_EXACTAS[exactKey]) return RUTAS_EXACTAS[exactKey](api, body, params);
 
         // ── Query-string parameterized GETs ───────────────────────────
         if (method === 'GET') {
