@@ -13,7 +13,8 @@
 'use strict';
 
 const db = require('../config/database');
-const { dbGet, dbAll } = require('../utils/dbHelpers');
+const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
+const { withTransaction } = require('../utils/transaction');
 
 // Caché corta de la simulación día-a-día — misma TTL que el resto de cachés
 // de agregación del dashboard. Evita recorrer todo el histórico varias veces
@@ -45,6 +46,21 @@ class CuentaRemuneradaService {
         _simulateCache.clear();
         _interesesPorMesCache.clear();
         _informeFiscalCache = null;
+    }
+
+    /**
+     * Marca la cuenta `id` como la vinculada a la cartera de bolsa (solo puede haber una),
+     * o desvincula todas si `linked` es falso.
+     */
+    static async setLinkedToBolsa(id, linked) {
+        if (!id) throw new Error('ID requerido');
+        await withTransaction(async (conn) => {
+            await dbRun(conn, 'UPDATE cuenta_remunerada SET linked_to_bolsa = 0');
+            if (linked) {
+                await dbRun(conn, 'UPDATE cuenta_remunerada SET linked_to_bolsa = 1 WHERE id = ?', [id]);
+            }
+        });
+        CuentaRemuneradaService.invalidateCache();
     }
 
     /** Formatea un Date como YYYY-MM-DD usando hora local (evita desfase UTC) */

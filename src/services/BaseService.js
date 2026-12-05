@@ -51,8 +51,9 @@ class BaseService {
     /**
      * Add new record
      * @param {Object} data - Record data
+     * @param {Object} [conn=db] - Conexión a usar (la de una transacción en curso)
      */
-    async add(data) {
+    async add(data, conn = db) {
         const { descripcion, monto, bruto, categoria_id, fecha, desde, hasta, archivo_origen, ipc_porcentaje, frecuencia_meses, notas, hash_dedup } = data;
 
         // Build INSERT based on table structure
@@ -117,7 +118,7 @@ class BaseService {
 
         const sql = `INSERT INTO ${this.tableName} (${columns.join(', ')}) VALUES (${placeholders.join(', ')})`;
         logger.debug(`add ${this.tableName}: ${descripcion}`);
-        await dbRun(db, sql, values);
+        await dbRun(conn, sql, values);
     }
 
     /**

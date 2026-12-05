@@ -544,15 +544,7 @@ function registerIpcHandlers() {
     });
 
     safeHandle('cuenta-remunerada-set-link', async (event, data) => {
-        const { id, linked } = data;
-        if (!id) throw new Error('ID requerido');
-        await dbRun(db, 'BEGIN');
-        await dbRun(db, 'UPDATE cuenta_remunerada SET linked_to_bolsa = 0');
-        if (linked) {
-            await dbRun(db, 'UPDATE cuenta_remunerada SET linked_to_bolsa = 1 WHERE id = ?', [id]);
-        }
-        await dbRun(db, 'COMMIT');
-        CuentaRemuneradaService.invalidateCache();
+        await CuentaRemuneradaService.setLinkedToBolsa(data?.id, data?.linked);
         return { success: true };
     });
 

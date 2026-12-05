@@ -5,6 +5,7 @@
 
 const db = require('../config/database');
 const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
+const { withTransaction, currentConnection } = require('../utils/transaction');
 const CuentaRemuneradaService = require('./CuentaRemuneradaService');
 const yahooFinanceService = require('./yahooFinanceService');
 
@@ -31,7 +32,8 @@ class BolsaService {
         if (parseFloat(precio_unitario) <= 0) throw new Error('El precio debe ser mayor que cero');
 
         const normalizedTicker = ticker.trim().toUpperCase();
-        const result = await dbRun(db,
+        const conn = currentConnection();
+        const result = await dbRun(conn,
             `INSERT INTO operaciones_bolsa (ticker, empresa, tipo, fecha, cantidad, precio_unitario, comision, notas, sector, tipo_activo)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
@@ -59,7 +61,7 @@ class BolsaService {
                     if (!tipo_activo && meta.tipo_activo) { updates.push('tipo_activo=?'); params.push(meta.tipo_activo); }
                     if (updates.length > 0) {
                         params.push(insertedId);
-                        dbRun(db, `UPDATE operaciones_bolsa SET ${updates.join(',')} WHERE id=?`, params).catch(() => {});
+                        dbRun(conn, `UPDATE operaciones_bolsa SET ${updates.join(',')} WHERE id=?`, params).catch(() => {});
                     }
                 }).catch(() => {});
             }
@@ -71,7 +73,8 @@ class BolsaService {
         const { id, ticker, empresa, tipo, fecha, cantidad, precio_unitario, comision, notas, sector, tipo_activo } = data;
         if (!id) throw new Error('ID es requerido');
         const normalizedTicker = ticker.trim().toUpperCase();
-        await dbRun(db,
+        const conn = currentConnection();
+        await dbRun(conn,
             `UPDATE operaciones_bolsa SET ticker=?, empresa=?, tipo=?, fecha=?, cantidad=?, precio_unitario=?, comision=?, notas=?, sector=?, tipo_activo=? WHERE id=?`,
             [
                 normalizedTicker,
@@ -89,7 +92,7 @@ class BolsaService {
         );
 
         // Re-detectar metadatos si cambia el ticker
-        const existing = await dbGet(db, `SELECT sector, tipo_activo FROM operaciones_bolsa WHERE id=?`, [id]);
+        const existing = await dbGet(conn, `SELECT sector, tipo_activo FROM operaciones_bolsa WHERE id=?`, [id]);
         if (!existing?.sector || !existing?.tipo_activo) {
             yahooFinanceService.getAssetMetadata(normalizedTicker).then(meta => {
                 const updates = [];
@@ -98,7 +101,7 @@ class BolsaService {
                 if (!existing?.tipo_activo && meta.tipo_activo) { updates.push('tipo_activo=?'); params.push(meta.tipo_activo); }
                 if (updates.length > 0) {
                     params.push(id);
-                    dbRun(db, `UPDATE operaciones_bolsa SET ${updates.join(',')} WHERE id=?`, params).catch(() => {});
+                    dbRun(conn, `UPDATE operaciones_bolsa SET ${updates.join(',')} WHERE id=?`, params).catch(() => {});
                 }
             }).catch(() => {});
         }
@@ -360,20 +363,15 @@ class BolsaService {
 
         // Envolver en una única transacción: evita cientos de commits individuales
         // (uno por fila) en el camino síncrono que el usuario está esperando.
-        await dbRun(db, 'BEGIN TRANSACTION');
-        try {
+        await withTransaction(async (conn) => {
             for (const row of validRows) {
-                await dbRun(db,
+                await dbRun(conn,
                     `INSERT OR REPLACE INTO ticker_history (ticker, fecha, precio_cierre, updated_at)
                      VALUES (?, ?, ?, CURRENT_TIMESTAMP)`,
                     [norm, row.date, parseFloat(row.price)]
                 );
             }
-            await dbRun(db, 'COMMIT');
-        } catch (err) {
-            await dbRun(db, 'ROLLBACK').catch(() => {});
-            throw err;
-        }
+        });
     }
 
     /**

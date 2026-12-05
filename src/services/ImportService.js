@@ -5,10 +5,9 @@
 'use strict';
 
 const crypto = require('crypto');
-const db = require('../config/database');
-const { dbRun, dbGet } = require('../utils/dbHelpers');
+const { dbGet } = require('../utils/dbHelpers');
+const { withTransaction } = require('../utils/transaction');
 const { validateImportItem } = require('../utils/validation');
-const logger = require('../utils/logger');
 
 function computeHash(item) {
     const str = [
@@ -39,36 +38,31 @@ async function importBatch(service, datos, { validate = true, dedupTable = null 
     let fallidos = 0;
     const withDup = (r) => (dedupTable ? { ...r, duplicados } : r);
 
-    await dbRun(db, 'BEGIN TRANSACTION');
     try {
-        for (const item of datos) {
-            try {
-                if (validate) validateImportItem(item);
-                if (dedupTable) {
-                    const hash = computeHash(item);
-                    const existing = await dbGet(db, `SELECT id FROM ${dedupTable} WHERE hash_dedup = ?`, [hash]);
-                    if (existing) {
-                        duplicados.push({ ...item, duplicado: true, id_existente: existing.id });
-                        continue;
+        await withTransaction(async (conn) => {
+            for (const item of datos) {
+                try {
+                    if (validate) validateImportItem(item);
+                    if (dedupTable) {
+                        const hash = computeHash(item);
+                        const existing = await dbGet(conn, `SELECT id FROM ${dedupTable} WHERE hash_dedup = ?`, [hash]);
+                        if (existing) {
+                            duplicados.push({ ...item, duplicado: true, id_existente: existing.id });
+                            continue;
+                        }
+                        item.hash_dedup = hash;
                     }
-                    item.hash_dedup = hash;
+                    await service.add(item, conn);
+                    resultados.push({ ...item, ok: true });
+                    exitosos += 1;
+                } catch (err) {
+                    resultados.push({ ...item, ok: false, error: err.message });
+                    fallidos += 1;
+                    throw err;
                 }
-                await service.add(item);
-                resultados.push({ ...item, ok: true });
-                exitosos += 1;
-            } catch (err) {
-                resultados.push({ ...item, ok: false, error: err.message });
-                fallidos += 1;
-                throw err;
             }
-        }
-        await dbRun(db, 'COMMIT');
+        });
     } catch (error) {
-        try {
-            await dbRun(db, 'ROLLBACK');
-        } catch (rollbackError) {
-            logger.warn('import rollback failed:', rollbackError.message);
-        }
         return withDup({
             success: false,
             total: datos.length,

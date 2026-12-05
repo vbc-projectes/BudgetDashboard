@@ -191,16 +191,9 @@ router.post('/cuenta_remunerada/set-link', async (req, res, next) => {
     try {
         const { id, linked } = req.body;
         if (!id) return res.status(400).json({ error: 'ID requerido' });
-        await dbRun(db, 'BEGIN');
-        await dbRun(db, 'UPDATE cuenta_remunerada SET linked_to_bolsa = 0');
-        if (linked) {
-            await dbRun(db, 'UPDATE cuenta_remunerada SET linked_to_bolsa = 1 WHERE id = ?', [id]);
-        }
-        await dbRun(db, 'COMMIT');
-        CuentaRemuneradaService.invalidateCache();
+        await CuentaRemuneradaService.setLinkedToBolsa(id, linked);
         res.json({ success: true });
     } catch (err) {
-        await dbRun(db, 'ROLLBACK').catch(() => {});
         next(err);
     }
 });

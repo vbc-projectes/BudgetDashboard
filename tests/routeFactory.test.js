@@ -15,7 +15,7 @@ jest.mock('express', () => ({
 }), { virtual: true });
 
 // Mock DB dependencies added to routeFactory for transaction support
-jest.mock('../src/config/database', () => ({}), { virtual: false });
+jest.mock('../src/config/database', () => ({ __getDb: () => ({}) }), { virtual: false });
 jest.mock('../src/utils/dbHelpers', () => ({
     dbRun: jest.fn().mockResolvedValue()
 }), { virtual: false });
@@ -109,7 +109,7 @@ describe('routeFactory', () => {
         const importRoute = findRoute(router, '/import/gasto_puntual', 'post');
         await importRoute.route.stack[0].handle({ body: { datos: [validItem] } }, res);
 
-        expect(dbRun).toHaveBeenCalledWith(expect.anything(), 'BEGIN TRANSACTION');
+        expect(dbRun).toHaveBeenCalledWith(expect.anything(), 'BEGIN');
         expect(dbRun).toHaveBeenCalledWith(expect.anything(), 'COMMIT');
         expect(puntualService.add).toHaveBeenCalledTimes(1);
         expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true, exitosos: 1 }));
