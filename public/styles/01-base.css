@@ -229,16 +229,6 @@ button, a, .tablink, .btn-archivo, [role="button"] {
 .nf-profile-card:hover .nf-profile-name,
 .nf-profile-card:focus .nf-profile-name { color: #fff; }
 
-/* Avatar background colors (assigned by index) */
-.nf-av-0 { background: #16532e; }
-.nf-av-1 { background: #1a4e8b; }
-.nf-av-2 { background: #6b1b8b; }
-.nf-av-3 { background: #8b3a0e; }
-.nf-av-4 { background: #0e6b6b; }
-.nf-av-5 { background: #8b1a3a; }
-.nf-av-6 { background: #3a6b0e; }
-.nf-av-7 { background: #6b5a0e; }
-
 /* Footer */
 .nf-footer { margin-top: 0.5rem; }
 
@@ -372,18 +362,6 @@ button, a, .tablink, .btn-archivo, [role="button"] {
 
 .nf-manage-item-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 
-.nf-manage-icon-sel {
-    background: rgba(255,255,255,0.1);
-    border: 1px solid rgba(255,255,255,0.2);
-    border-radius: 4px;
-    color: #fff;
-    padding: 4px 6px;
-    font-size: var(--text-sm);
-    cursor: pointer;
-}
-
-.nf-manage-icon-sel option { background: #1e1e1e; color: #fff; }
-
 .nf-pin-btn {
     background: transparent;
     border: 1px solid rgba(255,255,255,0.25);
@@ -442,21 +420,6 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     flex-wrap: wrap;
 }
 
-/* Legacy icon preview (usado en la barra principal) */
-.user-icon-preview {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.4rem;
-    height: 2.4rem;
-    border-radius: 999px;
-    background: var(--bg-light);
-    border: 1px solid var(--border-medium);
-    color: var(--text-secondary);
-}
-
-.user-icon-preview i { font-size: var(--text-md); }
-
 /* ==================== TRANSICIONES Y ANIMACIONES ==================== */
 @keyframes fadeIn {
     from {
@@ -506,16 +469,6 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     }
 }
 
-@keyframes spin {
-    from {
-        transform: rotate(0deg);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }
-}
-
 /* ==================== SWITCH (TOGGLE) ==================== */
 .switch {
     display: inline-flex;
@@ -561,10 +514,6 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     background: rgba(34, 197, 94, 0.9);
 }
 
-.switch input:checked + .slider::before {
-    transform: translateX(20px);
-}
-
 /* ==================== HEADER ==================== */
 header {
     background: var(--bg-white);
@@ -579,34 +528,6 @@ header {
     flex-wrap: wrap;
     margin-top: var(--spacing-2xl);
     align-items: center;
-}
-
-.header-container {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--spacing-3xl);
-    margin-bottom: var(--spacing-2xl);
-}
-
-.header-container h1 {
-    color: var(--primary);
-    margin: 0;
-    font-size: var(--text-2xl);
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-md);
-    flex: 1;
-    min-width: 300px;
-}
-
-.header-controls {
-    display: flex;
-    gap: var(--spacing-3xl);
-    align-items: center;
-    flex-wrap: wrap;
 }
 
 .scroll-table {
@@ -639,54 +560,7 @@ header {
     flex: 1 1 auto;
 }
 
-.user-selector {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.4rem 0.6rem;
-    border-radius: var(--border-radius);
-    background: var(--bg-light);
-    border: 1px solid var(--border-medium);
-}
-
-.user-selector #changeUserBtn {
-    padding: 0.35rem;
-    width: 2.2rem;
-    height: 2.2rem;
-    border-radius: 999px;
-    border-width: 1px;
-}
-
-.user-selector #changeUserBtn i {
-    font-size: var(--text-md);
-}
-
-
-.user-selector span {
-    font-weight: 600;
-    color: var(--text-primary);
-}
-
 /* ==================== SELECTORES (TEMA E IDIOMA) ==================== */
-.theme-selector,
-.language-selector,
-.currency-selector {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-}
-
-.theme-selector label,
-.language-selector label,
-.currency-selector label {
-    font-weight: 600;
-    color: var(--text-primary);
-    white-space: nowrap;
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-xs);
-    font-size: var(--text-base);
-}
 
 .theme-dropdown,
 .language-dropdown,
@@ -765,18 +639,6 @@ header {
 }
 
 /* ==================== BARRA DE NAVEGACIÓN ==================== */
-.navbar {
-    background: var(--bg-white);
-    display: flex;
-    gap: var(--spacing-xs);
-    padding: var(--spacing-lg) var(--spacing-3xl);
-    box-shadow: var(--shadow-sm);
-    flex-wrap: nowrap;
-    border-bottom: 4px solid var(--primary);
-    align-items: center;
-    overflow-x: auto;
-    min-height: 60px;
-}
 
 .tablink {
     padding: var(--spacing-lg) var(--spacing-2xl);
@@ -891,98 +753,12 @@ h3 {
     width: 100%;
 }
 
-.card-stat {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-2xl);
-    padding: var(--spacing-2xl) var(--spacing-xl);
-    border-radius: var(--border-radius-lg);
-    color: white;
-    font-weight: bold;
-    box-shadow: var(--shadow-lg);
-    transition: var(--transition);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.card-stat:hover {
-    transform: var(--lift-md);
-    box-shadow: var(--shadow-xl);
-}
-
-.card-stat i {
-    font-size: 2.8rem;
-    opacity: 0.95;
-    flex-shrink: 0;
-}
-
-.card-stat div p {
-    font-size: var(--text-sm);
-    opacity: 0.95;
-    margin-bottom: var(--spacing-md);
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    font-weight: 600;
-}
-
-.card-stat div span {
-    font-size: var(--text-xl);
-    font-weight: 700;
-    letter-spacing: -1px;
-}
-
 #portfolio-rendimiento {
     font-size: var(--text-lg) !important;
     line-height: 1.3;
 }
 
-.card-stat.taxes {
-    padding: 1.4rem 1.2rem;
-    gap: 1rem;
-}
-
-.card-stat.taxes i {
-    font-size: var(--text-2xl);
-}
-
-
-.card-stat.ingresos {
-    background: var(--gradient-success);
-}
-
-.card-stat.gastos {
-    background: var(--gradient-danger);
-    color: white;
-}
-
-.card-stat.hucha {
-    background: var(--gradient-hucha);
-    color: white;
-    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.15);
-}
-
-.card-stat.portfolio {
-    background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
-    color: white;
-    box-shadow: 0 2px 8px rgba(139, 92, 246, 0.15);
-}
-
-.card-stat.saldo {
-    background: var(--gradient-primary);
-}
-
-.card-stat.taxes {
-    background: var(--gradient-warning);
-}
-
-.card-stat.bruto {
-    background: var(--gradient-bruto);
-}
-
 /* ==================== DESGLOSE DE IMPUESTOS ==================== */
-/* Estilos para desglose opcional de impuestos - actualmente no se usa */
-.taxes-breakdown {
-    display: none;
-}
 
 
 /* ==================== BOTONES ==================== */
@@ -1125,55 +901,8 @@ button i {
     font-size: var(--text-base);
 }
 
-.btn-actualizar {
-    padding: 0.85rem 1.8rem;
-    background: var(--gradient-primary);
-    color: white;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: var(--border-radius);
-    cursor: pointer;
-    font-weight: 600;
-    transition: var(--transition);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.6rem;
-    font-size: var(--text-base);
-    white-space: nowrap;
-    height: 44px;
-}
-
-.btn-actualizar:hover {
-    transform: var(--lift-sm);
-    box-shadow: 0 6px 12px rgba(22, 163, 74, 0.3);
-}
-
-.btn-actualizar:active {
-    transform: translate3d(0, 0, 0);
-}
-
-.btn-actualizar i {
-    font-size: var(--text-md);
-}
-
 /* ==================== FORMULARIOS ==================== */
-.form-group {
-    margin-bottom: var(--spacing-2xl);
-}
 
-.form-group label {
-    display: block;
-    margin-bottom: var(--spacing-sm);
-    font-weight: 600;
-    color: var(--text-primary);
-    font-size: var(--text-base);
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-}
-
-.form-group input,
-.form-group select,
-.form-group textarea,
 input[type="text"],
 input[type="date"],
 input[type="number"],
@@ -1196,9 +925,6 @@ textarea::placeholder {
     opacity: 1;
 }
 
-.form-group input:focus,
-.form-group select:focus,
-.form-group textarea:focus,
 input[type="text"]:focus,
 input[type="date"]:focus,
 input[type="number"]:focus,
@@ -1446,49 +1172,6 @@ table tr.table-filter-row .table-column-filter-control {
 }
 
 /* Tabla de Assets con scroll horizontal */
-#tablaAssets {
-    min-width: 1400px;
-    margin-top: 0;
-}
-
-#tablaAssets th,
-#tablaAssets td {
-    white-space: nowrap;
-    padding: var(--spacing-lg) var(--spacing-md);
-}
-
-@media (max-width: 768px) {
-    #tablaAssets th,
-    #tablaAssets td {
-        padding: 0.5rem 0.6rem;
-        font-size: var(--text-sm);
-    }
-}
-
-#tablaAssets th:first-child,
-#tablaAssets td:first-child {
-    position: sticky;
-    left: 0;
-    background: inherit;
-    z-index: 1;
-    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.1);
-}
-
-#tablaAssets thead th:first-child {
-    background: var(--primary);
-}
-
-#tablaAssets tbody tr:nth-child(even) td:first-child {
-    background: var(--light);
-}
-
-#tablaAssets tbody tr td:first-child {
-    background: white;
-}
-
-#tablaAssets tbody tr:hover td:first-child {
-    background: var(--light);
-}
 
 #tablaCuentaRemunerada th:first-child,
 #tablaCuentaRemunerada td:first-child {
@@ -1501,10 +1184,6 @@ table tr.table-filter-row .table-column-filter-control {
 
 #tablaCuentaRemunerada thead th:first-child {
     background: var(--primary);
-}
-
-#tablaCuentaRemunerada tbody tr:nth-child(even) td:first-child {
-    background: var(--light);
 }
 
 #tablaCuentaRemunerada tbody tr td:first-child {
@@ -1653,26 +1332,7 @@ table select:focus {
 
 /* Icon color helpers — use on <i> inside headings/cards */
 .icon-primary  { color: var(--primary,  #16a34a); }
-.icon-success  { color: var(--success,  #22c55e); }
-.icon-danger   { color: var(--danger,   #ef4444); }
 .icon-warning  { color: var(--warning,  #eab308); }
-.icon-info     { color: var(--info,     #06b6d4); }
-
-.icon-cell {
-    text-align: center;
-    width: 50px;
-}
-
-.icon-cell i {
-    font-size: var(--text-lg);
-    color: var(--primary);
-    transition: var(--transition);
-}
-
-table tbody tr:hover .icon-cell i {
-    transform: scale(1.2);
-    color: var(--primary-dark);
-}
 
 table tr.success {
     border-left: 4px solid var(--success);

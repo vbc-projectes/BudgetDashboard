@@ -48,8 +48,6 @@
     border-color: var(--primary, #16a34a) !important;
     box-shadow: 0 2px 6px rgba(22, 163, 74, 0.3) !important;
 }
-
-/* Chart section cards — white background */
 /* Tablas de ranking del Resumen: antes tenían max-height:260px en línea, que
    no era múltiplo de la altura de fila y cortaba la última por la mitad,
    pareciendo un fallo de render en vez de una zona desplazable. Se ajusta a
@@ -148,30 +146,6 @@
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
-}
-
-.sidebar-logo {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg, #22c55e 0%, #10b981 100%);
-    color: #04140c;
-    font-size: var(--text-lg);
-    box-shadow: 0 8px 18px rgba(34, 197, 94, 0.35);
-}
-
-.sidebar-logo-btn {
-    border: 0;
-    cursor: pointer;
-    font: inherit;
-}
-
-.sidebar-logo-btn:focus-visible {
-    outline: 2px solid rgba(255, 255, 255, 0.95);
-    outline-offset: 2px;
 }
 
 .sidebar-nav {
@@ -392,21 +366,6 @@ main {
     justify-content: space-between;
 }
 
-.inicio-card-dark {
-    background: var(--gradient-primary);
-    color: #fff;
-}
-
-.inicio-card-green {
-    background: var(--gradient-success);
-    color: #fff;
-}
-
-.inicio-card-red {
-    background: var(--gradient-danger);
-    color: #fff;
-}
-
 .inicio-card-label {
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -479,28 +438,6 @@ main {
     font-size: var(--text-xl);
     line-height: 1.1;
     font-weight: 800;
-}
-
-.inicio-hucha-split {
-    display: flex;
-    align-items: baseline;
-    gap: 0.4rem;
-}
-
-.inicio-hucha-separator {
-    opacity: 0.35;
-    font-weight: 400;
-    font-size: var(--text-lg);
-}
-
-.inicio-sub-huchas-value {
-    font-size: var(--text-lg);
-    font-weight: 700;
-    opacity: 0.75;
-}
-
-.inicio-sub-huchas-list {
-    margin-top: 0.4rem;
 }
 
 .inicio-hucha-columns {
@@ -913,10 +850,6 @@ main {
         border-right: none;
         border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
-
-    .sidebar-logo {
-        display: none;
-    }
     .metrics-overlay {
         padding: 0.75rem;
     }
@@ -1048,43 +981,6 @@ main {
     color: #333;
 }
 
-.modal-field {
-    margin: 20px 0;
-}
-
-.modal-label {
-    display: block;
-    margin-bottom: 5px;
-    font-weight: bold;
-}
-
-.modal-input {
-    width: 100%;
-    padding: 8px;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-}
-
-.modal-info-box {
-    margin: 20px 0;
-    padding: 15px;
-    background: #f0f0f0;
-    border-radius: 5px;
-}
-
-.modal-info-box p {
-    margin: 5px 0;
-}
-
-.modal-profit {
-    font-weight: bold;
-}
-
-.modal-profit-text {
-    margin: 5px 0;
-    font-size: var(--text-md);
-}
-
 .btn-modal-cancel {
     padding: 10px 20px;
     background: #6c757d;
@@ -1094,21 +990,8 @@ main {
     cursor: pointer;
 }
 
-.btn-modal-confirm {
-    padding: 10px 20px;
-    background: #28a745;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-}
-
 .btn-modal-cancel:hover {
     background: #5a6268;
-}
-
-.btn-modal-confirm:hover {
-    background: #218838;
 }
 
 /* Botón de información para ver histórico */
@@ -1268,14 +1151,6 @@ body {
     width: 74px;
     background: linear-gradient(180deg, #0f172a 0%, #101f2e 55%, #163047 100%);
     border-right: 1px solid rgba(148, 163, 184, 0.22);
-}
-
-.sidebar-logo {
-    width: 46px;
-    height: 46px;
-    border-radius: var(--border-radius-lg);
-    color: #fff;
-    background: var(--gradient-primary);
 }
 
 .sidebar .tablink,
@@ -1619,8 +1494,7 @@ table tbody tr:hover {
     #tablaCategoriasGasto,
     #tablaCategoriasIngreso,
     #tablaCategoriasImpuestos,
-    #tablaCuentaRemunerada,
-    #tablaAssets
+    #tablaCuentaRemunerada
 ) th {
     padding: 0.72rem 0.8rem;
     font-size: var(--text-sm);
@@ -1639,15 +1513,14 @@ table tbody tr:hover {
     #tablaCategoriasGasto,
     #tablaCategoriasIngreso,
     #tablaCategoriasImpuestos,
-    #tablaCuentaRemunerada,
-    #tablaAssets
+    #tablaCuentaRemunerada
 ) td {
     padding: 0.7rem 0.8rem;
     font-size: var(--text-base);
     line-height: 1.25;
 }
 
-:is(#tablaCuentaRemunerada, #tablaAssets) th {
+#tablaCuentaRemunerada th {
     text-transform: none;
     font-weight: 700;
     line-height: 1.2;
@@ -1665,8 +1538,7 @@ table tbody tr:hover {
     #tablaCategoriasGasto,
     #tablaCategoriasIngreso,
     #tablaCategoriasImpuestos,
-    #tablaCuentaRemunerada,
-    #tablaAssets
+    #tablaCuentaRemunerada
 ) thead tr.insert-row td {
     padding: 0.5rem 0.65rem;
 }
@@ -1683,8 +1555,7 @@ table tbody tr:hover {
     #tablaCategoriasGasto,
     #tablaCategoriasIngreso,
     #tablaCategoriasImpuestos,
-    #tablaCuentaRemunerada,
-    #tablaAssets
+    #tablaCuentaRemunerada
 ) input,
 :is(
     #tablaGastosPuntuales,
@@ -1698,8 +1569,7 @@ table tbody tr:hover {
     #tablaCategoriasGasto,
     #tablaCategoriasIngreso,
     #tablaCategoriasImpuestos,
-    #tablaCuentaRemunerada,
-    #tablaAssets
+    #tablaCuentaRemunerada
 ) select {
     min-height: 34px;
     font-size: var(--text-sm);
@@ -1707,23 +1577,17 @@ table tbody tr:hover {
     padding-bottom: 0.35rem;
 }
 
-#tablaCuentaRemunerada .input-euro span,
-#tablaAssets .input-euro span {
+#tablaCuentaRemunerada .input-euro span {
     left: 8px;
     font-size: var(--text-base);
 }
 
-#tablaCuentaRemunerada .input-euro input,
-#tablaAssets .input-euro input {
+#tablaCuentaRemunerada .input-euro input {
     padding-left: 24px !important;
 }
 
 #tablaCuentaRemunerada {
     min-width: 1520px;
-}
-
-#tablaAssets {
-    min-width: 1320px;
 }
 
 #tablaCuentaRemunerada th:nth-child(3),
@@ -1733,12 +1597,12 @@ table tbody tr:hover {
 }
 
 @media (max-width: 1280px) {
-    :is(#tablaCuentaRemunerada, #tablaAssets) th {
+    #tablaCuentaRemunerada th {
         font-size: var(--text-xs);
         padding: 0.64rem 0.66rem;
     }
 
-    :is(#tablaCuentaRemunerada, #tablaAssets) td {
+    #tablaCuentaRemunerada td {
         font-size: var(--text-sm);
         padding: 0.62rem 0.66rem;
     }
@@ -1828,17 +1692,6 @@ table tbody tr:hover {
 }
 
 /* ==================== TABLE SEARCH ==================== */
-.table-search-wrap {
-    margin: 0.5rem 0 0.45rem;
-    padding: 0.5rem;
-    border: 1px solid rgba(var(--bg-primary-rgb), 0.2);
-    border-radius: 10px;
-    background: linear-gradient(165deg, #ffffff 0%, #f6fbff 100%);
-}
-
-.table-search-wrap.table-column-filters {
-    display: none; /* Ya no se usa — los filtros están dentro del thead */
-}
 
 .table-filter-toolbar {
     display: flex;
@@ -1992,9 +1845,6 @@ tr.table-filter-row td.table-filter-cell.is-action {
 }
 
 @media (max-width: 920px) {
-    .table-search-wrap {
-        padding: 0.42rem;
-    }
 
     .table-filter-toolbar {
         padding: 0.36rem 0.42rem;
@@ -2073,10 +1923,4 @@ tr.table-filter-row td.table-filter-cell.is-action {
 
 .dashboard-kpi-sparkline canvas {
     filter: drop-shadow(0 1px 1px rgba(15, 23, 42, 0.2));
-}
-
-@media (max-width: 600px) {
-    .asset-history-chart-wrap {
-        height: 240px !important;
-    }
 }
