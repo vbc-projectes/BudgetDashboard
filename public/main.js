@@ -230,7 +230,6 @@ buttons.forEach(btn => {
 document.addEventListener('DOMContentLoaded', () => {
     const temaGuardado = localStorage.getItem('tema') || 'azul';
     const idiomaGuardado = localStorage.getItem('idioma') || 'es';
-    const monedaGuardada = localStorage.getItem('currency') || 'EUR';
 
     if (typeof gestorTemas !== 'undefined') {
         gestorTemas.aplicarTema(temaGuardado);
@@ -238,7 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (typeof gestorIdiomas !== 'undefined') {
         gestorIdiomas.cambiarIdioma(idiomaGuardado);
     }
-    setCurrency(monedaGuardada, { silent: true });
+    localStorage.removeItem('currency'); // selector de moneda retirado (BUG-15)
     // La retención de dividendos es del usuario: se carga en applyUserSelection,
     // tras abrir sesión (antes de elegir usuario no hay datos que leer).
 

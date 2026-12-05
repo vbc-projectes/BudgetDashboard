@@ -29,75 +29,18 @@ async function getAssetPrice(ticker) {
     return null;
 }
 
-// ===== CONFIGURACIÓN DE MONEDA (extensible a futuro) =====
-const BASE_CURRENCY = 'EUR';
-const currencyOptions = {
-    EUR: { code: 'EUR', symbol: '€', locale: 'es-ES' },
-    USD: { code: 'USD', symbol: '$', locale: 'en-US' }
-};
+// ===== MONEDA =====
+// Todos los importes se guardan en EUR. BUG-15: el selector EUR/USD ponía "$"
+// sin convertir; se quita (y con él la petición de tipos de cambio a un tercero,
+// SEG-14). `options` se ignora: se mantiene por compatibilidad con las llamadas.
+const formatoEur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 
-let currentCurrency = localStorage.getItem('currency') || 'EUR';
-let fxState = {
-    base: BASE_CURRENCY,
-    rates: { [BASE_CURRENCY]: 1 },
-    lastUpdated: 0
-};
-
-async function ensureFxRates(base = BASE_CURRENCY) {
-    const ONE_HOUR = 60 * 60 * 1000;
-    if (fxState.base === base && Date.now() - fxState.lastUpdated < ONE_HOUR && fxState.rates) {
-        return fxState.rates;
-    }
-    try {
-        const res = await fetch(`https://api.exchangerate-api.com/v4/latest/${base}`);
-        const data = await res.json();
-        if (data && data.rates) {
-            fxState = { base, rates: data.rates, lastUpdated: Date.now() };
-            return fxState.rates;
-        }
-    } catch (err) {
-        console.warn('⚠️ No se pudieron obtener tasas FX, usando caché previa', err.message);
-    }
-    return fxState.rates;
-}
-
-function convertAmount(amount) {
-    const numeric = parseFloat(amount || 0);
-    if (!isFinite(numeric)) return 0;
-    const rate = fxState.rates?.[currentCurrency] || 1;
-    return numeric * rate;
-}
-
-function formatCurrency(amount, { convert = false } = {}) {
-    const cfg = currencyOptions[currentCurrency] || currencyOptions[BASE_CURRENCY];
-    const baseValue = parseFloat(amount || 0);
-    const value = convert ? convertAmount(baseValue) : baseValue;
-    try {
-        return new Intl.NumberFormat(cfg.locale, { style: 'currency', currency: cfg.code }).format(isFinite(value) ? value : 0);
-    } catch (_) {
-        // Fallback simple en caso de fallo de Intl
-        return `${cfg.symbol}${(isFinite(value) ? value : 0).toFixed(2)}`;
-    }
+function formatCurrency(amount, _options) {
+    const value = parseFloat(amount || 0);
+    return formatoEur.format(Number.isFinite(value) ? value : 0);
 }
 
 window.formatCurrency = formatCurrency;
-window.getSelectedCurrency = () => currentCurrency;
-window.convertAmount = convertAmount;
-
-async function setCurrency(code, { silent = false } = {}) {
-    if (!currencyOptions[code]) return;
-    currentCurrency = code;
-    localStorage.setItem('currency', code);
-    await ensureFxRates(BASE_CURRENCY);
-    if (!silent) {
-        await cargarResumenPeriodos();
-        const tabActiva = document.querySelector('.tablink.active');
-        if (tabActiva) {
-            loadTab(tabActiva.dataset.tab);
-        }
-    }
-    console.log(`💱 Moneda activa: ${code}`);
-}
 
 let inicioEvolucionChart = null;
 
@@ -746,16 +689,6 @@ async function hydrateRetencionDividendos(inputEl = null) {
 
 function initAjustes() {
     setUserLabel(activeUser);
-
-    const currencySelect = document.getElementById('currencySelect');
-    if (currencySelect && !currencySelect.dataset.listenerAdded) {
-        const monedaGuardada = localStorage.getItem('currency') || 'EUR';
-        currencySelect.value = monedaGuardada;
-        currencySelect.addEventListener('change', (e) => {
-            setCurrency(e.target.value);
-        });
-        currencySelect.dataset.listenerAdded = 'true';
-    }
 
     const languageSelect = document.getElementById('languageSelect');
     if (languageSelect && !languageSelect.dataset.listenerAdded) {

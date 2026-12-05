@@ -19,7 +19,7 @@ function securityMiddleware(req, res, next) {
         `img-src 'self' data:; ` +
         `manifest-src 'self'; ` +
         `worker-src 'self'; ` +
-        `connect-src 'self' ${wsScheme} https://cdn.jsdelivr.net https://api.exchangerate-api.com https://open.er-api.com https://query1.finance.yahoo.com`
+        `connect-src 'self' ${wsScheme} https://cdn.jsdelivr.net`
     );
     
     if (req.method === 'OPTIONS') {

@@ -659,7 +659,6 @@ async function applyUserSelection(name, { auto = false, pin, rethrow = false } =
         await loadUserIcon(name);
         toggleUserOverlay(false);
         resetUserScopedState();
-        await ensureFxRates(BASE_CURRENCY);
         if (typeof hydrateRetencionDividendos === 'function') await hydrateRetencionDividendos();
         switchingUser = false;
         await loadTab('inicio');

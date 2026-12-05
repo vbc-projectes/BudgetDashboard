@@ -563,8 +563,7 @@ header {
 /* ==================== SELECTORES (TEMA E IDIOMA) ==================== */
 
 .theme-dropdown,
-.language-dropdown,
-.currency-dropdown {
+.language-dropdown {
     padding: var(--spacing-sm) var(--spacing-lg);
     border: 2px solid var(--primary);
     border-radius: var(--border-radius);
@@ -578,16 +577,14 @@ header {
 }
 
 .theme-dropdown:hover,
-.language-dropdown:hover,
-.currency-dropdown:hover {
+.language-dropdown:hover {
     box-shadow: var(--shadow-md);
     border-color: var(--primary-dark);
     transform: var(--lift-sm);
 }
 
 .theme-dropdown:focus,
-.language-dropdown:focus,
-.currency-dropdown:focus {
+.language-dropdown:focus {
     outline: none;
     box-shadow: var(--focus-ring-primary);
     border-color: var(--primary-dark);
@@ -607,23 +604,8 @@ header {
     border-color: var(--info-dark);
 }
 
-.currency-dropdown {
-    border-color: var(--warning);
-}
-
-.currency-dropdown:hover {
-    border-color: #d97706;
-    box-shadow: 0 4px 8px rgba(234, 179, 8, 0.15);
-}
-
-.currency-dropdown:focus {
-    box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.18);
-    border-color: #d97706;
-}
-
 .theme-dropdown option,
-.language-dropdown option,
-.currency-dropdown option {
+.language-dropdown option {
     background: var(--bg-white);
     color: var(--text-primary);
     padding: var(--spacing-md);
