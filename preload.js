@@ -150,7 +150,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     bolsaGetEstadisticas: () => ipcRenderer.invoke('bolsa-get-estadisticas'),
     bolsaGetTickerHistory: (ticker) => ipcRenderer.invoke('bolsa-get-ticker-history', ticker),
     bolsaSyncDividendos: () => ipcRenderer.invoke('bolsa-sync-dividendos'),
-    bolsaGetCRSaldoDiario: () => ipcRenderer.invoke('bolsa-get-cr-saldo-diario'),
+    bolsaGetCRSaldoDiario: (params) => ipcRenderer.invoke('bolsa-get-cr-saldo-diario', params),
 
     // ============= DASHBOARD EXTENSIONES =============
     getDashboardNetWorth: () => ipcRenderer.invoke('dashboard-get-net-worth'),

@@ -592,8 +592,10 @@ class BolsaService {
      * Delegado a CuentaRemuneradaService.getSaldoDiario().
      * Mantenido por compatibilidad con código existente.
      */
+    /** @param {number|string} retencionDivPct 0-100; llega de la query o del IPC */
     async getSaldoDiarioCR(retencionDivPct = 0) {
-        return new CuentaRemuneradaService().getSaldoDiario(retencionDivPct);
+        const pct = Math.max(0, Math.min(100, parseFloat(retencionDivPct) || 0));
+        return new CuentaRemuneradaService().getSaldoDiario(pct);
     }
 }
 

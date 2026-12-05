@@ -181,7 +181,7 @@ window.API = {
             'GET:/bolsa/resumen':                  () => api.bolsaGetResumen(),
             'GET:/bolsa/estadisticas':             () => api.bolsaGetEstadisticas(),
             'POST:/bolsa/sync-dividendos':         () => api.bolsaSyncDividendos(),
-            'GET:/bolsa/cuenta-remunerada/saldo-diario': () => api.bolsaGetCRSaldoDiario(),
+            'GET:/bolsa/cuenta-remunerada/saldo-diario': () => api.bolsaGetCRSaldoDiario({ retencionDivPct: params.get('retencionDivPct') }),
             'GET:/cuenta-remunerada/saldo-hoy':    () => api.getCRSaldoHoy({ retencionDivPct: params.get('retencionDivPct'), fecha: params.get('fecha') }),
             // Dashboard extensiones
             'GET:/dashboard/net-worth':            () => api.getDashboardNetWorth(),

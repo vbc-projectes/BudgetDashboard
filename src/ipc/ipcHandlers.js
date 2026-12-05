@@ -749,8 +749,8 @@ function registerIpcHandlers() {
         return bolsaService.getTickerHistory(norm);
     });
 
-    safeHandle('bolsa-get-cr-saldo-diario', async () => {
-        return await bolsaService.getSaldoDiarioCR();
+    safeHandle('bolsa-get-cr-saldo-diario', async (event, params) => {
+        return await bolsaService.getSaldoDiarioCR(params?.retencionDivPct);
     });
 
     safeHandle('bolsa-sync-dividendos', async () => {
