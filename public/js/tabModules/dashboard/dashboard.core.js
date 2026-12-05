@@ -464,6 +464,252 @@ function crearOpcionesGrafico(optComun, titulo, apilado = false, conLegend = tru
     return optComun;
 }
 
+// Datasets de "gastos por mes y categoría" (planificado + real). Una sola fuente
+// para el refresco completo y para el refresco al cambiar de categoría (DUP-11).
+function construirDatasetsGastosMes({ labelsMeses, dataGastoMes, dataGastoMesReal, catSel, showReales }) {
+    const datasetsMesCat = [];
+    if(catSel){ 
+        const data = labelsMeses.map(m => dataGastoMes[m]?.[catSel] || 0);
+        const labelCategoria = catSel === 'taxes'
+            ? (traducir('dashboard.impuestosCategoria', 'Impuestos'))
+            : catSel;
+        datasetsMesCat.push({ 
+            label: labelCategoria, 
+            data, 
+            backgroundColor: aclararColor(coloresCategorias[catSel], 0.7),
+            borderColor: coloresCategorias[catSel],
+            borderWidth: 2,
+            borderRadius: 0,
+            tension: 0.4,
+            stack: showReales ? 'main' : undefined
+        });
+    }
+    else {
+        const categoriasSet = new Set();
+        labelsMeses.forEach(m => {
+            if (dataGastoMes[m]) {
+                Object.keys(dataGastoMes[m]).forEach(c => categoriasSet.add(c));
+            }
+        });
+        Array.from(categoriasSet).forEach((c,i)=>{
+            const data = labelsMeses.map(m => dataGastoMes[m]?.[c] || 0);
+            let color = coloresCategorias[c];
+            if(!color) {
+                if(c === 'taxes') {
+                    color = temasGraficos.warning;
+                    coloresCategorias['taxes'] = color;
+                } else {
+                    color = obtenerColorCategoria(c,i);
+                }
+            }
+            const labelCategoria = c === 'taxes'
+                ? (traducir('dashboard.impuestosCategoria', 'Impuestos'))
+                : c;
+            datasetsMesCat.push({ 
+                label: labelCategoria, 
+                data, 
+                backgroundColor: aclararColor(color, 0.7),
+                borderColor: color,
+                borderWidth: 2,
+                borderRadius: 0,
+                tension: 0.4,
+                stack: showReales ? 'main' : undefined
+            });
+        });
+    }
+
+    if (showReales && catSel !== 'taxes') {
+        const sufijoReal = traducir('dashboard.realesSuffix', 'Real');
+
+        if (catSel) {
+            const realData = labelsMeses.map(m => dataGastoMesReal?.[m]?.[catSel] || 0);
+            const color = coloresCategorias[catSel] || temasGraficos.primaryDark || '#475569';
+            const labelCategoria = `${catSel} (${sufijoReal})`;
+
+            datasetsMesCat.push({
+                label: labelCategoria,
+                data: realData,
+                backgroundColor: aclararColor(color, 0.45),
+                borderColor: color,
+                borderWidth: 2,
+                borderRadius: 0,
+                tension: 0.4,
+                stack: 'real'
+            });
+        } else {
+            const categoriasRealSet = new Set();
+            labelsMeses.forEach(m => {
+                if (dataGastoMesReal?.[m]) {
+                    Object.keys(dataGastoMesReal[m]).forEach(c => categoriasRealSet.add(c));
+                }
+            });
+
+            Array.from(categoriasRealSet).forEach((c, i) => {
+                if (c === 'taxes') return;
+                const data = labelsMeses.map(m => dataGastoMesReal?.[m]?.[c] || 0);
+                const color = coloresCategorias[c] || obtenerColorCategoria(c, i);
+                const labelCategoria = `${c} (${sufijoReal})`;
+
+                datasetsMesCat.push({
+                    label: labelCategoria,
+                    data,
+                    backgroundColor: aclararColor(color, 0.45),
+                    borderColor: color,
+                    borderWidth: 2,
+                    borderRadius: 0,
+                    tension: 0.4,
+                    stack: 'real'
+                });
+            });
+        }
+    }
+
+    return datasetsMesCat;
+}
+
+function leerEstiloGraficos() {
+    const css = getComputedStyle(document.documentElement);
+    return {
+        chartTextColor: (css.getPropertyValue('--text-secondary') || '#475569').trim(),
+        chartGridSoft: (css.getPropertyValue('--border-light') || '#e2e8f0').trim(),
+        // Menos etiquetas en pantallas estrechas: con maxRotation:0, "8" no cabe
+        // sin solaparse en un móvil, aunque autoSkip lo permita en desktop.
+        xTicksLimit: window.innerWidth < 480 ? 4 : (window.innerWidth < 768 ? 6 : 8)
+    };
+}
+
+function crearOpcionesComunesGraficos() {
+    const { chartTextColor, chartGridSoft, xTicksLimit } = leerEstiloGraficos();
+
+    return {
+        responsive: true,
+        maintainAspectRatio: false,
+        elements: {
+            line: {
+                tension: 0.38,
+                borderWidth: 2.2
+            },
+            point: {
+                radius: 2,
+                hoverRadius: 4
+            }
+        },
+        plugins: {
+            legend: { 
+                display: true, 
+                position: 'bottom',
+                labels: {
+                    color: chartTextColor,
+                    font: { size: 11, weight: '600' },
+                    padding: 11,
+                    usePointStyle: true
+                }
+            },
+            tooltip: {
+                backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                padding: 10,
+                titleFont: { size: 12, weight: '700' },
+                bodyFont: { size: 11 },
+                borderColor: 'rgba(148, 163, 184, 0.45)',
+                borderWidth: 1,
+                callbacks: {
+                    label: function(ctx) {
+                        return formatearEuro(ctx.raw);
+                    }
+                }
+            }
+        },
+        scales: {
+            y: {
+                ticks: { 
+                    color: chartTextColor, 
+                    font: { size: 11 },
+                    callback: function(value) {
+                        return formatearEuro(value);
+                    }
+                },
+                grid: { color: chartGridSoft }
+            },
+            x: {
+                ticks: { color: chartTextColor, font: { size: 11 }, maxRotation: 0, autoSkip: true, autoSkipPadding: 24, maxTicksLimit: xTicksLimit },
+                grid: { color: 'rgba(148, 163, 184, 0.18)' }
+            }
+        }
+    };
+}
+
+function crearGraficoGastosMes(labelsMeses, datasetsMesCat, optComun, labelsTraducidos) {
+    // Calcular totales por mes (suma de categorías)
+    const totalesMes = labelsMeses.map((mes, idx) => {
+        return datasetsMesCat.reduce((sum, ds) => sum + (ds.data[idx] || 0), 0);
+    });
+
+    // Media y varianza sobre el total mensual
+    const mediaGastosMes = calcularMedia(totalesMes);
+    const varianzaGastosMes = calcularDesviacion(totalesMes);
+
+    const tituloGastosMes = `${labelsTraducidos.mediaMensualTotal}: ${formatearEuro(mediaGastosMes)}   |   ${labelsTraducidos.desviacion}: ${formatearEuro(varianzaGastosMes)}`;
+    const usarBarrasApiladas = true;
+    const datasetsGastosGrafico = datasetsMesCat.map((ds) => ({
+        ...ds,
+        type: 'bar',
+        tension: 0,
+        pointRadius: 0,
+        borderDash: [],
+        borderSkipped: false,
+        barPercentage: 0.82,
+        categoryPercentage: 0.72,
+        order: 2
+    }));
+
+    const textoTotalMes = traducir('dashboard.totalMes', '');
+    const labelTotalMesLinea = (textoTotalMes && textoTotalMes !== 'dashboard.totalMes')
+        ? textoTotalMes
+        : 'Total mes';
+    datasetsGastosGrafico.push({
+        label: labelTotalMesLinea,
+        data: totalesMes,
+        type: 'line',
+        borderColor: '#0f172a',
+        backgroundColor: 'rgba(15, 23, 42, 0)',
+        borderWidth: 2.2,
+        tension: 0.35,
+        fill: false,
+        pointRadius: 2,
+        pointHoverRadius: 4,
+        pointBackgroundColor: '#0f172a',
+        pointBorderColor: '#ffffff',
+        pointBorderWidth: 1,
+        order: 1,
+        isOverlayTotalMes: true
+    });
+    const opcionesGastosMes = crearOpcionesGrafico(optComun, tituloGastosMes, usarBarrasApiladas, false);
+    
+    charts.gastosMes = new Chart(document.getElementById('chartGastosMes'), {
+        type: 'bar',
+        data: { 
+            labels: labelsMeses, 
+            datasets: datasetsGastosGrafico 
+        },
+        options: opcionesGastosMes
+    });
+
+    charts.gastosMes.updateChartStats = function() {
+        const totalesMesBis = labelsMeses.map((mes, idx) => {
+            return this.data.datasets.reduce((sum, ds, dsIdx) => {
+                if (!this.isDatasetVisible(dsIdx) || ds.isOverlayTotalMes) return sum;
+                return sum + (ds.data[idx] || 0);
+            }, 0);
+        });
+
+        const mediaGM = calcularMedia(totalesMesBis);
+        const desvGM = calcularDesviacion(totalesMesBis);
+        this.options.plugins.title.text = `${labelsTraducidos.mediaMensualTotal}: ${formatearEuro(mediaGM)}   |   ${labelsTraducidos.desviacion}: ${formatearEuro(desvGM)}`;
+    };
+    window.chartsInstances.push(charts.gastosMes);
+    return charts.gastosMes;
+}
+
 function crearDataset(label, data, color, apilado = false) {
     if (typeof dashboardChartHelpers.crearDataset === 'function') {
         return dashboardChartHelpers.crearDataset(label, data, color, apilado, aclararColor);
@@ -721,7 +967,6 @@ function obtenerLabelsTraducidos() {
 
             // Gastos por mes (ya cargados en paralelo)
             const labelsMeses = dashboardFeatures.simpleGastos ? meses : Object.keys(dataGastoMes).sort();
-            let datasetsMesCat = [];
 
             if (filtroGastoCategoria) {
                 const textoTodas = traducir('dashboard.todasCategorias', 'Todas las categorías');
@@ -787,101 +1032,7 @@ function obtenerLabelsTraducidos() {
                 }
             }
 
-            if(catSel){ 
-                const data = labelsMeses.map(m => dataGastoMes[m]?.[catSel] || 0);
-                const labelCategoria = catSel === 'taxes'
-                    ? (traducir('dashboard.impuestosCategoria', 'Impuestos'))
-                    : catSel;
-                datasetsMesCat.push({ 
-                    label: labelCategoria, 
-                    data, 
-                    backgroundColor: aclararColor(coloresCategorias[catSel], 0.7),
-                    borderColor: coloresCategorias[catSel],
-                    borderWidth: 2,
-                    borderRadius: 0,
-                    tension: 0.4,
-                    stack: showReales ? 'main' : undefined
-                });
-            }
-            else {
-                const categoriasSet = new Set();
-                labelsMeses.forEach(m => {
-                    if (dataGastoMes[m]) {
-                        Object.keys(dataGastoMes[m]).forEach(c => categoriasSet.add(c));
-                    }
-                });
-                Array.from(categoriasSet).forEach((c,i)=>{
-                    const data = labelsMeses.map(m => dataGastoMes[m]?.[c] || 0);
-                    let color = coloresCategorias[c];
-                    if(!color) {
-                        if(c === 'taxes') {
-                            color = temasGraficos.warning;
-                            coloresCategorias['taxes'] = color;
-                        } else {
-                            color = obtenerColorCategoria(c,i);
-                        }
-                    }
-                    const labelCategoria = c === 'taxes'
-                        ? (traducir('dashboard.impuestosCategoria', 'Impuestos'))
-                        : c;
-                    datasetsMesCat.push({ 
-                        label: labelCategoria, 
-                        data, 
-                        backgroundColor: aclararColor(color, 0.7),
-                        borderColor: color,
-                        borderWidth: 2,
-                        borderRadius: 0,
-                        tension: 0.4,
-                        stack: showReales ? 'main' : undefined
-                    });
-                });
-            }
-
-            if (showReales && catSel !== 'taxes') {
-                const sufijoReal = traducir('dashboard.realesSuffix', 'Real');
-
-                if (catSel) {
-                    const realData = labelsMeses.map(m => dataGastosMesReal?.[m]?.[catSel] || 0);
-                    const color = coloresCategorias[catSel] || temasGraficos.primaryDark || '#475569';
-                    const labelCategoria = `${catSel} (${sufijoReal})`;
-
-                    datasetsMesCat.push({
-                        label: labelCategoria,
-                        data: realData,
-                        backgroundColor: aclararColor(color, 0.45),
-                        borderColor: color,
-                        borderWidth: 2,
-                        borderRadius: 0,
-                        tension: 0.4,
-                        stack: 'real'
-                    });
-                } else {
-                    const categoriasRealSet = new Set();
-                    labelsMeses.forEach(m => {
-                        if (dataGastosMesReal?.[m]) {
-                            Object.keys(dataGastosMesReal[m]).forEach(c => categoriasRealSet.add(c));
-                        }
-                    });
-
-                    Array.from(categoriasRealSet).forEach((c, i) => {
-                        if (c === 'taxes') return;
-                        const data = labelsMeses.map(m => dataGastosMesReal?.[m]?.[c] || 0);
-                        const color = coloresCategorias[c] || obtenerColorCategoria(c, i);
-                        const labelCategoria = `${c} (${sufijoReal})`;
-
-                        datasetsMesCat.push({
-                            label: labelCategoria,
-                            data,
-                            backgroundColor: aclararColor(color, 0.45),
-                            borderColor: color,
-                            borderWidth: 2,
-                            borderRadius: 0,
-                            tension: 0.4,
-                            stack: 'real'
-                        });
-                    });
-                }
-            }
+            const datasetsMesCat = construirDatasetsGastosMes({ labelsMeses, dataGastoMes, dataGastoMesReal: dataGastosMesReal, catSel, showReales });
 
             // Destruir gráficos previos
             Object.values(charts).forEach(chart => {
@@ -894,69 +1045,8 @@ function obtenerLabelsTraducidos() {
                 }
             });
 
-            // Opciones comunes para todos los gráficos
-            const css = getComputedStyle(document.documentElement);
-            const chartTextColor = (css.getPropertyValue('--text-secondary') || '#475569').trim();
-            const chartGridSoft = (css.getPropertyValue('--border-light') || '#e2e8f0').trim();
-            // Menos etiquetas en pantallas estrechas: con maxRotation:0, "8" no cabe
-            // sin solaparse en un móvil, aunque autoSkip lo permita en desktop.
-            const xTicksLimit = window.innerWidth < 480 ? 4 : (window.innerWidth < 768 ? 6 : 8);
-
-            const optComun = {
-                responsive: true,
-                maintainAspectRatio: false,
-                elements: {
-                    line: {
-                        tension: 0.38,
-                        borderWidth: 2.2
-                    },
-                    point: {
-                        radius: 2,
-                        hoverRadius: 4
-                    }
-                },
-                plugins: {
-                    legend: { 
-                        display: true, 
-                        position: 'bottom',
-                        labels: {
-                            color: chartTextColor,
-                            font: { size: 11, weight: '600' },
-                            padding: 11,
-                            usePointStyle: true
-                        }
-                    },
-                    tooltip: {
-                        backgroundColor: 'rgba(15, 23, 42, 0.92)',
-                        padding: 10,
-                        titleFont: { size: 12, weight: '700' },
-                        bodyFont: { size: 11 },
-                        borderColor: 'rgba(148, 163, 184, 0.45)',
-                        borderWidth: 1,
-                        callbacks: {
-                            label: function(ctx) {
-                                return formatearEuro(ctx.raw);
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    y: {
-                        ticks: { 
-                            color: chartTextColor, 
-                            font: { size: 11 },
-                            callback: function(value) {
-                                return formatearEuro(value);
-                            }
-                        },
-                        grid: { color: chartGridSoft }
-                    },
-                    x: {
-                        ticks: { color: chartTextColor, font: { size: 11 }, maxRotation: 0, autoSkip: true, autoSkipPadding: 24, maxTicksLimit: xTicksLimit },
-                        grid: { color: 'rgba(148, 163, 184, 0.18)' }
-                    }
-                }
-            };
+            const { chartTextColor, chartGridSoft, xTicksLimit } = leerEstiloGraficos();
+            const optComun = crearOpcionesComunesGraficos();
 
             // ===== OBTENER IMPUESTOS POR MES (ya cargados en paralelo) =====
             const impuestosMes = (Array.isArray(dataImpuestosMes) ? dataImpuestosMes : []).map(m => m.impuestos || 0); 
@@ -1301,76 +1391,9 @@ function obtenerLabelsTraducidos() {
 
             // ===== GRÁFICO GASTOS POR MES Y CATEGORÍA =====
 
-            // Calcular totales por mes (suma de categorías)
-            const totalesMes = labelsMeses.map((mes, idx) => {
-                return datasetsMesCat.reduce((sum, ds) => sum + (ds.data[idx] || 0), 0);
-            });
-
-            // Media y varianza sobre el total mensual
-            const mediaGastosMes = calcularMedia(totalesMes);
-            const varianzaGastosMes = calcularDesviacion(totalesMes);
-
-            const tituloGastosMes = `${labelsTraducidos.mediaMensualTotal}: ${formatearEuro(mediaGastosMes)}   |   ${labelsTraducidos.desviacion}: ${formatearEuro(varianzaGastosMes)}`;
-            const usarBarrasApiladas = true;
-            const datasetsGastosGrafico = datasetsMesCat.map((ds) => ({
-                ...ds,
-                type: 'bar',
-                tension: 0,
-                pointRadius: 0,
-                borderDash: [],
-                borderSkipped: false,
-                barPercentage: 0.82,
-                categoryPercentage: 0.72,
-                order: 2
-            }));
-
-            const textoTotalMes = traducir('dashboard.totalMes', '');
-            const labelTotalMesLinea = (textoTotalMes && textoTotalMes !== 'dashboard.totalMes')
-                ? textoTotalMes
-                : 'Total mes';
-            datasetsGastosGrafico.push({
-                label: labelTotalMesLinea,
-                data: totalesMes,
-                type: 'line',
-                borderColor: '#0f172a',
-                backgroundColor: 'rgba(15, 23, 42, 0)',
-                borderWidth: 2.2,
-                tension: 0.35,
-                fill: false,
-                pointRadius: 2,
-                pointHoverRadius: 4,
-                pointBackgroundColor: '#0f172a',
-                pointBorderColor: '#ffffff',
-                pointBorderWidth: 1,
-                order: 1,
-                isOverlayTotalMes: true
-            });
-            const opcionesGastosMes = crearOpcionesGrafico(optComun, tituloGastosMes, usarBarrasApiladas, false);
-            
-            charts.gastosMes = new Chart(document.getElementById('chartGastosMes'), {
-                type: 'bar',
-                data: { 
-                    labels: labelsMeses, 
-                    datasets: datasetsGastosGrafico 
-                },
-                options: opcionesGastosMes
-            });
-
-charts.gastosMes.updateChartStats = function() {
-    const totalesMesBis = labelsMeses.map((mes, idx) => {
-        return this.data.datasets.reduce((sum, ds, dsIdx) => {
-            if (!this.isDatasetVisible(dsIdx) || ds.isOverlayTotalMes) return sum;
-            return sum + (ds.data[idx] || 0);
-        }, 0);
-    });
-    
-    const mediaGM = calcularMedia(totalesMesBis);
-    const desvGM = calcularDesviacion(totalesMesBis);
-    this.options.plugins.title.text = `${labelsTraducidos.mediaMensualTotal}: ${formatearEuro(mediaGM)}   |   ${labelsTraducidos.desviacion}: ${formatearEuro(desvGM)}`;
-};
+            crearGraficoGastosMes(labelsMeses, datasetsMesCat, optComun, labelsTraducidos);
 
             console.log('✅ Dashboard actualizado correctamente');
-            window.chartsInstances.push(charts.gastosMes);
             window._dashCharts = charts;
             window._dashData = { meses: labelsMeses, gastosMes: gastosConImpuestosMes, ingresosMes: ingresosTotalesMes, ahorrosMes };
             window.dispatchEvent(new CustomEvent('dashboardUpdated', { detail: { desde, hasta } }));
@@ -1424,7 +1447,7 @@ charts.gastosMes.updateChartStats = function() {
             const labelsTraducidos = obtenerLabelsTraducidos();
             
             // Obtener gastos por mes y categoría
-            const resGastoMes = await fetch(`/gastos-categoria-mes?desde=${desde}&hasta=${hasta}`);
+            const resGastoMes = await fetch(`${endpoints.gastosMes}?desde=${desde}&hasta=${hasta}`);
             const resGastoMesReal = showReales
                 ? await fetch(`${realEndpoints.gastosMes}?desde=${desde}&hasta=${hasta}`)
                 : null;
@@ -1432,203 +1455,17 @@ charts.gastosMes.updateChartStats = function() {
             const dataGastoMesReal = resGastoMesReal ? await resGastoMesReal.json() : null;
 
             const labelsMeses = Object.keys(dataGastoMes).sort();
-            let datasetsMesCat = [];
+            const datasetsMesCat = construirDatasetsGastosMes({ labelsMeses, dataGastoMes, dataGastoMesReal, catSel, showReales });
 
-            if(catSel){ 
-                const data = labelsMeses.map(m => dataGastoMes[m]?.[catSel] || 0);
-                datasetsMesCat.push({ 
-                    label: catSel === 'taxes'
-                        ? (traducir('dashboard.impuestosCategoria', 'Impuestos'))
-                        : catSel, 
-                    data, 
-                    backgroundColor: aclararColor(coloresCategorias[catSel], 0.7),
-                    borderColor: coloresCategorias[catSel],
-                    borderWidth: 2,
-                    borderRadius: 0,
-                    tension: 0.4,
-                    stack: showReales ? 'main' : undefined
-                });
-            }
-            else {
-                const categoriasSet = new Set();
-                labelsMeses.forEach(m => {
-                    if (dataGastoMes[m]) {
-                        Object.keys(dataGastoMes[m]).forEach(c => categoriasSet.add(c));
-                    }
-                });
-                Array.from(categoriasSet).forEach((c,i)=>{
-                    const data = labelsMeses.map(m => dataGastoMes[m]?.[c] || 0);
-                    let color = coloresCategorias[c];
-                    if(!color) {
-                        if(c === 'taxes') {
-                            color = temasGraficos.warning;
-                            coloresCategorias['taxes'] = color;
-                        } else {
-                            color = obtenerColorCategoria(c,i);
-                        }
-                    }
-                    const labelCategoria = c === 'taxes'
-                        ? (traducir('dashboard.impuestosCategoria', 'Impuestos'))
-                        : c;
-                    datasetsMesCat.push({ 
-                        label: labelCategoria, 
-                        data, 
-                        backgroundColor: aclararColor(color, 0.7),
-                        borderColor: color,
-                        borderWidth: 2,
-                        borderRadius: 0,
-                        tension: 0.4,
-                        stack: showReales ? 'main' : undefined
-                    });
-                });
-            }
-
-            if (showReales && catSel !== 'taxes') {
-                const sufijoReal = traducir('dashboard.realesSuffix', 'Real');
-
-                if (catSel) {
-                    const realData = labelsMeses.map(m => dataGastoMesReal?.[m]?.[catSel] || 0);
-                    const color = coloresCategorias[catSel] || temasGraficos.primaryDark || '#475569';
-                    const labelCategoria = `${catSel} (${sufijoReal})`;
-
-                    datasetsMesCat.push({
-                        label: labelCategoria,
-                        data: realData,
-                        backgroundColor: aclararColor(color, 0.45),
-                        borderColor: color,
-                        borderWidth: 2,
-                        borderRadius: 0,
-                        tension: 0.4,
-                        stack: 'real'
-                    });
-                } else {
-                    const categoriasRealSet = new Set();
-                    labelsMeses.forEach(m => {
-                        if (dataGastoMesReal?.[m]) {
-                            Object.keys(dataGastoMesReal[m]).forEach(c => categoriasRealSet.add(c));
-                        }
-                    });
-
-                    Array.from(categoriasRealSet).forEach((c, i) => {
-                        if (c === 'taxes') return;
-                        const data = labelsMeses.map(m => dataGastoMesReal?.[m]?.[c] || 0);
-                        const color = coloresCategorias[c] || obtenerColorCategoria(c, i);
-                        const labelCategoria = `${c} (${sufijoReal})`;
-
-                        datasetsMesCat.push({
-                            label: labelCategoria,
-                            data,
-                            backgroundColor: aclararColor(color, 0.45),
-                            borderColor: color,
-                            borderWidth: 2,
-                            borderRadius: 0,
-                            tension: 0.4,
-                            stack: 'real'
-                        });
-                    });
-                }
-            }
-
-            // Destruir gráfico anterior
-            if(charts.gastosMes) {
+            if (charts.gastosMes) {
                 try {
                     charts.gastosMes.destroy();
                 } catch (e) {
                     console.warn('⚠️ Error destruyendo gráfico:', e);
                 }
             }
-
-            // Calcular totales por mes y media
-            const totalesMes = labelsMeses.map((mes, idx) => {
-                return datasetsMesCat.reduce((sum, ds) => sum + (ds.data[idx] || 0), 0);
-            });
-            const mediaGastosMes = calcularMedia(totalesMes);
-            const varianzaGastosMes = calcularDesviacion(totalesMes);
-            const usarBarrasApiladas = true;
-            const datasetsGastosGrafico = datasetsMesCat.map((ds) => ({
-                ...ds,
-                type: 'bar',
-                tension: 0,
-                pointRadius: 0,
-                borderDash: [],
-                borderSkipped: false,
-                barPercentage: 0.82,
-                categoryPercentage: 0.72,
-                order: 2
-            }));
-
-            const textoTotalMes = traducir('dashboard.totalMes', '');
-            const labelTotalMesLinea = (textoTotalMes && textoTotalMes !== 'dashboard.totalMes')
-                ? textoTotalMes
-                : 'Total mes';
-            datasetsGastosGrafico.push({
-                label: labelTotalMesLinea,
-                data: totalesMes,
-                type: 'line',
-                borderColor: '#0f172a',
-                backgroundColor: 'rgba(15, 23, 42, 0)',
-                borderWidth: 2.2,
-                tension: 0.35,
-                fill: false,
-                pointRadius: 2,
-                pointHoverRadius: 4,
-                pointBackgroundColor: '#0f172a',
-                pointBorderColor: '#ffffff',
-                pointBorderWidth: 1,
-                order: 1,
-                isOverlayTotalMes: true
-            });
-
-            // Recrear gráfico
-            charts.gastosMes = new Chart(document.getElementById('chartGastosMes'), {
-                type: 'bar',
-                data:{ 
-                    labels: labelsMeses, 
-                    datasets: datasetsGastosGrafico 
-                },
-                options:{ 
-                    responsive: true,
-                    maintainAspectRatio: true,
-                    scales: {
-                        x: { stacked: usarBarrasApiladas },
-                        y: { stacked: usarBarrasApiladas }
-                    },
-                    plugins: {
-                        legend: { 
-                            display: true, 
-                            position: 'bottom',
-                            labels: {
-                                color: '#333',
-                                font: { size: 12, weight: '600' },
-                                padding: 15,
-                                usePointStyle: true
-                            }
-                        },
-                        tooltip: {
-                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
-                            padding: 12,
-                            titleFont: { size: 13, weight: 'bold' },
-                            bodyFont: { size: 12 },
-                            borderColor: 'rgba(255, 255, 255, 0.3)',
-                            borderWidth: 1,
-                            callbacks: {
-                                label: function(ctx) {
-                                    return formatearEuro(ctx.raw);
-                                }
-                            }
-                        },
-                        title: {
-                            display: true,
-                            text: `${labelsTraducidos.mediaMensualTotal}: ${formatearEuro(mediaGastosMes)}   |   ${labelsTraducidos.desviacion}: ${formatearEuro(varianzaGastosMes)}`,
-                            font: { size: 13, weight: '600' },
-                            padding: { top: 5, bottom: 10 }
-                        }
-                    }
-                }
-            });
-
+            crearGraficoGastosMes(labelsMeses, datasetsMesCat, crearOpcionesComunesGraficos(), labelsTraducidos);
             console.log('✅ Gráfico de gastos actualizado');
-            window.chartsInstances.push(charts.gastosMes);
         } catch (error) {
             console.error('❌ Error actualizando gráfico de gastos:', error);
         }
