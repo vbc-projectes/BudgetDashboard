@@ -104,7 +104,7 @@ router.get('/bolsa/ticker-history/:ticker', async (req, res, next) => {
         const ticker = String(req.params.ticker || '').trim().toUpperCase();
         if (!ticker) return res.status(400).json({ error: 'Ticker requerido' });
         // Must start with a letter and contain only letters, digits, dots and hyphens
-        if (!/^[A-Z][A-Z0-9.\.\-]{0,19}$/.test(ticker)) return res.status(400).json({ error: 'Ticker inválido' });
+        if (!/^[A-Z][A-Z0-9.-]{0,19}$/.test(ticker)) return res.status(400).json({ error: 'Ticker inválido' });
 
         const lastDate = await bolsaService.getTickerLastDate(ticker);
         const today = new Date().toISOString().slice(0, 10);

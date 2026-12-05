@@ -106,7 +106,7 @@
             return Number.isNaN(date.getTime()) ? null : date;
         }
 
-        const match = raw.match(/^(\d{1,4})[\/\-.](\d{1,2})[\/\-.](\d{1,4})$/);
+        const match = raw.match(/^(\d{1,4})[/\-.](\d{1,2})[/\-.](\d{1,4})$/);
         if (match) {
             const a = Number(match[1]);
             const b = Number(match[2]);

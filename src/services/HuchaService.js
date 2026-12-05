@@ -1,5 +1,5 @@
 const db = require('../config/database');
-const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
+const { dbRun, dbAll } = require('../utils/dbHelpers');
 
 /**
  * Service for Hucha operations

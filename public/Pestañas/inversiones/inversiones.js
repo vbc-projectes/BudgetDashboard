@@ -797,13 +797,11 @@ const ISIN_TICKER_MAP = {
     'US9311421039': 'WMT',    // Walmart
     'US1912161007': 'KO',     // Coca-Cola
     'US7427181091': 'PG',     // P&G
-    'US4592001014': 'IBM',
     'US17275R1023': 'CSCO',   // Cisco
     'US0605051046': 'BA',     // Boeing
     'US2546871060': 'DIS',    // Disney
     'US6311031081': 'NKE',    // Nike
     'US7170811035': 'PFE',    // Pfizer
-    'US4781601046': 'JNJ',
     'US57636Q1040': 'MA',     // Mastercard
     'US92343V1044': 'V',      // Visa (no, wrong ISIN)
     'US92826C8394': 'V',      // Visa

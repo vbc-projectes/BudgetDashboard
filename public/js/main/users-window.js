@@ -625,7 +625,6 @@ function showUserError(message) {
         showAlert(message);
         return;
     }
-    // eslint-disable-next-line no-alert
     alert(message);
 }
 

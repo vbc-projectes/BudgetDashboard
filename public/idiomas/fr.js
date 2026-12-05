@@ -335,7 +335,6 @@ exitoArchivoGuardado: 'Fichier enregistré avec succès',
         dashboard: {
             titulo: 'Résumé Financier',
             cargando: 'Chargement des graphiques...',
-            cargando: 'Chargement des graphiques...',
             periodoRapido: 'Période Rapide',
             desde: 'De',
             hasta: 'À',

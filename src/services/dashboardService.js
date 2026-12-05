@@ -10,7 +10,6 @@ const PuntualService = require('../services/PuntualService');
 const MensualService = require('../services/MensualService');
 const CuentaRemuneradaService = require('../services/CuentaRemuneradaService');
 const { 
-    calcularInteresGenerado, 
     calcularInteresesMensuales,
     restarFecha,
     contarMesesDesde28,

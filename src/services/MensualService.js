@@ -1,5 +1,5 @@
 const db = require('../config/database');
-const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
+const { dbGet, dbAll } = require('../utils/dbHelpers');
 const BaseService = require('./BaseService');
 
 /**

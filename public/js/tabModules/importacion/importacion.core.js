@@ -26,7 +26,6 @@ const showAlert = (mensaje, tipo = 'info') => {
         return modalAlert(mensaje, titulo);
     }
     // Fallback por si el modal no está disponible
-    // eslint-disable-next-line no-alert
     alert(mensaje);
 };
 
@@ -84,7 +83,7 @@ const escapeHtml = typeof tabTextUtils.escapeHtml === 'function'
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/\"/g, '&quot;')
+        .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 
 

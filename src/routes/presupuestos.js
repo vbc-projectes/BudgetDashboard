@@ -2,7 +2,7 @@
 
 const express = require('express');
 const db = require('../config/database');
-const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
+const { dbRun, dbAll } = require('../utils/dbHelpers');
 
 const router = express.Router();
 

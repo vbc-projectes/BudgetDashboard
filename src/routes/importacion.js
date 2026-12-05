@@ -13,7 +13,7 @@ const crypto = require('crypto');
 const db = require('../config/database');
 const { dbRun } = require('../utils/dbHelpers');
 const PuntualService = require('../services/PuntualService');
-const { readLastUser, ensureUserFolders, normalizeUserName } = require('../config/userManager');
+const { readLastUser, ensureUserFolders } = require('../config/userManager');
 
 const router = express.Router();
 
