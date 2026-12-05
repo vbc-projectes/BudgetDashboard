@@ -12,14 +12,12 @@ const path = require('path');
 const webpush = require('web-push');
 const config = require('./config');
 
-const USERS_ROOT = path.isAbsolute(config.USERS_ROOT)
-    ? config.USERS_ROOT
-    : path.join(process.cwd(), config.USERS_ROOT);
+const { USERS_ROOT } = config;
 const VAPID_FILE = path.join(USERS_ROOT, '.vapid-keys.json');
 
 function loadOrCreateVapidKeys() {
-    if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
-        return { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY };
+    if (config.VAPID_PUBLIC_KEY && config.VAPID_PRIVATE_KEY) {
+        return { publicKey: config.VAPID_PUBLIC_KEY, privateKey: config.VAPID_PRIVATE_KEY };
     }
 
     try {
@@ -44,7 +42,7 @@ function loadOrCreateVapidKeys() {
 }
 
 const vapidKeys = loadOrCreateVapidKeys();
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:admin@localhost';
+const { VAPID_SUBJECT } = config;
 
 webpush.setVapidDetails(VAPID_SUBJECT, vapidKeys.publicKey, vapidKeys.privateKey);
 

@@ -4,9 +4,7 @@ const crypto = require('crypto');
 const config = require('./config');
 const { normalizeUserIcon } = require('../utils/validation');
 
-const USERS_ROOT = path.isAbsolute(config.USERS_ROOT)
-    ? config.USERS_ROOT
-    : path.join(process.cwd(), config.USERS_ROOT);
+const USERS_ROOT = config.USERS_ROOT;
 const CURRENT_USER_FILE = path.join(USERS_ROOT, '.current_user.json');
 const PROFILE_FILE_NAME = 'profile.json';
 

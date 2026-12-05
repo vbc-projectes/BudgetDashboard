@@ -21,6 +21,7 @@ const BolsaService = require('../services/BolsaService');
 const { fechaLocal, mesLocal } = require('../utils/dates');
 const { requireUser } = require('../middleware/session');
 const logger = require('../utils/logger');
+const config = require('../config/config');
 
 const router = express.Router();
 
@@ -28,7 +29,7 @@ const router = express.Router();
 // Con token, el widget lee la BD del último usuario elegido. Sin token
 // configurado ya no es público: hace falta una sesión del navegador.
 function checkToken(req, res, next) {
-    const required = process.env.WIDGET_TOKEN;
+    const required = config.WIDGET_TOKEN;
     const fromQuery  = req.query.token;
     const fromHeader = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     if (required && (fromQuery === required || fromHeader === required)) return next();
