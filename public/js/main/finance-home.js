@@ -105,6 +105,23 @@ let inicioEvolucionChart = null;
 const PORTFOLIO_CACHE_TTL = 20 * 60 * 1000; // 20 minutos
 let portfolioResultCache = null;
 
+function sumField(arr, field) {
+    return (Array.isArray(arr) ? arr : []).reduce((acc, item) => acc + (Number(item?.[field]) || 0), 0);
+}
+
+/**
+ * Totales de un conjunto de filas de /ahorros-mes. Acepta las dos formas que
+ * devuelve el backend (total_ingreso/total_gastos o el desglose por campos).
+ */
+function resumirMeses(rows) {
+    return {
+        ingresos: sumField(rows, 'total_ingreso') || (sumField(rows, 'ingresos') + sumField(rows, 'impuestos_ingresos') + sumField(rows, 'cuentas_remuneradas')),
+        gastos: sumField(rows, 'total_gastos') || sumField(rows, 'gastos'),
+        ahorro: sumField(rows, 'ahorros'),
+        impuestos: (sumField(rows, 'impuesto_renta') + sumField(rows, 'impuesto_otros')) || (sumField(rows, 'impuestos_otros') + sumField(rows, 'impuestos_ingresos'))
+    };
+}
+
 function getPeriodLabel(periodo) {
     const labels = {
         '1mes': { key: 'periodos.label_mes_actual', fallback: 'Mes actual' },
@@ -196,15 +213,7 @@ async function getStatsForPeriodo(periodo) {
     const res = await fetch(`/ahorros-mes?desde=${desde}&hasta=${hasta}`);
     if (!res.ok) return null;
 
-    const rows = await res.json();
-    const sumField = (arr, field) => (Array.isArray(arr) ? arr : []).reduce((acc, item) => acc + (Number(item?.[field]) || 0), 0);
-
-    const ingresos = sumField(rows, 'total_ingreso') || (sumField(rows, 'ingresos') + sumField(rows, 'impuestos_ingresos') + sumField(rows, 'cuentas_remuneradas'));
-    const gastos = sumField(rows, 'total_gastos') || sumField(rows, 'gastos');
-    const ahorro = sumField(rows, 'ahorros');
-    const impuestos = (sumField(rows, 'impuesto_renta') + sumField(rows, 'impuesto_otros')) || (sumField(rows, 'impuestos_otros') + sumField(rows, 'impuestos_ingresos'));
-
-    return { ingresos, gastos, ahorro, impuestos };
+    return resumirMeses(await res.json());
 }
 
 function renderInicioCategorias(gastosPorCategoria = {}) {
@@ -415,20 +424,8 @@ function renderInicioEvolucion(ahorrosMes = [], ahorrosPrev = []) {
 }
 
 function renderInicioDeltas(currentMes, prevMes) {
-    const sumField = (arr, field) => (Array.isArray(arr) ? arr : []).reduce((acc, m) => acc + (Number(m[field]) || 0), 0);
-
-    const cur = {
-        ingresos: sumField(currentMes, 'total_ingreso') || (sumField(currentMes, 'ingresos') + sumField(currentMes, 'impuestos_ingresos') + sumField(currentMes, 'cuentas_remuneradas')),
-        gastos: sumField(currentMes, 'total_gastos') || sumField(currentMes, 'gastos'),
-        ahorro: sumField(currentMes, 'ahorros'),
-        impuestos: (sumField(currentMes, 'impuesto_renta') + sumField(currentMes, 'impuesto_otros')) || (sumField(currentMes, 'impuestos_otros') + sumField(currentMes, 'impuestos_ingresos'))
-    };
-    const prev = {
-        ingresos: sumField(prevMes, 'total_ingreso') || (sumField(prevMes, 'ingresos') + sumField(prevMes, 'impuestos_ingresos') + sumField(prevMes, 'cuentas_remuneradas')),
-        gastos: sumField(prevMes, 'total_gastos') || sumField(prevMes, 'gastos'),
-        ahorro: sumField(prevMes, 'ahorros'),
-        impuestos: (sumField(prevMes, 'impuesto_renta') + sumField(prevMes, 'impuesto_otros')) || (sumField(prevMes, 'impuestos_otros') + sumField(prevMes, 'impuestos_ingresos'))
-    };
+    const cur = resumirMeses(currentMes);
+    const prev = resumirMeses(prevMes);
 
     const label = getPeriodLabel(periodoActual);
 
@@ -458,49 +455,25 @@ function renderInicioDeltas(currentMes, prevMes) {
     setNote('inicio-note-taxes', label, deltaBadge(cur.impuestos, prev.impuestos));
 }
 
-function renderInicioProximosGastos(gastosPuntuales, desde, hasta) {
-    const section   = document.getElementById('inicio-proximos-section');
-    const titleEl   = document.getElementById('inicio-proximos-title');
-    const subtitleEl = document.getElementById('inicio-proximos-subtitle');
-    const listEl    = document.getElementById('inicio-proximos-list');
-    const totalEl   = document.getElementById('inicio-proximos-total');
-    if (!section || !listEl) return;
-
-    const isFuture = ['proximo1mes', 'proximos3meses', 'proximos6meses'].includes(periodoActual);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const desdeDate = desde ? new Date(desde + 'T00:00:00') : null;
-    const hastaDate = hasta ? new Date(hasta + 'T23:59:59') : null;
-
-    const filtered = (gastosPuntuales || [])
-        .filter(g => {
-            if (!g.fecha) return false;
-            const d = new Date(g.fecha + 'T00:00:00');
-            return (!desdeDate || d >= desdeDate) && (!hastaDate || d <= hastaDate);
-        })
-        .map(g => ({ ...g, _date: new Date(g.fecha + 'T00:00:00') }))
-        .sort((a, b) => isFuture ? a._date - b._date : b._date - a._date);
-
+/**
+ * Lista de gastos puntuales de Inicio (máx. 15 filas + "y N más"). Con isFuture,
+ * cada fila lleva un aviso de urgencia (Hoy, Mañana, Nd, Vencido); si no, la fecha.
+ * `gastos` ya viene filtrado, ordenado y con `_date`.
+ */
+function renderListaGastosInicio({ listEl, totalEl, gastos, today, isFuture, emptyText }) {
     const MAX_ITEMS = 15;
-    const shown = filtered.slice(0, MAX_ITEMS);
-    const remaining = filtered.length - shown.length;
-    const allTotal = filtered.reduce((s, g) => s + (g.monto || 0), 0);
+    const shown = gastos.slice(0, MAX_ITEMS);
+    const remaining = gastos.length - shown.length;
+    const allTotal = gastos.reduce((s, g) => s + (g.monto || 0), 0);
     const shownTotal = shown.reduce((s, g) => s + (g.monto || 0), 0);
 
-    if (titleEl) {
-        titleEl.innerHTML = isFuture
-            ? '<i class="fas fa-clock"></i> Próximos gastos'
-            : '<i class="fas fa-calendar-day"></i> Gastos del período';
-    }
-    if (subtitleEl) subtitleEl.textContent = getPeriodLabel(periodoActual);
-    if (totalEl) totalEl.textContent = filtered.length > 0 ? formatearEuro(allTotal) : '';
+    if (totalEl) totalEl.textContent = gastos.length > 0 ? formatearEuro(allTotal) : '';
 
-    if (filtered.length === 0) {
+    if (gastos.length === 0) {
         listEl.innerHTML = `
             <div class="inicio-prox-empty">
                 <i class="fas fa-check-circle"></i>
-                Sin gastos puntuales para este período
+                ${emptyText}
             </div>`;
         return;
     }
@@ -539,6 +512,40 @@ function renderInicioProximosGastos(gastosPuntuales, desde, hasta) {
         : '');
 }
 
+function renderInicioProximosGastos(gastosPuntuales, desde, hasta) {
+    const section   = document.getElementById('inicio-proximos-section');
+    const titleEl   = document.getElementById('inicio-proximos-title');
+    const subtitleEl = document.getElementById('inicio-proximos-subtitle');
+    const listEl    = document.getElementById('inicio-proximos-list');
+    const totalEl   = document.getElementById('inicio-proximos-total');
+    if (!section || !listEl) return;
+
+    const isFuture = ['proximo1mes', 'proximos3meses', 'proximos6meses'].includes(periodoActual);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const desdeDate = desde ? new Date(desde + 'T00:00:00') : null;
+    const hastaDate = hasta ? new Date(hasta + 'T23:59:59') : null;
+
+    const filtered = (gastosPuntuales || [])
+        .filter(g => {
+            if (!g.fecha) return false;
+            const d = new Date(g.fecha + 'T00:00:00');
+            return (!desdeDate || d >= desdeDate) && (!hastaDate || d <= hastaDate);
+        })
+        .map(g => ({ ...g, _date: new Date(g.fecha + 'T00:00:00') }))
+        .sort((a, b) => isFuture ? a._date - b._date : b._date - a._date);
+
+    if (titleEl) {
+        titleEl.innerHTML = isFuture
+            ? '<i class="fas fa-clock"></i> Próximos gastos'
+            : '<i class="fas fa-calendar-day"></i> Gastos del período';
+    }
+    if (subtitleEl) subtitleEl.textContent = getPeriodLabel(periodoActual);
+
+    renderListaGastosInicio({ listEl, totalEl, gastos: filtered, today, isFuture, emptyText: 'Sin gastos puntuales para este período' });
+}
+
 // Widget independiente del selector de período: siempre gastos puntuales con
 // fecha >= hoy, sin importar qué período (1 Mes, Próximos 3 meses...) esté
 // activo arriba. Usa la misma lista de gastos_puntuales que ya trae /dashboard.
@@ -555,42 +562,7 @@ function renderInicioProximosGastosFijo(gastosPuntuales) {
         .map(g => ({ ...g, _date: new Date(g.fecha + 'T00:00:00') }))
         .sort((a, b) => a._date - b._date);
 
-    const MAX_ITEMS = 15;
-    const shown = filtered.slice(0, MAX_ITEMS);
-    const remaining = filtered.length - shown.length;
-    const allTotal = filtered.reduce((s, g) => s + (g.monto || 0), 0);
-    const shownTotal = shown.reduce((s, g) => s + (g.monto || 0), 0);
-
-    if (totalEl) totalEl.textContent = filtered.length > 0 ? formatearEuro(allTotal) : '';
-
-    if (filtered.length === 0) {
-        listEl.innerHTML = `
-            <div class="inicio-prox-empty">
-                <i class="fas fa-check-circle"></i>
-                Sin próximos gastos puntuales
-            </div>`;
-        return;
-    }
-
-    const escH = window.TabTextUtils.escapeHtml;
-
-    listEl.innerHTML = shown.map(g => {
-        const diffDays = Math.round((g._date - today) / (1000 * 60 * 60 * 24));
-        const dateLabel = g._date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-        const urgency = diffDays <= 3 ? 'urgent' : diffDays <= 7 ? 'soon' : '';
-        const badgeText = diffDays === 0 ? 'Hoy' : diffDays === 1 ? 'Mañana' : `${diffDays}d`;
-
-        return `<div class="gcal-proximo-item ${urgency}">
-            <span class="gcal-proximo-date">${dateLabel}</span>
-            <span class="gcal-proximo-badge ${urgency}">${badgeText}</span>
-            <span class="gcal-proximo-desc">${escH(g.descripcion)}</span>
-            ${g.categoria ? `<span class="gcal-proximo-cat">${escH(g.categoria)}</span>` : ''}
-            <span class="gcal-proximo-amount">${formatearEuro(g.monto)}</span>
-        </div>`;
-    }).join('')
-    + (remaining > 0
-        ? `<div class="inicio-prox-more">y ${remaining} más — ${formatearEuro(allTotal - shownTotal)} adicionales</div>`
-        : '');
+    renderListaGastosInicio({ listEl, totalEl, gastos: filtered, today, isFuture: true, emptyText: 'Sin próximos gastos puntuales' });
 }
 
 async function renderInicioInsights() {
@@ -625,11 +597,7 @@ async function renderInicioInsights() {
     const ahorrosPrevClipped = clipPeriodMonths(ahorrosPrev, monthCount);
 
     // Cards de Inicio alineadas al mismo rango calendario del gráfico
-    const sumField = (arr, field) => (Array.isArray(arr) ? arr : []).reduce((acc, m) => acc + (Number(m[field]) || 0), 0);
-    const ingresosTotal = sumField(ahorrosMesClipped, 'total_ingreso') || (sumField(ahorrosMesClipped, 'ingresos') + sumField(ahorrosMesClipped, 'impuestos_ingresos') + sumField(ahorrosMesClipped, 'cuentas_remuneradas'));
-    const gastosTotal = sumField(ahorrosMesClipped, 'total_gastos') || sumField(ahorrosMesClipped, 'gastos');
-    const ahorroTotal = sumField(ahorrosMesClipped, 'ahorros');
-    const impuestosTotal = (sumField(ahorrosMesClipped, 'impuesto_renta') + sumField(ahorrosMesClipped, 'impuesto_otros')) || (sumField(ahorrosMesClipped, 'impuestos_otros') + sumField(ahorrosMesClipped, 'impuestos_ingresos'));
+    const { ingresos: ingresosTotal, gastos: gastosTotal, ahorro: ahorroTotal, impuestos: impuestosTotal } = resumirMeses(ahorrosMesClipped);
 
     const ingresosEl = document.getElementById('total-ingresos');
     const gastosEl = document.getElementById('total-gastos');
