@@ -200,7 +200,7 @@ describe('importacion bancaria full flow', () => {
     });
 
     test('BUG-40: el gráfico de evolución del saldo se genera (antes ReferenceError: t)', () => {
-        expect(() => window.generarGraficoEvolucionSaldo([], [], ['Saldo'])).not.toThrow();
+        expect(() => window.ImportacionBancaria.generarGraficoEvolucionSaldo([], [], ['Saldo'])).not.toThrow();
         expect(window.ImportacionCharts.generarGraficoEvolucionSaldo).toHaveBeenCalled();
     });
 
