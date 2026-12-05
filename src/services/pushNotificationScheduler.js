@@ -20,15 +20,8 @@ const NOTIFY_HOUR = 8;
 const NOTIFY_MINUTE = 0;
 const MAX_PREVIEW_ITEMS = 3;
 
-// Formatea en fecha de calendario LOCAL (no UTC) — gastos.fecha son fechas de
-// calendario sin zona horaria, y toISOString() convierte a UTC, lo que
-// desplazaría el día en cualquier servidor que no esté en UTC+0.
-function toYMD(date) {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-}
+// Fecha de calendario LOCAL (no UTC): gastos.fecha no tiene zona horaria.
+const { fechaLocal: toYMD } = require('../utils/dates');
 
 function addDays(date, days) {
     const d = new Date(date);

@@ -335,7 +335,7 @@ async function _renderEvolutionChart(period) {
         const months = monthsMap[period] || 3;
         const cutoff = new Date();
         cutoff.setMonth(cutoff.getMonth() - months);
-        const cutoffStr = cutoff.toISOString().slice(0, 10);
+        const cutoffStr = window.Fechas.fechaLocal(cutoff);
 
         // Collect all dates in range
         const allDates = new Set();
@@ -747,7 +747,7 @@ function _openClosePositionModal(ticker, empresa, cantidad, precioActual) {
     document.getElementById('cpPrecio').value   = precioActual !== '' ? Number(precioActual).toFixed(4) : '';
     document.getElementById('cpComision').value = '0';
     document.getElementById('cpNotas').value    = '';
-    document.getElementById('cpFecha').value    = new Date().toISOString().slice(0, 10);
+    document.getElementById('cpFecha').value    = window.Fechas.fechaLocal();
     modal.style.display = 'flex';
     document.getElementById('cpPrecio').focus();
 }
@@ -1165,7 +1165,7 @@ function _renderCRChart(data) {
 
     if (_inv.chartCR) { try { _inv.chartCR.destroy(); } catch (_) {} _inv.chartCR = null; }
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = window.Fechas.fechaLocal();
     const series = data.saldoSeries.filter(p => p.fecha <= today);
     const step   = Math.max(1, Math.floor(series.length / 400));
     const reduced = series.filter((_, i) => i % step === 0 || i === series.length - 1);
@@ -1340,7 +1340,7 @@ async function initInversiones() {
     _renderDividendos();
 
     const fechaEl = document.getElementById('fechaOperacion');
-    if (fechaEl && !fechaEl.value) fechaEl.value = new Date().toISOString().slice(0, 10);
+    if (fechaEl && !fechaEl.value) fechaEl.value = window.Fechas.fechaLocal();
 
     // ── Sub-tab switching (siempre se recablea — el DOM es nuevo cada visita)
     document.querySelectorAll('#inversiones .subtab-btn').forEach(btn => {

@@ -162,7 +162,7 @@
                 const res = await fetch('/backup/download');
                 if (!res.ok) throw new Error('Error ' + res.status);
                 const blob = await res.blob();
-                const today = new Date().toISOString().slice(0, 10);
+                const today = window.Fechas.fechaLocal();
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;

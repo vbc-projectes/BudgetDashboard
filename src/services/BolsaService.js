@@ -8,6 +8,7 @@ const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
 const { withTransaction, currentConnection } = require('../utils/transaction');
 const CuentaRemuneradaService = require('./CuentaRemuneradaService');
 const yahooFinanceService = require('./yahooFinanceService');
+const { fechaLocal } = require('../utils/dates');
 
 class BolsaService {
 
@@ -175,7 +176,7 @@ class BolsaService {
         `);
 
         const map = {};
-        const today = new Date().toISOString().slice(0, 10);
+        const today = fechaLocal();
         for (const op of operaciones) {
             if (!map[op.ticker]) {
                 map[op.ticker] = { ticker: op.ticker, empresa: op.empresa, cantidad: 0, base_coste: 0, precio_base: 0, comisiones: 0, ganancia_realizada: 0, primera_compra: null, sector: op.sector || null, tipo_activo: op.tipo_activo || null };
@@ -399,7 +400,7 @@ class BolsaService {
         const norm = String(ticker || '').trim().toUpperCase();
         if (!norm) return;
         const lastDate = await this.getTickerLastDate(norm);
-        const today = new Date().toISOString().slice(0, 10);
+        const today = fechaLocal();
         if (lastDate && lastDate >= today) return;
         const result = await yahooFinanceService.getHistoricalData(norm, lastDate ? '3mo' : '2y');
         if (result?.data?.length) await this.cacheTickerHistory(norm, result.data);
@@ -421,7 +422,7 @@ class BolsaService {
     async cacheTodayPrice(ticker, price) {
         const norm = String(ticker || '').trim().toUpperCase();
         if (!norm || price == null) return;
-        const today = new Date().toISOString().slice(0, 10);
+        const today = fechaLocal();
         await dbRun(db,
             `INSERT OR REPLACE INTO ticker_history (ticker, fecha, precio_cierre, updated_at)
              VALUES (?, ?, ?, CURRENT_TIMESTAMP)`,

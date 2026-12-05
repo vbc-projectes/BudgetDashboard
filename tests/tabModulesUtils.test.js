@@ -23,6 +23,7 @@ describe('tabModules shared utils', () => {
         delete global.TabUiCommonUtils;
 
         require('../public/js/tabModules/utils/textUtils.js');
+        global.Fechas = require('../public/js/shared/fechas.js');
         require('../public/js/tabModules/utils/dashboardCoreUtils.js');
         require('../public/js/tabModules/utils/importacionCoreUtils.js');
         require('../public/js/tabModules/utils/uiCommonUtils.js');

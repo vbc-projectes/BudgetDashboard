@@ -8,6 +8,7 @@ const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
 const { calcularInteresGenerado, generarDescripcionRandom } = require('../utils/calculations');
 const logger = require('../utils/logger');
 const { runMigrations } = require('../database/migrationRunner');
+const { fechaLocal } = require('../utils/dates');
 const {
     normalizeUserName,
     listUsers,
@@ -807,7 +808,7 @@ function registerIpcHandlers() {
         const fsExtra = require('fs');
         const dbPath = db.__getDbPath();
         if (!dbPath || dbPath === ':memory:') throw new Error('Backup no disponible para DB en memoria');
-        const today = new Date().toISOString().slice(0, 10);
+        const today = fechaLocal();
         const defaultName = `finanzas_backup_${today}.db`;
         const win = BrowserWindow.fromWebContents(event.sender);
         const { canceled, filePath: destPath } = await dialog.showSaveDialog(win, {

@@ -9,6 +9,7 @@ const { dbAll, dbGet } = require('../utils/dbHelpers');
 const PuntualService = require('../services/PuntualService');
 const MensualService = require('../services/MensualService');
 const CuentaRemuneradaService = require('../services/CuentaRemuneradaService');
+const { fechaLocal, mesLocal } = require('../utils/dates');
 const { 
     calcularInteresesMensuales,
     restarFecha,
@@ -784,8 +785,8 @@ async function getResumenPeriodos() {
     };
 
     const periodoEntries = Object.entries(periodos);
-    const hastaStr = hoy.toISOString().slice(0, 10);
-    const desdeStrs = periodoEntries.map(([, d]) => d.toISOString().slice(0, 10));
+    const hastaStr = fechaLocal(hoy);
+    const desdeStrs = periodoEntries.map(([, d]) => fechaLocal(d));
 
     // Construye una query con CASE WHEN para obtener sumas de todos los periodos en una sola pasada
     const buildMultiPeriodSumQuery = (table) => {
@@ -1050,8 +1051,8 @@ async function getPresupuestosConGasto(mes, desde, hasta) {
 
 async function getAnomalias(meses = 6) {
     const hoy = new Date();
-    const hoyMes = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
-    const hoyStr = hoy.toISOString().slice(0, 10);
+    const hoyMes = mesLocal(hoy);
+    const hoyStr = fechaLocal(hoy);
 
     // Meses de referencia (los N meses anteriores al actual)
     const mesesRef = [];

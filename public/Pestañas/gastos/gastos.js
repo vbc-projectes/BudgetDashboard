@@ -131,7 +131,7 @@ function cargarGastosForm() {
 
     async function checkSpendingLimit(selectEl) {
         try {
-            const mes = new Date().toISOString().slice(0, 7);
+            const mes = window.Fechas.mesLocal();
             const res = await fetch('/dashboard/presupuestos?mes=' + mes);
             if (!res.ok) return;
             const data = await res.json();

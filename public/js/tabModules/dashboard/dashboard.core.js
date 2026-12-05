@@ -177,8 +177,8 @@ function manejarClickPeriodo(e) {
         desde = restarFecha(hoy, days, 'days');
     }
 
-    dashDesde.value = desde.toISOString().slice(0, 10);
-    dashHasta.value = hoy.toISOString().slice(0, 10);
+    dashDesde.value = window.Fechas.fechaLocal(desde);
+    dashHasta.value = window.Fechas.fechaLocal(hoy);
 
     syncSliderWithInputs();
     guardarRangoSeleccionado(dashDesde.value, dashHasta.value);
@@ -1427,8 +1427,8 @@ function obtenerLabelsTraducidos() {
     initDateRangeSlider();
 
     console.log('📅 Fechas iniciales:', {
-        desde: document.getElementById('dashDesde').value || unAnioAtras.toISOString().slice(0,10),
-        hasta: document.getElementById('dashHasta').value || hoy.toISOString().slice(0,10)
+        desde: document.getElementById('dashDesde').value || window.Fechas.fechaLocal(unAnioAtras),
+        hasta: document.getElementById('dashHasta').value || window.Fechas.fechaLocal(hoy)
     });
 
     actualizarQuickPeriodActivos();

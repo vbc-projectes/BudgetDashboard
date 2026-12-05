@@ -270,7 +270,7 @@ function exportarFilasVisiblesTabla(table) {
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    const dateLabel = new Date().toISOString().slice(0, 10);
+    const dateLabel = window.Fechas.fechaLocal();
     link.href = url;
     link.download = `${table.id}-${dateLabel}.csv`;
     document.body.appendChild(link);

@@ -13,6 +13,7 @@
 'use strict';
 
 const db = require('../config/database');
+const { fechaLocal } = require('../utils/dates');
 const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
 const { withTransaction } = require('../utils/transaction');
 
@@ -65,7 +66,7 @@ class CuentaRemuneradaService {
 
     /** Formatea un Date como YYYY-MM-DD usando hora local (evita desfase UTC) */
     static _toLocalDateStr(d) {
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        return fechaLocal(d);
     }
 
     /** Normaliza un valor de fecha inicio (YYYY-MM → primer día del mes) */

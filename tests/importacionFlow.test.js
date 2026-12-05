@@ -110,6 +110,7 @@ describe('importacion bancaria full flow', () => {
 
         window.ImportacionSavedFiles = {};
 
+        window.eval(fs.readFileSync(path.join(__dirname, '../public/js/shared/fechas.js'), 'utf8'));
         window.eval(fs.readFileSync(path.join(__dirname, '../public/js/tabModules/utils/dashboardCoreUtils.js'), 'utf8'));
 
         const corePath = path.join(__dirname, '../public/js/tabModules/importacion/importacion.core.js');

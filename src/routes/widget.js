@@ -18,6 +18,7 @@ const { getAhorrosMes } = require('../services/dashboardService');
 const CuentaRemuneradaService = require('../services/CuentaRemuneradaService');
 const yahooFinanceService = require('../services/yahooFinanceService');
 const BolsaService = require('../services/BolsaService');
+const { fechaLocal, mesLocal } = require('../utils/dates');
 const { requireUser } = require('../middleware/session');
 
 const router = express.Router();
@@ -40,8 +41,8 @@ const round2 = v => Math.round((v || 0) * 100) / 100;
 router.get('/widget/summary', checkToken, async (req, res, next) => {
     try {
         const hoy       = new Date();
-        const hoyStr    = hoy.toISOString().slice(0, 10);
-        const mesActual = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
+        const hoyStr    = fechaLocal(hoy);
+        const mesActual = mesLocal(hoy);
 
         // ── 1. Saldo y gasto del mes actual ──────────────────────────────────
         let saldo_mes = 0, gasto_mes = 0, ingreso_mes = 0;
@@ -82,7 +83,7 @@ router.get('/widget/summary', checkToken, async (req, res, next) => {
         const limiteDias = parseInt(req.query.dias || '60', 10);
         const proximoFin = new Date(hoy);
         proximoFin.setDate(proximoFin.getDate() + limiteDias);
-        const proximoFinStr = proximoFin.toISOString().slice(0, 10);
+        const proximoFinStr = fechaLocal(proximoFin);
 
         const proximosRows = await dbAll(db, `
             SELECT gp.descripcion, gp.monto, gp.fecha,
