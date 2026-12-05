@@ -11,8 +11,10 @@ const yahooFinance = new YahooFinance({
 const logger = require('../utils/logger');
 
 // Caché de tasa de cambio USD->EUR (se actualiza cada hora)
-let exchangeRate = 0.92;
-let exchangeRateTime = 0;
+// Tipos de cambio por par "USD->EUR" → { rate, time } (CAL-05: antes solo USD→EUR).
+const fxCache = new Map();
+// Respaldo si nunca se ha podido descargar USD→EUR.
+const USD_EUR_RESPALDO = 0.92;
 const CACHE_DURATION = 60 * 60 * 1000; // 1 hora
 
 // Cachés en memoria para precios e históricos
@@ -510,45 +512,39 @@ function addCacheMetadata(payload, cacheEntry, cacheStatus, mensaje) {
 /**
  * Obtiene la tasa de cambio USD a EUR
  */
-async function obtenerTasaCambio() {
-    const base = arguments[0] || 'USD';
-    const target = arguments[1] || 'EUR';
-
+/**
+ * Tipo de cambio base → target. Caché de 1 h por par; si la descarga falla se
+ * usa el último valor conocido de ese par (aunque esté caducado) y, para
+ * USD→EUR, un respaldo fijo. Devuelve null si no hay ningún valor.
+ */
+async function obtenerTasaCambio(base = 'USD', target = 'EUR') {
     const normalizedBase = normalizeCurrencyCode(base) || 'USD';
     const normalizedTarget = normalizeCurrencyCode(target) || 'EUR';
+    if (normalizedBase === normalizedTarget) return 1;
 
-    if (normalizedBase === normalizedTarget) {
-        return 1;
-    }
-
-    const ahora = Date.now();
     const cacheKey = `${normalizedBase}->${normalizedTarget}`;
-
-    if (cacheKey === 'USD->EUR' && exchangeRate > 0 && (ahora - exchangeRateTime) < CACHE_DURATION) {
-        return exchangeRate;
-    }
+    const cached = fxCache.get(cacheKey);
+    if (cached && Date.now() - cached.time < CACHE_DURATION) return cached.rate;
 
     try {
-        const response = await fetch(`https://api.exchangerate-api.com/v4/latest/${encodeURIComponent(normalizedBase)}`);
+        const response = await fetch(
+            `https://api.exchangerate-api.com/v4/latest/${encodeURIComponent(normalizedBase)}`,
+            { signal: AbortSignal.timeout(8000) }
+        );
+        if (response.ok === false) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         const rate = Number(data?.rates?.[normalizedTarget]);
         if (Number.isFinite(rate) && rate > 0) {
-            if (cacheKey === 'USD->EUR') {
-                exchangeRate = rate;
-                exchangeRateTime = ahora;
-            }
+            fxCache.set(cacheKey, { rate, time: Date.now() });
             logger.info(`FX rate updated: 1 ${normalizedBase} = ${rate} ${normalizedTarget}`);
             return rate;
         }
     } catch (e) {
-        logger.warn(`FX rate fetch failed for ${normalizedBase}->${normalizedTarget}: ${e.message}`);
+        logger.warn(`FX rate fetch failed for ${cacheKey}: ${e.message}`);
     }
 
-    if (cacheKey === 'USD->EUR') {
-        return exchangeRate;
-    }
-
-    return null;
+    if (cached) return cached.rate;
+    return cacheKey === 'USD->EUR' ? USD_EUR_RESPALDO : null;
 }
 
 async function convertPriceToEUR(amount, currency) {
