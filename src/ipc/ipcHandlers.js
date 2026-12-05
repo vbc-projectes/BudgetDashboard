@@ -31,6 +31,7 @@ const HuchaService = require('../services/HuchaService');
 const { importBatch } = require('../services/ImportService');
 const SubHuchaService = require('../services/SubHuchaService');
 const CategoriaService = require('../services/CategoriaService');
+const PresupuestoService = require('../services/PresupuestoService');
 const yahooFinanceService = require('../services/yahooFinanceService');
 const CuentaRemuneradaService = require('../services/CuentaRemuneradaService');
 const {
@@ -60,6 +61,7 @@ const impuestosPuntualesService = new PuntualService('impuestos_puntuales');
 const impuestosMensualesService = new MensualService('impuestos_mensuales');
 const huchaService = new HuchaService();
 const categoriaService = new CategoriaService();
+const presupuestoService = new PresupuestoService();
     const subHuchaService = new SubHuchaService();
 const gastosRealesService = new PuntualService('gastos_reales');
 const ingresosRealesService = new PuntualService('ingresos_reales');
@@ -738,28 +740,10 @@ function registerIpcHandlers() {
     });
 
     // ============= PRESUPUESTOS =============
-
-    safeHandle('presupuestos-get-all', async () => {
-        return await dbAll(db, `
-            SELECT pc.id, pc.categoria_id, pc.limite_mensual, pc.created_at, c.nombre AS categoria
-            FROM presupuestos_categoria pc JOIN categorias c ON pc.categoria_id = c.id ORDER BY c.nombre
-        `);
-    });
-
-    safeHandle('presupuestos-save', async (event, data) => {
-        const { categoria_id, limite_mensual } = data;
-        await dbRun(db,
-            `INSERT INTO presupuestos_categoria (categoria_id, limite_mensual) VALUES (?, ?)
-             ON CONFLICT(categoria_id) DO UPDATE SET limite_mensual = excluded.limite_mensual`,
-            [parseInt(categoria_id), parseFloat(limite_mensual)]
-        );
-        return { success: true };
-    });
-
-    safeHandle('presupuestos-delete', async (event, id) => {
-        await dbRun(db, `DELETE FROM presupuestos_categoria WHERE id=?`, [id]);
-        return { success: true };
-    });
+    // Mismo servicio que routes/presupuestos.js (ARQ-01).
+    safeHandle('presupuestos-get-all', async () => presupuestoService.getAll());
+    safeHandle('presupuestos-save', async (event, data) => presupuestoService.guardar(data));
+    safeHandle('presupuestos-delete', async (event, id) => presupuestoService.delete(id));
 
     // ============= BACKUP =============
 
