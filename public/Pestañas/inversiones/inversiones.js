@@ -351,20 +351,27 @@ async function _renderEvolutionChart(period) {
         const sortedDates = Array.from(allDates).sort();
         if (!sortedDates.length) throw new Error('no-data');
 
-        // Forward-fill price maps
+        // Forward-fill: último cierre en o antes de la fecha. Las fechas de cada
+        // ticker se ordenan una sola vez y se busca en binario (REN-07: antes se
+        // ordenaban en cada consulta, dentro del bucle fechas × tickers).
         const priceMaps = {};
+        const fechasPorTicker = {};
         for (const [ticker, rows] of Object.entries(historias)) {
             const m = {};
             for (const r of rows) m[r.fecha] = r.precio_cierre;
             priceMaps[ticker] = m;
+            fechasPorTicker[ticker] = Object.keys(m).sort();
         }
         function getPriceFill(ticker, date) {
             const m = priceMaps[ticker] || {};
             if (m[date] != null) return m[date];
-            const sorted = Object.keys(m).sort();
-            let last = null;
-            for (const d of sorted) { if (d <= date) last = m[d]; else break; }
-            return last;
+            const fechas = fechasPorTicker[ticker] || [];
+            let lo = 0, hi = fechas.length - 1, idx = -1;
+            while (lo <= hi) {
+                const mid = (lo + hi) >> 1;
+                if (fechas[mid] <= date) { idx = mid; lo = mid + 1; } else hi = mid - 1;
+            }
+            return idx >= 0 ? m[fechas[idx]] : null;
         }
 
         // Build per-ticker shares-held map from ALL operations (including closed positions)
@@ -411,10 +418,11 @@ async function _renderEvolutionChart(period) {
         // Build P&L series: absolute € (seriesEur) and % of net invested (seriesPct)
         const seriesEur = [];
         const seriesPct = [];
+        let haySerie = false;
         for (const date of sortedDates) {
             const invested = investedByDate[date];
             // Skip dates before the first operation (nothing deployed yet)
-            if (invested == null || (invested === 0 && !seriesEur.some(v => v !== null))) {
+            if (invested == null || (invested === 0 && !haySerie)) {
                 seriesEur.push(null); seriesPct.push(null); continue;
             }
             let portfolioVal = 0;
@@ -429,6 +437,7 @@ async function _renderEvolutionChart(period) {
             if (!found && invested > 0) { seriesEur.push(null); seriesPct.push(null); continue; }
             const pnl = portfolioVal - invested;
             seriesEur.push(parseFloat(pnl.toFixed(2)));
+            haySerie = true;
             // % only meaningful when invested > 0; otherwise show null on % axis
             seriesPct.push(invested > 0 ? parseFloat((pnl / invested * 100).toFixed(4)) : null);
         }
