@@ -55,7 +55,7 @@ function initCategorias() {
         tr.dataset.id = cat.id;
         tr.dataset.tipo = tipo;
         tr.innerHTML = `
-            <td class="nombre-categoria">${cat.nombre}</td>
+            <td class="nombre-categoria">${window.TabTextUtils.escapeHtml(cat.nombre)}</td>
             <td class="acciones-categoria">
                 <button class="btn-editar" title="${tituloEditar}">
                     <i class="fas fa-edit"></i>

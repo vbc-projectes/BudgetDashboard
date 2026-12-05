@@ -237,7 +237,7 @@ function renderInicioCategorias(gastosPorCategoria = {}) {
         const percentage = (item.total / total) * 100;
         return `
             <div class="inicio-categoria-row">
-                <span class="inicio-categoria-name">${item.categoria}</span>
+                <span class="inicio-categoria-name">${window.TabTextUtils.escapeHtml(item.categoria)}</span>
                 <div class="inicio-categoria-bar-wrap">
                     <div class="inicio-categoria-bar" style="width:${Math.max(4, percentage)}%; background:${palette[idx % palette.length]};"></div>
                 </div>
@@ -690,7 +690,7 @@ async function renderInicioPresupuestos(desde, hasta) {
                 pctTxt + icono + '</span>';
 
             return '<tr style="' + rowBg + '">' +
-                '<td style="padding:8px 10px;font-weight:500;white-space:nowrap;">' + (item.categoria || '') + '</td>' +
+                '<td style="padding:8px 10px;font-weight:500;white-space:nowrap;">' + window.TabTextUtils.escapeHtml(item.categoria || '') + '</td>' +
                 '<td style="text-align:right;padding:8px 10px;">' + limiteMain + limiteHint + '</td>' +
                 '<td style="text-align:right;padding:8px 10px;">' + fmt(item.gasto_real) + '</td>' +
                 '<td style="text-align:right;padding:8px 10px;font-weight:600;color:' + restanteColor + ';">' + fmt(restante) + '</td>' +

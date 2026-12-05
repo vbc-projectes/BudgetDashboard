@@ -247,7 +247,7 @@ function cargarIngresosForm() {
         lista.forEach(ap => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td style="padding:4px 8px;">${ap.desde}</td>
+                <td style="padding:4px 8px;">${window.TabTextUtils.escapeHtml(ap.desde)}</td>
                 <td style="padding:4px 8px;text-align:right;"><strong>${_fmtCR(ap.cantidad)}</strong></td>
                 <td style="padding:4px 8px;text-align:center;">
                     <button data-id="${ap.id}" class="btn-del-aportacion btn-eliminar" title="Eliminar" style="padding:2px 7px;">
@@ -270,9 +270,9 @@ function cargarIngresosForm() {
         lista.forEach(aj => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td style="padding:4px 8px;">${aj.fecha}</td>
+                <td style="padding:4px 8px;">${window.TabTextUtils.escapeHtml(aj.fecha)}</td>
                 <td style="padding:4px 8px;text-align:right;"><strong>${_fmtCR(aj.saldo)}</strong></td>
-                <td style="padding:4px 8px;color:#666;">${aj.descripcion || ''}</td>
+                <td style="padding:4px 8px;color:#666;">${window.TabTextUtils.escapeHtml(aj.descripcion || '')}</td>
                 <td style="padding:4px 8px;text-align:center;">
                     <button data-id="${aj.id}" class="btn-del-ajuste btn-eliminar" title="Eliminar" style="padding:2px 7px;">
                         <i class="fas fa-trash"></i>
@@ -294,7 +294,7 @@ function cargarIngresosForm() {
         lista.forEach(t => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td style="padding:4px 8px;">${t.desde}</td>
+                <td style="padding:4px 8px;">${window.TabTextUtils.escapeHtml(t.desde)}</td>
                 <td style="padding:4px 8px;text-align:right;"><strong>${parseFloat(t.interes).toFixed(2)}%</strong></td>
                 <td style="padding:4px 8px;text-align:center;">
                     <button data-id="${t.id}" class="btn-del-tipo btn-eliminar" title="Eliminar" style="padding:2px 7px;">

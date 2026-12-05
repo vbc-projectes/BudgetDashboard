@@ -27,6 +27,9 @@ if (!window._inv) {
 const _inv = window._inv;
 
 // ── Format helpers ─────────────────────────────────────────────────────
+// SEG-05: ticker, empresa, notas, ISIN… vienen del usuario o de un CSV de broker.
+function _esc(v) { return window.TabTextUtils.escapeHtml(v); }
+
 function _fmt(val, decimals = 2) {
     const n = Number(val);
     if (!Number.isFinite(n)) return '—';
@@ -128,8 +131,8 @@ async function _renderActivos() {
         const cls     = pnl === null ? '' : (pnl >= 0 ? 'text-green' : 'text-red');
 
         return `<tr>
-            <td class="${cls}"><strong>${pos.ticker}</strong></td>
-            <td>${pos.empresa || '—'}</td>
+            <td class="${cls}"><strong>${_esc(pos.ticker)}</strong></td>
+            <td>${_esc(pos.empresa || '—')}</td>
             <td class="num">${_fmtNum(pos.cantidad)}</td>
             <td class="num">${_fmt(pos.precio_medio)}</td>
             <td class="num">${_fmt(pos.coste_total)}</td>
@@ -140,9 +143,9 @@ async function _renderActivos() {
             <td class="num">${_fmt(pos.dividendos_netos)}</td>
             <td>
                 <button class="btn-icon btn-cerrar-posicion"
-                    data-ticker="${pos.ticker}"
-                    data-empresa="${pos.empresa || ''}"
-                    data-cantidad="${pos.cantidad}"
+                    data-ticker="${_esc(pos.ticker)}"
+                    data-empresa="${_esc(pos.empresa || '')}"
+                    data-cantidad="${_esc(pos.cantidad)}"
                     data-precio="${precio !== null ? precio : ''}"
                     title="Cerrar posición"
                     style="color:var(--color-gasto,#ef4444);">
@@ -521,14 +524,14 @@ function _renderOperaciones() {
         const cls   = op.tipo === 'compra' ? 'text-green' : 'text-red';
         return `<tr data-id="${op.id}">
             <td class="editable-op" data-field="tipo"><span class="${cls}">${op.tipo === 'compra' ? `▲ ${gestorIdiomas?.obtenerTexto('inversiones.compra') || 'Compra'}` : `▼ ${gestorIdiomas?.obtenerTexto('inversiones.venta') || 'Venta'}`}</span></td>
-            <td class="editable-op" data-field="ticker"><strong>${op.ticker}</strong></td>
-            <td class="editable-op" data-field="empresa">${op.empresa || '—'}</td>
-            <td class="editable-op" data-field="fecha">${op.fecha}</td>
+            <td class="editable-op" data-field="ticker"><strong>${_esc(op.ticker)}</strong></td>
+            <td class="editable-op" data-field="empresa">${_esc(op.empresa || '—')}</td>
+            <td class="editable-op" data-field="fecha">${_esc(op.fecha)}</td>
             <td class="editable-op" data-field="cantidad">${_fmtNum(op.cantidad)}</td>
             <td class="editable-op" data-field="precio_unitario">${_fmt(op.precio_unitario)}</td>
             <td class="editable-op" data-field="comision">${_fmt(op.comision || 0)}</td>
             <td>${_fmt(total)}</td>
-            <td class="editable-op" data-field="notas">${op.notas || '—'}</td>
+            <td class="editable-op" data-field="notas">${_esc(op.notas || '—')}</td>
             <td>
                 <button class="btn-icon btn-edit-op" data-id="${op.id}" title="Editar" style="margin-right:4px;"><i class="fas fa-edit"></i></button>
                 <button class="btn-icon btn-delete-op" data-id="${op.id}" title="Eliminar"><i class="fas fa-trash"></i></button>
@@ -678,9 +681,9 @@ function _renderDividendos() {
             ? _fmtNum(d.importe_bruto / d.importe_por_accion, 0)
             : '—';
         return `<tr>
-            <td><strong>${d.ticker}</strong></td>
-            <td>${d.empresa || '—'}</td>
-            <td>${d.fecha}</td>
+            <td><strong>${_esc(d.ticker)}</strong></td>
+            <td>${_esc(d.empresa || '—')}</td>
+            <td>${_esc(d.fecha)}</td>
             <td>${d.importe_por_accion ? _fmt(d.importe_por_accion, 4) : '—'}</td>
             <td>${acciones}</td>
             <td>${_fmt(bruto)}</td>
@@ -897,13 +900,13 @@ function _openImportModal(rows) {
         const cls = r.tipo === 'compra' ? 'color:#16a34a' : 'color:#dc2626';
         return `<tr data-idx="${idx}" style="border-bottom:1px solid #f3f4f6;">
             <td style="padding:6px 10px;"><input type="checkbox" class="imp-chk" data-idx="${idx}" checked></td>
-            <td style="padding:6px 10px;font-weight:600;${cls}">${r.tipo === 'compra' ? '▲' : '▼'} ${r.tipo}</td>
-            <td style="padding:6px 10px;white-space:nowrap;">${r.fecha}</td>
-            <td style="padding:6px 10px;">${r.empresa}</td>
+            <td style="padding:6px 10px;font-weight:600;${cls}">${r.tipo === 'compra' ? '▲' : '▼'} ${_esc(r.tipo)}</td>
+            <td style="padding:6px 10px;white-space:nowrap;">${_esc(r.fecha)}</td>
+            <td style="padding:6px 10px;">${_esc(r.empresa)}</td>
             <td style="padding:6px 10px;">
-                <input type="text" class="imp-ticker" data-idx="${idx}" value="${r.ticker}"
+                <input type="text" class="imp-ticker" data-idx="${idx}" value="${_esc(r.ticker)}"
                     style="width:90px;text-transform:uppercase;font-weight:600;padding:3px 6px;border:1px solid #d1d5db;border-radius:4px;font-size:12px;">
-                <span style="font-size:10px;color:#9ca3af;">${r.isin}</span>
+                <span style="font-size:10px;color:#9ca3af;">${_esc(r.isin)}</span>
             </td>
             <td style="padding:6px 10px;text-align:right;">${_fmtNum(r.cantidad, 6)}</td>
             <td style="padding:6px 10px;text-align:right;">${_fmt(r.precio_unitario, 4)}</td>
@@ -953,7 +956,7 @@ async function _executeImport() {
             if (statusEl) statusEl.innerHTML = '<span style="color:#16a34a;">✓</span>';
             ok++;
         } catch (err) {
-            if (statusEl) statusEl.innerHTML = `<span style="color:#dc2626;" title="${err.message}">✗</span>`;
+            if (statusEl) statusEl.innerHTML = `<span style="color:#dc2626;" title="${_esc(err.message)}">✗</span>`;
             errors++;
         }
     }
@@ -1052,8 +1055,8 @@ async function _renderResumen() {
                 ? `<td ${eurCls}>${_fmt(eur)}</td><td ${pctCls}>${_fmtPct(pct)}</td>`
                 : `<td ${pctCls}>${_fmtPct(pct)}</td><td ${eurCls}>${_fmt(eur)}</td>`;
             return `<tr>
-                <td><strong>${v.ticker}</strong><br><span style="font-size:11px;color:#888">${v.empresa || ''}</span></td>
-                <td style="white-space:nowrap">${v.fecha}</td>
+                <td><strong>${_esc(v.ticker)}</strong><br><span style="font-size:11px;color:#888">${_esc(v.empresa || '')}</span></td>
+                <td style="white-space:nowrap">${_esc(v.fecha)}</td>
                 <td>${_fmtNum(v.cantidad, 4)}</td>
                 <td>${_fmt(v.precio_venta, 4)}</td>
                 <td>${_fmt(v.precio_coste, 4)}</td>
@@ -1075,8 +1078,8 @@ async function _renderResumen() {
         } else {
             movBody.innerHTML = stats.mas_movidos.map((t, i) => `<tr>
                 <td style="color:#888;font-size:12px">${i + 1}</td>
-                <td><strong>${t.ticker}</strong></td>
-                <td>${t.empresa || '\u2014'}</td>
+                <td><strong>${_esc(t.ticker)}</strong></td>
+                <td>${_esc(t.empresa || '\u2014')}</td>
                 <td style="text-align:center;font-weight:600">${t.num_ops}</td>
                 <td style="text-align:right">${_fmt(t.vol_eur)}</td>
             </tr>`).join('');

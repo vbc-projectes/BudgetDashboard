@@ -2,6 +2,9 @@
     'use strict';
 
     // ===== Helpers =====
+    // SEG-05: nombres de categoría escritos por el usuario.
+    function esc(v) { return window.TabTextUtils.escapeHtml(v); }
+
     function fmt(v) {
         if (v == null || isNaN(v)) return '—';
         return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(v);
@@ -434,7 +437,7 @@
         if (!lastAnomalias.length) return;
         const rows = lastAnomalias.map(function (a) {
             return '<tr>' +
-                '<td>' + (a.categoria || '') + '</td>' +
+                '<td>' + esc(a.categoria || '') + '</td>' +
                 '<td style="text-align:right;">' + fmt(a.promedio_mensual) + '</td>' +
                 '<td style="text-align:right;color:var(--danger,#ef4444);">' + fmt(a.gasto_actual) + '</td>' +
                 '<td style="text-align:right;color:var(--danger,#ef4444);font-weight:700;">+' +
@@ -483,7 +486,7 @@
             return '<tr style="' + rowBg + '">' +
                 '<td style="padding:6px 8px;font-weight:' + (hasBudget ? '700' : '400') + ';">' +
                     (hasBudget ? '<span style="color:var(--success,#22c55e);margin-right:4px;">●</span>' : '') +
-                    nombre +
+                    esc(nombre) +
                 '</td>' +
                 '<td style="padding:6px 8px;">' +
                     '<input type="number" step="0.01" min="0" value="' + (ex ? ex.limite_mensual : '') + '" ' +

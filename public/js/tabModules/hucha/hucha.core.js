@@ -6,6 +6,9 @@ const huchaSubhuchasModule = window.HuchaSubhuchasModule || {};
 const tabUiCommonUtils = window.TabUiCommonUtils || {};
 let huchaSubhuchasController = null;
 
+// SEG-05: conceptos y descripciones los escribe el usuario.
+function escHucha(v) { return window.TabTextUtils.escapeHtml(v); }
+
 async function cargarHucha() {
     // Crear TransactionManager simplificado para Hucha (sin categorías)
     const huchaManager = {
@@ -45,13 +48,13 @@ async function cargarHucha() {
                 const tr = document.createElement('tr');
                 tr.dataset.id = item.id;
                 tr.innerHTML = `
-                    <td class="editable" data-field="concepto">${item.concepto}</td>
+                    <td class="editable" data-field="concepto">${escHucha(item.concepto)}</td>
                     <td class="editable num" data-field="cantidad"><strong>${this.formatCurrency(item.cantidad)}</strong></td>
                     <td>
                         <button class="editBtn btn-editar" title="${this.t('formularios.editar', 'Editar')}" style="margin-right:8px;">
                             <i class="fas fa-edit"></i>
                         </button>
-                        <button data-id="${item.id}" class="delBtn btn-eliminar" title="${this.t('formularios.eliminar', 'Eliminar')}">
+                        <button data-id="${escHucha(item.id)}" class="delBtn btn-eliminar" title="${this.t('formularios.eliminar', 'Eliminar')}">
                             <i class="fas fa-trash"></i>
                         </button>
                     </td>
@@ -66,7 +69,7 @@ async function cargarHucha() {
                 const labelCuenta = this.t('ingresos.cuenta_remunerada', 'Cuenta remunerada');
                 const descripcion = crResumen.cuenta.descripcion || labelCuenta;
                 tr.innerHTML = `
-                    <td>${descripcion}</td>
+                    <td>${escHucha(descripcion)}</td>
                     <td><strong>${this.formatCurrency(crResumen.saldo)}</strong></td>
                     <td>—</td>
                 `;
@@ -144,8 +147,8 @@ async function cargarHucha() {
             const oldCantidad = this.parseAmount(cantidadTd.textContent);
             
             // Convertir a inputs
-            conceptoTd.innerHTML = `<input type="text" value="${oldConcepto}" style="width:200px;">`;
-            cantidadTd.innerHTML = `€ <input type="number" step="0.01" value="${oldCantidad}" style="width:100px;">`;
+            conceptoTd.innerHTML = `<input type="text" value="${escHucha(oldConcepto)}" style="width:200px;">`;
+            cantidadTd.innerHTML = `€ <input type="number" step="0.01" value="${escHucha(oldCantidad)}" style="width:100px;">`;
             
             // Cambiar botones
             const actionsCell = tr.querySelector('td:last-child');
