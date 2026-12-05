@@ -28,6 +28,7 @@ const {
 const PuntualService = require('../services/PuntualService');
 const MensualService = require('../services/MensualService');
 const HuchaService = require('../services/HuchaService');
+const { importBatch } = require('../services/ImportService');
 const SubHuchaService = require('../services/SubHuchaService');
 const yahooFinanceService = require('../services/yahooFinanceService');
 const CuentaRemuneradaService = require('../services/CuentaRemuneradaService');
@@ -80,79 +81,6 @@ function getUploadsDir() {
     }
     const paths = ensureUserFolders(user);
     return paths.uploadsDir;
-}
-
-function validateImportItem(item) {
-    if (item.monto !== undefined && item.monto !== null) {
-        const monto = parseFloat(item.monto);
-        if (isNaN(monto) || monto <= 0) throw new Error(`monto inválido: ${item.monto}`);
-    }
-    if (item.fecha !== undefined && item.fecha !== null) {
-        const s = String(item.fecha);
-        if (!/^\d{4}-\d{2}(-\d{2})?$/.test(s)) throw new Error(`fecha inválida: ${item.fecha}`);
-        const parts = s.split('-');
-        const month = Number(parts[1]);
-        if (month < 1 || month > 12) throw new Error(`mes fuera de rango: ${item.fecha}`);
-        if (parts[2]) {
-            const day = Number(parts[2]);
-            if (day < 1 || day > 31) throw new Error(`día fuera de rango: ${item.fecha}`);
-        }
-    }
-    if (item.descripcion !== undefined && item.descripcion !== null) {
-        if (String(item.descripcion).length > 500) {
-            throw new Error('descripcion excede 500 caracteres');
-        }
-    }
-}
-
-async function importBatchWithTransaction(service, datos) {
-    if (!Array.isArray(datos) || datos.length === 0) {
-        throw new Error('No hay datos para importar');
-    }
-
-    const resultados = [];
-    let exitosos = 0;
-    let fallidos = 0;
-
-    await dbRun(db, 'BEGIN TRANSACTION');
-    try {
-        for (const item of datos) {
-            try {
-                validateImportItem(item);
-                await service.add(item);
-                resultados.push({ ...item, ok: true });
-                exitosos += 1;
-            } catch (err) {
-                resultados.push({ ...item, ok: false, error: err.message });
-                fallidos += 1;
-                throw err;
-            }
-        }
-
-        await dbRun(db, 'COMMIT');
-        return {
-            success: true,
-            total: datos.length,
-            exitosos,
-            fallidos,
-            detalles: resultados
-        };
-    } catch (error) {
-        try {
-            await dbRun(db, 'ROLLBACK');
-        } catch (rollbackError) {
-            logger.warn('import rollback failed:', rollbackError.message);
-        }
-
-        return {
-            success: false,
-            total: datos.length,
-            exitosos,
-            fallidos: fallidos || Math.max(0, datos.length - exitosos),
-            error: error.message,
-            detalles: resultados
-        };
-    }
 }
 
 /**
@@ -422,21 +350,21 @@ function registerIpcHandlers() {
     // ============= IMPORT BANCO =============
     
     safeHandle('import-gastos-puntuales', async (event, data) => {
-        return importBatchWithTransaction(gastosPuntualesService, data?.datos);
+        return importBatch(gastosPuntualesService, data?.datos);
     });
 
     safeHandle('import-ingresos-puntuales', async (event, data) => {
-        return importBatchWithTransaction(ingresosPuntualesService, data?.datos);
+        return importBatch(ingresosPuntualesService, data?.datos);
     });
 
     // ============= IMPORT REAL (BANCO) =============
 
     safeHandle('import-gastos-reales', async (event, data) => {
-        return importBatchWithTransaction(gastosRealesService, data?.datos);
+        return importBatch(gastosRealesService, data?.datos);
     });
 
     safeHandle('import-ingresos-reales', async (event, data) => {
-        return importBatchWithTransaction(ingresosRealesService, data?.datos);
+        return importBatch(ingresosRealesService, data?.datos);
     });
 
     // ============= IMPUESTOS =============

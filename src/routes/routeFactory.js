@@ -4,33 +4,7 @@
  */
 
 const express = require('express');
-const db = require('../config/database');
-const { dbRun } = require('../utils/dbHelpers');
-
-/**
- * Validate a single import item at the Express boundary.
- * Mirrors the IPC-side validateImportItem in ipcHandlers.js.
- */
-function validateImportItem(item) {
-    if (item.monto !== undefined && item.monto !== null) {
-        const monto = parseFloat(item.monto);
-        if (isNaN(monto) || monto <= 0) throw new Error(`monto inválido: ${item.monto}`);
-    }
-    if (item.fecha !== undefined && item.fecha !== null) {
-        const s = String(item.fecha);
-        if (!/^\d{4}-\d{2}(-\d{2})?$/.test(s)) throw new Error(`fecha inválida: ${item.fecha}`);
-        const parts = s.split('-');
-        const month = Number(parts[1]);
-        if (month < 1 || month > 12) throw new Error(`mes fuera de rango: ${item.fecha}`);
-        if (parts[2]) {
-            const day = Number(parts[2]);
-            if (day < 1 || day > 31) throw new Error(`día fuera de rango: ${item.fecha}`);
-        }
-    }
-    if (item.descripcion !== undefined && item.descripcion !== null) {
-        if (String(item.descripcion).length > 500) throw new Error('descripcion excede 500 caracteres');
-    }
-}
+const { importBatch } = require('../services/ImportService');
 
 /**
  * Create standard CRUD routes for a given entity type
@@ -128,32 +102,9 @@ function createEntityRoutes(entityName, puntualService, mensualService) {
             return res.status(400).json({ error: 'No hay datos para importar' });
         }
 
-        const resultados = [];
-        let exitosos = 0;
-        let fallidos = 0;
-
-        await dbRun(db, 'BEGIN TRANSACTION');
-        try {
-            for (const item of datos) {
-                validateImportItem(item);
-                await puntualService.add(item);
-                resultados.push({ ...item, ok: true });
-                exitosos++;
-            }
-            await dbRun(db, 'COMMIT');
-            res.json({ success: true, total: datos.length, exitosos, fallidos, detalles: resultados });
-        } catch (err) {
-            try { await dbRun(db, 'ROLLBACK'); } catch (_) {}
-            fallidos = datos.length - exitosos;
-            res.status(400).json({
-                success: false,
-                error: err.message,
-                total: datos.length,
-                exitosos,
-                fallidos,
-                detalles: resultados
-            });
-        }
+        const result = await importBatch(puntualService, datos);
+        if (!result.success) return res.status(400).json(result);
+        res.json(result);
     });
 
     return router;

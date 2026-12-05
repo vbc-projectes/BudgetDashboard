@@ -1,0 +1,64 @@
+const db = require('../src/config/database');
+const { dbRun, dbGet, dbAll } = require('../src/utils/dbHelpers');
+const { runMigrations } = require('../src/database/migrationRunner');
+const PuntualService = require('../src/services/PuntualService');
+const { importBatch } = require('../src/services/ImportService');
+const { validateImportItem } = require('../src/utils/validation');
+
+describe('ImportService.importBatch', () => {
+    let categoriaId;
+    const puntuales = new PuntualService('gastos_puntuales');
+
+    beforeAll(async () => {
+        await runMigrations();
+        await dbRun(db, "INSERT INTO categorias (nombre, tipo) VALUES ('Import test', 'gasto')");
+        categoriaId = (await dbGet(db, "SELECT id FROM categorias WHERE nombre = 'Import test'")).id;
+    });
+
+    beforeEach(async () => {
+        await dbRun(db, 'DELETE FROM gastos_puntuales');
+    });
+
+    const item = (over = {}) => ({ fecha: '2026-03-15', descripcion: 'Compra', monto: 12.5, categoria_id: categoriaId, ...over });
+
+    test('lanza si no hay datos', async () => {
+        await expect(importBatch(puntuales, [])).rejects.toThrow('No hay datos para importar');
+        await expect(importBatch(puntuales, undefined)).rejects.toThrow('No hay datos para importar');
+    });
+
+    test('inserta todo el lote en una transacción', async () => {
+        const r = await importBatch(puntuales, [item(), item({ descripcion: 'Otra' })]);
+        expect(r).toMatchObject({ success: true, total: 2, exitosos: 2, fallidos: 0 });
+        expect(await dbAll(db, 'SELECT * FROM gastos_puntuales')).toHaveLength(2);
+    });
+
+    test('si un movimiento no valida, no se inserta ninguno', async () => {
+        const r = await importBatch(puntuales, [item(), item({ monto: -1 })]);
+        expect(r.success).toBe(false);
+        expect(r.error).toMatch(/monto inválido/);
+        expect(r.detalles[1]).toMatchObject({ ok: false });
+        expect(await dbAll(db, 'SELECT * FROM gastos_puntuales')).toHaveLength(0);
+    });
+
+    test('validate:false no valida', async () => {
+        const r = await importBatch(puntuales, [item({ fecha: '2026-03-15', descripcion: 'x'.repeat(600) })], { validate: false });
+        expect(r.success).toBe(true);
+    });
+});
+
+describe('validateImportItem', () => {
+    test.each([
+        [{ monto: 0 }, /monto inválido/],
+        [{ fecha: '2026-13-01' }, /mes fuera de rango/],
+        [{ fecha: '2026-01-32' }, /día fuera de rango/],
+        [{ fecha: '15/03/2026' }, /fecha inválida/],
+        [{ descripcion: 'd'.repeat(501) }, /500/]
+    ])('caso %# es inválido', (it, re) => {
+        expect(() => validateImportItem(it)).toThrow(re);
+    });
+
+    test('acepta YYYY-MM y YYYY-MM-DD', () => {
+        expect(() => validateImportItem({ monto: '3.5', fecha: '2026-03' })).not.toThrow();
+        expect(() => validateImportItem({ fecha: '2026-03-31' })).not.toThrow();
+    });
+});
