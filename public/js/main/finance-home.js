@@ -711,7 +711,8 @@ function initAjustes() {
 
     const themeSelect = document.getElementById('themeSelect');
     if (themeSelect && !themeSelect.dataset.listenerAdded) {
-        const temaGuardado = localStorage.getItem('tema') || 'azul';
+        // BUG-30: el tema aplicado (y su valor por defecto) lo decide GestorTemas.
+        const temaGuardado = gestorTemas.obtenerTemaActual();
         themeSelect.value = temaGuardado;
         themeSelect.addEventListener('change', (e) => {
             const nuevoTema = e.target.value;
