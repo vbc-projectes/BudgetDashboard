@@ -25,9 +25,9 @@ A lightweight personal finance dashboard to track income, expenses, savings, inv
 npm install
 ```
 
-`postinstall` rebuilds native modules for Electron (`electron-builder install-app-deps`).
+`sqlite3` uses N-API: the same prebuilt binary works in Node and in Electron, so there is no rebuild step after installing. `npm run dist` rebuilds native modules for the packaged app on its own.
 
-On Windows without the Visual Studio Build Tools that step fails while trying to compile `sqlite3` for Electron, and leaves `sqlite3` without a binary. `sqlite3` uses N-API, so the regular prebuilt binary works in both Node and Electron; restore it with:
+If `sqlite3` ever ends up without a binary (an interrupted install, for example), restore it with:
 
 ```bash
 npm rebuild sqlite3

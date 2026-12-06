@@ -50,4 +50,4 @@ Si una ruta solo tiene sentido en web (sesión por cookie, push del navegador, s
 ## Problemas habituales
 
 - **«Ruta no implementada: MÉTODO /ruta»** en la consola de Electron: falta la fila en `RUTAS` o el método no coincide. `tests/apiParidad.test.js` lo detecta antes.
-- **`sqlite3` sin binario tras `npm ci` en Windows**: el `postinstall` (`electron-builder install-app-deps`) falla sin las Build Tools de Visual Studio. `npm rebuild sqlite3` instala el binario N-API, que sirve para Node y para Electron.
+- **`sqlite3` sin binario** (por ejemplo, tras una instalación interrumpida): `npm rebuild sqlite3` instala el binario N-API, que sirve para Node y para Electron. Ya no hay `postinstall` que lo recompile para Electron.

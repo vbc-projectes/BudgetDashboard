@@ -11,7 +11,6 @@
   "scripts": {
     "start": "electron .",
     "start:web": "node server.js",
-    "postinstall": "electron-builder install-app-deps",
     "dist": "electron-builder",
     "test": "jest",
     "lint": "eslint .",

@@ -17,8 +17,8 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      # --ignore-scripts evita el postinstall de electron-builder (recompila
-      # sqlite3 para Electron); después se reconstruye sqlite3 para Node.
+      # --ignore-scripts evita descargar Electron, que los tests no usan;
+      # después se instala el binario de sqlite3.
       - run: npm ci --ignore-scripts
       - run: npm rebuild sqlite3
 
