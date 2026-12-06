@@ -32,105 +32,137 @@ if (typeof window.electronAPI === 'undefined') {
 } else {
 // ── Electron mode: route API calls through IPC ────────────────────────
 
-// ── Rutas exactas (consulta O(1)) ──────────────────────────────────
-// Construida una sola vez (REN-09: antes, ~90 closures en cada llamada).
-// Cada entrada recibe la API de Electron, el cuerpo JSON y la query string.
-const RUTAS_EXACTAS = {
+// ── Contrato del frontend (ARQ-02) ─────────────────────────────────
+// Una fila por ruta: [método, ruta con la forma de Express, llamada a la API
+// de preload.js]. tests/apiParidad.test.js comprueba que cada fila existe en
+// Express con el mismo método y que su función la expone preload.js.
+// La llamada recibe (api, { body, query, params }).
+const rango = q => ({ desde: q.get('desde'), hasta: q.get('hasta') });
+const id = p => Number(p.id);
+const hijo = p => ({ id: Number(p.hijoId) });
+const crud = (ruta, nombre) => [
+    ['POST', `/add/${ruta}`,    (api, { body }) => api[`add${nombre}`](body)],
+    ['POST', `/update/${ruta}`, (api, { body }) => api[`update${nombre}`](body)],
+    ['POST', `/delete/${ruta}`, (api, { body }) => api[`delete${nombre}`](body)],
+];
+
+const RUTAS = [
     // Categorías
-    'GET:/categorias':                     (api, body, params) => api.getCategorias(),
-    'POST:/add/categoria':                 (api, body, params) => api.addCategoria(body),
-    'POST:/update/categoria':              (api, body, params) => api.updateCategoria(body),
-    'POST:/delete/categoria':              (api, body, params) => api.deleteCategoria(body),
-    // Gastos Puntuales
-    'POST:/add/gasto_puntual':             (api, body, params) => api.addGastoPuntual(body),
-    'POST:/delete/gasto_puntual':          (api, body, params) => api.deleteGastoPuntual(body),
-    'POST:/update/gasto_puntual':          (api, body, params) => api.updateGastoPuntual(body),
-    // Gastos Reales
-    'POST:/add/gasto_real':                (api, body, params) => api.addGastoReal(body),
-    'POST:/delete/gasto_real':             (api, body, params) => api.deleteGastoReal(body),
-    'POST:/update/gasto_real':             (api, body, params) => api.updateGastoReal(body),
-    // Gastos Mensuales
-    'POST:/add/gasto_mensual':             (api, body, params) => api.addGastoMensual(body),
-    'POST:/delete/gasto_mensual':          (api, body, params) => api.deleteGastoMensual(body),
-    'POST:/update/gasto_mensual':          (api, body, params) => api.updateGastoMensual(body),
-    // Ingresos Puntuales
-    'POST:/add/ingreso_puntual':           (api, body, params) => api.addIngresoPuntual(body),
-    'POST:/delete/ingreso_puntual':        (api, body, params) => api.deleteIngresoPuntual(body),
-    'POST:/update/ingreso_puntual':        (api, body, params) => api.updateIngresoPuntual(body),
-    // Ingresos Reales
-    'POST:/add/ingreso_real':              (api, body, params) => api.addIngresoReal(body),
-    'POST:/delete/ingreso_real':           (api, body, params) => api.deleteIngresoReal(body),
-    'POST:/update/ingreso_real':           (api, body, params) => api.updateIngresoReal(body),
-    // Ingresos Mensuales
-    'POST:/add/ingreso_mensual':           (api, body, params) => api.addIngresoMensual(body),
-    'POST:/delete/ingreso_mensual':        (api, body, params) => api.deleteIngresoMensual(body),
-    'POST:/update/ingreso_mensual':        (api, body, params) => api.updateIngresoMensual(body),
-    // Import (banco)
-    'POST:/import/gasto_puntual':          (api, body, params) => api.importGastosPuntuales(body),
-    'POST:/import/ingreso_puntual':        (api, body, params) => api.importIngresosPuntuales(body),
-    'POST:/import/gasto_real':             (api, body, params) => api.importGastosReales(body),
-    'POST:/import/ingreso_real':           (api, body, params) => api.importIngresosReales(body),
-    // Impuestos Puntuales
-    'POST:/add/impuesto_puntual':          (api, body, params) => api.addImpuestoPuntual(body),
-    'POST:/delete/impuesto_puntual':       (api, body, params) => api.deleteImpuestoPuntual(body),
-    'POST:/update/impuesto_puntual':       (api, body, params) => api.updateImpuestoPuntual(body),
-    // Impuestos Mensuales
-    'POST:/add/impuesto_mensual':          (api, body, params) => api.addImpuestoMensual(body),
-    'POST:/delete/impuesto_mensual':       (api, body, params) => api.deleteImpuestoMensual(body),
-    'POST:/update/impuesto_mensual':       (api, body, params) => api.updateImpuestoMensual(body),
-    // Hucha
-    'GET:/hucha':                          (api, body, params) => api.getHucha(),
-    'POST:/add/hucha':                     (api, body, params) => api.addHucha(body),
-    'POST:/update/hucha':                  (api, body, params) => api.updateHucha(body),
-    'POST:/delete/hucha':                  (api, body, params) => api.deleteHucha(body),
-    // Sub-Huchas
-    'GET:/sub_huchas':                     (api, body, params) => api.getSubHuchas(),
-    'GET:/sub_huchas/puntuales':           (api, body, params) => api.getSubHuchasPuntuales(),
-    'POST:/add/sub_hucha':                 (api, body, params) => api.addSubHucha(body),
-    'POST:/update/sub_hucha':              (api, body, params) => api.updateSubHucha(body),
-    'POST:/delete/sub_hucha':              (api, body, params) => api.deleteSubHucha(body),
-    'POST:/add/sub_hucha_puntual':         (api, body, params) => api.addSubHuchaPuntual(body),
-    'POST:/delete/sub_hucha_puntual':      (api, body, params) => api.deleteSubHuchaPuntual(body),
-    // Cuenta Remunerada
-    'GET:/cuenta_remunerada':              (api, body, params) => api.getCuentaRemunerada(),
-    'POST:/add/cuenta_remunerada':         (api, body, params) => api.addCuentaRemunerada(body),
-    'POST:/update/cuenta_remunerada':      (api, body, params) => api.updateCuentaRemunerada(body),
-    'POST:/delete/cuenta_remunerada':      (api, body, params) => api.deleteCuentaRemunerada(body),
-    'POST:/cuenta_remunerada/set-link':    (api, body, params) => api.setCuentaRemuneradaLink(body),
+    ['GET', '/categorias', api => api.getCategorias()],
+    ...crud('categoria', 'Categoria'),
+    // Movimientos
+    ...crud('gasto_puntual', 'GastoPuntual'),
+    ...crud('gasto_real', 'GastoReal'),
+    ...crud('gasto_mensual', 'GastoMensual'),
+    ...crud('ingreso_puntual', 'IngresoPuntual'),
+    ...crud('ingreso_real', 'IngresoReal'),
+    ...crud('ingreso_mensual', 'IngresoMensual'),
+    ...crud('impuesto_puntual', 'ImpuestoPuntual'),
+    ...crud('impuesto_mensual', 'ImpuestoMensual'),
+    // Importación de movimientos
+    ['POST', '/import/gasto_puntual',   (api, { body }) => api.importGastosPuntuales(body)],
+    ['POST', '/import/ingreso_puntual', (api, { body }) => api.importIngresosPuntuales(body)],
+    ['POST', '/import/gasto_real',      (api, { body }) => api.importGastosReales(body)],
+    ['POST', '/import/ingreso_real',    (api, { body }) => api.importIngresosReales(body)],
+    // Hucha y sub-huchas
+    ['GET', '/hucha', api => api.getHucha()],
+    ...crud('hucha', 'Hucha'),
+    ['GET', '/sub_huchas', api => api.getSubHuchas()],
+    ['GET', '/sub_huchas/puntuales', api => api.getSubHuchasPuntuales()],
+    ['GET', '/sub_huchas/total', (api, { query }) => api.getSubHuchasTotal(query.get('mes'))],
+    ['GET', '/sub_huchas/:id/puntuales', (api, { params }) => api.getSubHuchaPuntuales(id(params))],
+    ...crud('sub_hucha', 'SubHucha'),
+    ['POST', '/add/sub_hucha_puntual',    (api, { body }) => api.addSubHuchaPuntual(body)],
+    ['POST', '/delete/sub_hucha_puntual', (api, { body }) => api.deleteSubHuchaPuntual(body)],
+    // Cuenta remunerada
+    ['GET', '/cuenta_remunerada', api => api.getCuentaRemunerada()],
+    ...crud('cuenta_remunerada', 'CuentaRemunerada'),
+    ['POST', '/cuenta_remunerada/set-link', (api, { body }) => api.setCuentaRemuneradaLink(body)],
+    ['GET', '/cuenta-remunerada/saldo-hoy', (api, { query }) => api.getCRSaldoHoy({ retencionDivPct: query.get('retencionDivPct'), fecha: query.get('fecha') })],
+    ['GET', '/cuenta-remunerada/:id/informe-fiscal', (api, { params }) => api.crInformeFiscal({ id: id(params) })],
+    ['GET',    '/cuenta-remunerada/:id/aportaciones',   (api, { params }) => api.getCRAportaciones({ id: id(params) })],
+    ['POST',   '/cuenta-remunerada/:id/aportaciones',   (api, { params, body }) => api.addCRAportacion({ id: id(params), ...body })],
+    ['DELETE', '/cuenta-remunerada/aportaciones/:hijoId', (api, { params }) => api.deleteCRAportacion(hijo(params))],
+    ['GET',    '/cuenta-remunerada/:id/ajustes',        (api, { params }) => api.getCRAjustes({ id: id(params) })],
+    ['POST',   '/cuenta-remunerada/:id/ajustes',        (api, { params, body }) => api.addCRAjuste({ id: id(params), ...body })],
+    ['DELETE', '/cuenta-remunerada/ajustes/:hijoId',    (api, { params }) => api.deleteCRAjuste(hijo(params))],
+    ['GET',    '/cuenta-remunerada/:id/tipos-interes',  (api, { params }) => api.crGetTiposInteres({ id: id(params) })],
+    ['POST',   '/cuenta-remunerada/:id/tipos-interes',  (api, { params, body }) => api.crAddTipoInteres({ id: id(params), ...body })],
+    ['DELETE', '/cuenta-remunerada/tipos-interes/:hijoId', (api, { params }) => api.crDeleteTipoInteres(hijo(params))],
     // Dashboard
-    'GET:/dashboard':                      (api, body, params) => api.getDashboard(),
-    'GET:/dashboard-real':                 (api, body, params) => api.getDashboardReal(),
-    'GET:/resumen-periodos':               (api, body, params) => api.getResumenPeriodos(),
-    // Importación Bancaria
-    'GET:/api/importacion/listar':         (api, body, params) => api.importList(),
-    'POST:/api/importacion/guardar':       (api, body, params) => api.importSave(body),
+    ['GET', '/dashboard', api => api.getDashboard()],
+    ['GET', '/dashboard-real', api => api.getDashboardReal()],
+    ['GET', '/dashboard-rango-fechas', api => api.getDashboardRangoFechas()],
+    ['GET', '/resumen-periodos', api => api.getResumenPeriodos()],
+    ['GET', '/impuestos-mes', (api, { query }) => api.getImpuestosMes(rango(query))],
+    ['GET', '/impuestos-mes-real', (api, { query }) => api.getImpuestosMesReal(rango(query))],
+    ['GET', '/ahorros-mes', (api, { query }) => api.getAhorrosMes({ ...rango(query), categoria_id: query.get('categoria_id') })],
+    ['GET', '/ahorros-mes-real', (api, { query }) => api.getAhorrosMesReal({ ...rango(query), categoria_id: query.get('categoria_id') })],
+    ['GET', '/categorias-periodo', (api, { query }) => api.getCategoriasPeriodo(rango(query))],
+    ['GET', '/categorias-periodo-real', (api, { query }) => api.getCategoriasPeriodoReal(rango(query))],
+    ['GET', '/gastos-categoria-mes', (api, { query }) => api.getGastosCategoriaMes(rango(query))],
+    ['GET', '/gastos-categoria-mes-real', (api, { query }) => api.getGastosCategoriaMesReal(rango(query))],
+    ['GET', '/dashboard/net-worth', api => api.getDashboardNetWorth()],
+    ['GET', '/dashboard/presupuestos', (api, { query }) => api.getDashboardPresupuestos({ mes: query.get('mes'), ...rango(query) })],
+    ['GET', '/dashboard/anomalias', (api, { query }) => api.getDashboardAnomalias(query.get('meses') ? parseInt(query.get('meses')) : 6)],
+    // Importación bancaria (extractos guardados)
+    ['GET', '/api/importacion/listar', api => api.importList()],
+    ['POST', '/api/importacion/guardar', (api, { body }) => api.importSave(body)],
+    ['GET', '/api/importacion/contenido/:id', (api, { params }) => api.importContent(params.id)],
+    ['DELETE', '/api/importacion/eliminar/:id', (api, { params }) => api.importDelete(params.id)],
     // Usuarios
-    'GET:/users':                          (api, body, params) => api.listUsers(),
-    'GET:/users/current':                  (api, body, params) => api.getCurrentUser(),
-    'POST:/users/create':                  (api, body, params) => api.createUser(body),
-    'POST:/users/select':                  (api, body, params) => api.setCurrentUser(body),
-    // Bolsa / Inversiones
-    'GET:/bolsa/operaciones':              (api, body, params) => api.bolsaGetOperaciones(),
-    'POST:/bolsa/operaciones':             (api, body, params) => api.bolsaAddOperacion(body),
-    'GET:/bolsa/dividendos':               (api, body, params) => api.bolsaGetDividendos(),
-    'GET:/bolsa/posiciones':               (api, body, params) => api.bolsaGetPosiciones(),
-    'GET:/bolsa/resumen':                  (api, body, params) => api.bolsaGetResumen(),
-    'GET:/bolsa/estadisticas':             (api, body, params) => api.bolsaGetEstadisticas(),
-    'POST:/bolsa/sync-dividendos':         (api, body, params) => api.bolsaSyncDividendos(),
-    'GET:/bolsa/cuenta-remunerada/saldo-diario': (api, body, params) => api.bolsaGetCRSaldoDiario({ retencionDivPct: params.get('retencionDivPct') }),
-    'GET:/cuenta-remunerada/saldo-hoy':    (api, body, params) => api.getCRSaldoHoy({ retencionDivPct: params.get('retencionDivPct'), fecha: params.get('fecha') }),
-    // Dashboard extensiones
-    'GET:/dashboard/net-worth':            (api, body, params) => api.getDashboardNetWorth(),
+    ['GET', '/users', api => api.listUsers()],
+    ['GET', '/users/current', api => api.getCurrentUser()],
+    ['POST', '/users/create', (api, { body }) => api.createUser(body)],
+    ['POST', '/users/select', (api, { body }) => api.setCurrentUser(body)],
+    ['GET', '/users/profile', (api, { query }) => api.getUserProfile({ name: query.get('name') })],
+    ['POST', '/users/icon', (api, { body }) => api.setUserIcon(body)],
+    ['POST', '/users/verify-pin', (api, { body }) => api.verifyUserPin(body)],
+    ['POST', '/users/set-pin', (api, { body }) => api.setUserPin(body)],
+    ['POST', '/users/remove-pin', (api, { body }) => api.removeUserPin(body)],
+    // Bolsa / inversiones
+    ['GET', '/asset-price/:ticker', (api, { params }) => api.getAssetPrice(params.ticker)],
+    ['GET', '/asset-history/:ticker', (api, { params, query }) => api.getAssetHistory(params.ticker, query.get('period') || '1y')],
+    ['GET', '/bolsa/operaciones', api => api.bolsaGetOperaciones()],
+    ['POST', '/bolsa/operaciones', (api, { body }) => api.bolsaAddOperacion(body)],
+    ['PUT', '/bolsa/operaciones/:id', (api, { params, body }) => api.bolsaUpdateOperacion({ ...body, id: id(params) })],
+    ['DELETE', '/bolsa/operaciones/:id', (api, { params }) => api.bolsaDeleteOperacion(id(params))],
+    ['GET', '/bolsa/dividendos', api => api.bolsaGetDividendos()],
+    ['POST', '/bolsa/sync-dividendos', api => api.bolsaSyncDividendos()],
+    ['GET', '/bolsa/posiciones', api => api.bolsaGetPosiciones()],
+    ['GET', '/bolsa/resumen', api => api.bolsaGetResumen()],
+    ['GET', '/bolsa/estadisticas', api => api.bolsaGetEstadisticas()],
+    ['GET', '/bolsa/cuenta-remunerada/saldo-diario', (api, { query }) => api.bolsaGetCRSaldoDiario({ retencionDivPct: query.get('retencionDivPct') })],
+    ['GET', '/bolsa/ticker-history/:ticker', (api, { params }) => api.bolsaGetTickerHistory(params.ticker)],
     // Presupuestos
-    'GET:/presupuestos':                   (api, body, params) => api.presupuestosGetAll(),
-    'POST:/presupuestos':                  (api, body, params) => api.presupuestosSave(body),
+    ['GET', '/presupuestos', api => api.presupuestosGetAll()],
+    ['POST', '/presupuestos', (api, { body }) => api.presupuestosSave(body)],
+    ['PUT', '/presupuestos/:id', (api, { params, body }) => api.presupuestosSave({ ...body, id: id(params) })],
+    ['DELETE', '/presupuestos/:id', (api, { params }) => api.presupuestosDelete(id(params))],
+    // Ajustes clave-valor
+    ['GET', '/settings/:key', (api, { params }) => api.getAppSetting(params.key)],
+    ['POST', '/settings/:key', (api, { params, body }) => api.setAppSetting(params.key, body?.value)],
     // App
-    'GET:/api/version':                    (api, body, params) => api.getAppVersion(),
-    // Backup
-    'GET:/backup/download':                (api, body, params) => api.backupDownload(),
-};
+    ['GET', '/api/version', api => api.getAppVersion()],
+    // Copia de seguridad: en Electron abre el diálogo de guardar y devuelve { success, path }
+    ['GET', '/backup/download', api => api.backupDownload()],
+];
+
+// Rutas fijas en un Map (consulta O(1), REN-09); las que llevan :parámetro,
+// compiladas una vez a expresión regular.
+const RUTAS_FIJAS = new Map();
+const RUTAS_CON_PARAMETROS = [];
+for (const [method, ruta, llamar] of RUTAS) {
+    if (!ruta.includes(':')) { RUTAS_FIJAS.set(`${method} ${ruta}`, llamar); continue; }
+    const nombres = [];
+    const patron = ruta.replace(/:([A-Za-z_]+)/g, (_m, n) => { nombres.push(n); return '([^/]+)'; });
+    RUTAS_CON_PARAMETROS.push({ method, regex: new RegExp(`^${patron}$`), nombres, llamar });
+}
 
 window.API = {
+    /** Contrato (solo lectura) para tests/apiParidad.test.js. */
+    rutas: RUTAS.map(([method, path]) => ({ method, path })),
+
     /**
      * Simula una llamada fetch pero usa IPC de Electron solo para rutas de la API interna
      * @param {string} url - URL de la API (se convertirá a canal IPC)
@@ -139,22 +171,21 @@ window.API = {
      */
     async fetch(url, options = {}) {
         // Si es una URL externa (http/https) o archivo HTML, usar fetch original
-        if (url.startsWith('http://') || url.startsWith('https://') || 
+        if (url.startsWith('http://') || url.startsWith('https://') ||
             url.endsWith('.html') || url.endsWith('.js') || url.endsWith('.css')) {
             return originalFetch(url, options);
         }
 
-        const method = options.method || 'GET';
+        const method = (options.method || 'GET').toUpperCase();
         // El frontend solo envía JSON (desde BUG-05 tampoco FormData).
         const body = options.body ? JSON.parse(options.body) : null;
 
         try {
-            // Mapeo de URLs a canales IPC
             const result = await this._callIPC(url, method, body);
             avisarSiEscritura(url, method);
             const isBusinessSuccess = typeof result?.success === 'boolean' ? result.success : true;
             const status = isBusinessSuccess ? 200 : 400;
-            
+
             // Crear un objeto Response compatible
             return {
                 ok: isBusinessSuccess,
@@ -175,112 +206,26 @@ window.API = {
     },
 
     /**
-     * Mapea URLs y métodos HTTP a llamadas IPC.
-     * Exact-match routes use a constant-time lookup table.
-     * Parameterized routes (path params or query strings) are handled below.
+     * Busca la ruta en el contrato y llama a la función de preload.js.
      * @private
      */
     async _callIPC(url, method, body) {
         const api = window.electronAPI;
         const qmark = url.indexOf('?');
         const basePath = qmark >= 0 ? url.slice(0, qmark) : url;
-        const params   = qmark >= 0 ? new URLSearchParams(url.slice(qmark + 1)) : new URLSearchParams();
+        const query = new URLSearchParams(qmark >= 0 ? url.slice(qmark + 1) : '');
 
-        const exactKey = `${method}:${basePath}`;
-        if (RUTAS_EXACTAS[exactKey]) return RUTAS_EXACTAS[exactKey](api, body, params);
+        const fija = RUTAS_FIJAS.get(`${method} ${basePath}`);
+        if (fija) return fija(api, { body, query, params: {} });
 
-        // ── Query-string parameterized GETs ───────────────────────────
-        if (method === 'GET') {
-            switch (basePath) {
-                case '/impuestos-mes':
-                    return api.getImpuestosMes({ desde: params.get('desde'), hasta: params.get('hasta') });
-                case '/impuestos-mes-real':
-                    return api.getImpuestosMesReal({ desde: params.get('desde'), hasta: params.get('hasta') });
-                case '/ahorros-mes':
-                    return api.getAhorrosMes({ desde: params.get('desde'), hasta: params.get('hasta'), categoria_id: params.get('categoria_id') });
-                case '/ahorros-mes-real':
-                    return api.getAhorrosMesReal({ desde: params.get('desde'), hasta: params.get('hasta'), categoria_id: params.get('categoria_id') });
-                case '/categorias-periodo':
-                    return api.getCategoriasPeriodo({ desde: params.get('desde'), hasta: params.get('hasta') });
-                case '/categorias-periodo-real':
-                    return api.getCategoriasPeriodoReal({ desde: params.get('desde'), hasta: params.get('hasta') });
-                case '/gastos-categoria-mes':
-                    return api.getGastosCategoriaMes({ desde: params.get('desde'), hasta: params.get('hasta') });
-                case '/gastos-categoria-mes-real':
-                    return api.getGastosCategoriaMesReal({ desde: params.get('desde'), hasta: params.get('hasta') });
-                case '/sub_huchas/total':
-                    return api.getSubHuchasTotal(params.get('mes'));
-                case '/dashboard/presupuestos':
-                    return api.getDashboardPresupuestos({ mes: params.get('mes'), desde: params.get('desde'), hasta: params.get('hasta') });
-                case '/dashboard/anomalias':
-                    return api.getDashboardAnomalias(params.get('meses') ? parseInt(params.get('meses')) : 6);
-            }
+        for (const r of RUTAS_CON_PARAMETROS) {
+            if (r.method !== method) continue;
+            const m = basePath.match(r.regex);
+            if (!m) continue;
+            const params = {};
+            r.nombres.forEach((n, i) => { params[n] = decodeURIComponent(m[i + 1]); });
+            return r.llamar(api, { body, query, params });
         }
-
-        // ── Path-parameterized routes ─────────────────────────────────
-        let m;
-
-        if ((m = basePath.match(/^\/asset-price\/(.+)$/)))
-            return api.getAssetPrice(decodeURIComponent(m[1]));
-
-        if (method === 'GET' && (m = basePath.match(/^\/asset-history\/(.+)$/)))
-            return api.getAssetHistory(decodeURIComponent(m[1]), params.get('period') || '1y');
-
-        if (method === 'GET' && (m = basePath.match(/^\/sub_huchas\/(\d+)\/puntuales$/)))
-            return api.getSubHuchaPuntuales(Number(m[1]));
-
-        if (method === 'GET' && (m = basePath.match(/^\/api\/importacion\/contenido\/(.+)$/)))
-            return api.importContent(decodeURIComponent(m[1]));
-
-        if ((method === 'POST' || method === 'DELETE') && (m = basePath.match(/^\/api\/importacion\/eliminar\/(.+)$/)))
-            return api.importDelete(decodeURIComponent(m[1]));
-
-        if (method === 'PUT' && (m = basePath.match(/^\/bolsa\/operaciones\/(\d+)$/)))
-            return api.bolsaUpdateOperacion({ ...body, id: Number(m[1]) });
-
-        if (method === 'DELETE' && (m = basePath.match(/^\/bolsa\/operaciones\/(\d+)$/)))
-            return api.bolsaDeleteOperacion(Number(m[1]));
-
-        if (method === 'GET' && (m = basePath.match(/^\/bolsa\/ticker-history\/(.+)$/)))
-            return api.bolsaGetTickerHistory(decodeURIComponent(m[1]));
-
-        // CR aportaciones variables
-        if (method === 'GET'    && (m = basePath.match(/^\/cuenta-remunerada\/(\d+)\/aportaciones$/)))
-            return api.getCRAportaciones({ id: Number(m[1]) });
-        if (method === 'POST'   && (m = basePath.match(/^\/cuenta-remunerada\/(\d+)\/aportaciones$/)))
-            return api.addCRAportacion({ id: Number(m[1]), ...body });
-        if (method === 'DELETE' && (m = basePath.match(/^\/cuenta-remunerada\/aportaciones\/(\d+)$/)))
-            return api.deleteCRAportacion({ id: Number(m[1]) });
-
-        // CR ajustes manuales de saldo
-        if (method === 'GET'    && (m = basePath.match(/^\/cuenta-remunerada\/(\d+)\/ajustes$/)))
-            return api.getCRAjustes({ id: Number(m[1]) });
-        if (method === 'POST'   && (m = basePath.match(/^\/cuenta-remunerada\/(\d+)\/ajustes$/)))
-            return api.addCRAjuste({ id: Number(m[1]), ...body });
-        if (method === 'DELETE' && (m = basePath.match(/^\/cuenta-remunerada\/ajustes\/(\d+)$/)))
-            return api.deleteCRAjuste({ id: Number(m[1]) });
-
-        // CR tipos de interés
-        if (method === 'GET'    && (m = basePath.match(/^\/cuenta-remunerada\/(\d+)\/tipos-interes$/)))
-            return api.crGetTiposInteres({ id: Number(m[1]) });
-        if (method === 'POST'   && (m = basePath.match(/^\/cuenta-remunerada\/(\d+)\/tipos-interes$/)))
-            return api.crAddTipoInteres({ id: Number(m[1]), ...body });
-        if (method === 'DELETE' && (m = basePath.match(/^\/cuenta-remunerada\/tipos-interes\/(\d+)$/)))
-            return api.crDeleteTipoInteres({ id: Number(m[1]) });
-        if (method === 'GET'    && (m = basePath.match(/^\/cuenta-remunerada\/(\d+)\/informe-fiscal$/)))
-            return api.crInformeFiscal({ id: Number(m[1]) });
-
-        // Presupuestos por ID
-        if (method === 'PUT'    && (m = basePath.match(/^\/presupuestos\/(\d+)$/)))
-            return api.presupuestosSave({ ...body, id: Number(m[1]) });
-        if (method === 'DELETE' && (m = basePath.match(/^\/presupuestos\/(\d+)$/)))
-            return api.presupuestosDelete(Number(m[1]));
-
-        // Ajustes clave-valor
-        if (method === 'GET'  && (m = basePath.match(/^\/settings\/(.+)$/)))
-            return api.getAppSetting(decodeURIComponent(m[1]));
-        if (method === 'POST' && (m = basePath.match(/^\/settings\/(.+)$/)))
-            return api.setAppSetting(decodeURIComponent(m[1]), body?.value);
 
         throw new Error(`Ruta no implementada: ${method} ${url}`);
     }
