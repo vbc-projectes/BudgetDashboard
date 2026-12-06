@@ -20,7 +20,6 @@ module.exports = function registrar({ handle }) {
     handle('get-gastos-categoria-mes', async (event, p) => d.getGastosCategoriaMes(p.desde, p.hasta));
     handle('get-gastos-categoria-mes-real', async (event, p) => d.getGastosCategoriaMesReal(p.desde, p.hasta));
 
-    handle('dashboard-get-net-worth', async () => d.getNetWorth());
     handle('dashboard-get-presupuestos', async (event, p) => d.getPresupuestosConGasto(p?.mes, p?.desde, p?.hasta));
     handle('dashboard-get-anomalias', async (event, meses) => d.getAnomalias(meses || 6));
 

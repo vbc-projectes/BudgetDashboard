@@ -44,73 +44,31 @@ async function cargarResumenPeriodos() {
                         // Para período actual/pasados usar hoy (coherente con pestaña Hucha).
                         const isFuturePeriodo = ['proximo1mes', 'proximos3meses', 'proximos6meses'].includes(periodo);
                         const { hasta: hastaRef } = getInicioDateRange(periodo);
-                        const crFechaParam = (isFuturePeriodo && hastaRef) ? `&fecha=${hastaRef}` : '';
-                        const [resHucha, resCRSaldo, bolsaPosiciones, resSubHuchas] = await Promise.all([
-                            fetch('/hucha', { signal }),
-                            fetch(`/cuenta-remunerada/saldo-hoy?retencionDivPct=${retencionPct}${crFechaParam}`, { signal }),
-                            window.PosicionesStore.obtener().catch(() => []),
-                            fetch('/sub_huchas', { signal })
-                        ]);
+                        // ARQ-06/07: total y saldos de sub-huchas, calculados en el servidor
+                        const params = new URLSearchParams({ mes: getReferenceMonthForPeriod(periodo), retencionDivPct: String(retencionPct) });
+                        if (isFuturePeriodo && hastaRef) params.set('fecha', hastaRef);
+                        const res = await fetch(`/hucha/resumen?${params}`, { signal });
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        const resumen = await res.json();
 
-                        const dataHucha = resHucha.ok ? await resHucha.json() : [];
-                        const crSaldoData = resCRSaldo.ok ? await resCRSaldo.json() : null;
-                        const subHuchasList = resSubHuchas.ok ? await resSubHuchas.json() : [];
+                        hucha.textContent = formatearEuro(resumen.total);
 
-                        const totalHuchaManual = dataHucha.reduce((acc, item) => acc + (parseFloat(item.cantidad) || 0), 0);
-
-                        // Saldo real de CR mediante simulación diaria (igual que la pestaña Hucha)
-                        const totalCR = parseFloat(crSaldoData?.saldo) || 0;
-
-                        // Valor actual de las posiciones abiertas (nuevo sistema bolsa)
-                        const totalAssets = await valorMercadoPosiciones(bolsaPosiciones);
-
-                        hucha.textContent = formatearEuro(totalHuchaManual + totalCR + totalAssets);
-
-                        // Sub-huchas: mostrar cada una con nombre y saldo
+                        // Sub-huchas: cada una con su nombre y su saldo
                         const subHuchasListEl = document.getElementById('sub-huchas-list');
                         if (subHuchasListEl) {
                             subHuchasListEl.innerHTML = '';
-                            if (subHuchasList.length > 0) {
-                                const mesRef = getReferenceMonthForPeriod(periodo);
-                                // Aportaciones de todas las sub-huchas en una petición (REN-03)
-                                const puntualsByHucha = {};
-                                try {
-                                    const r = await fetch('/sub_huchas/puntuales');
-                                    for (const p of (r.ok ? await r.json() : [])) {
-                                        (puntualsByHucha[p.sub_hucha_id] ||= []).push(p);
-                                    }
-                                } catch (err) {
-                                    console.warn('[inicio] aportaciones de sub-huchas no disponibles', err);
-                                }
-                                for (const sh of subHuchasList) {
-                                    const inicial = Number(sh.aportacion_inicial) || 0;
-                                    const mensual = Number(sh.aportacion_mensual) || 0;
-                                    const [dY, dM] = sh.desde.split('-').map(Number);
-                                    const [hY, hM] = sh.hasta.split('-').map(Number);
-                                    const [rY, rM] = mesRef.split('-').map(Number);
-                                    const desdeD = new Date(dY, dM - 1);
-                                    const hastaD = new Date(hY, hM - 1);
-                                    const refD = new Date(rY, rM - 1);
-                                    let saldo = 0;
-                                    if (refD >= desdeD) {
-                                        const limD = refD < hastaD ? refD : hastaD;
-                                        const meses = Math.max(0, (limD.getFullYear() - desdeD.getFullYear()) * 12 + (limD.getMonth() - desdeD.getMonth()));
-                                        const punts = (puntualsByHucha[sh.id] || []).filter(p => p.fecha.substring(0, 7) <= mesRef);
-                                        const totalPunt = punts.reduce((a, p) => a + (Number(p.monto) || 0), 0);
-                                        saldo = inicial + meses * mensual + totalPunt;
-                                    }
-                                    const row = document.createElement('div');
-                                    row.className = 'inicio-sub-hucha-row';
-                                    const nameSpan = document.createElement('span');
-                                    nameSpan.className = 'inicio-sub-hucha-name';
-                                    nameSpan.textContent = sh.nombre;
-                                    const amountSpan = document.createElement('span');
-                                    amountSpan.className = 'inicio-sub-hucha-amount';
-                                    amountSpan.textContent = formatearEuro(saldo);
-                                    row.appendChild(nameSpan);
-                                    row.appendChild(amountSpan);
-                                    subHuchasListEl.appendChild(row);
-                                }
+                            for (const sh of resumen.sub_huchas || []) {
+                                const row = document.createElement('div');
+                                row.className = 'inicio-sub-hucha-row';
+                                const nameSpan = document.createElement('span');
+                                nameSpan.className = 'inicio-sub-hucha-name';
+                                nameSpan.textContent = sh.nombre;
+                                const amountSpan = document.createElement('span');
+                                amountSpan.className = 'inicio-sub-hucha-amount';
+                                amountSpan.textContent = formatearEuro(sh.saldo);
+                                row.appendChild(nameSpan);
+                                row.appendChild(amountSpan);
+                                subHuchasListEl.appendChild(row);
                             }
                         }
                     } catch {

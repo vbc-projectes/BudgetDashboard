@@ -81,11 +81,11 @@ describe('sesión y montaje (TST-05)', () => {
 
     test('rutas fijas y con parámetro de sub-huchas no se pisan', async () => {
         const puntuales = await pedir('GET', '/sub_huchas/puntuales');
-        const total = await pedir('GET', '/sub_huchas/total?mes=2026-11');
+        const resumen = await pedir('GET', '/hucha/resumen');
         const deUna = await pedir('GET', '/sub_huchas/999/puntuales');
-        expect([puntuales.status, total.status, deUna.status]).toEqual([200, 200, 200]);
+        expect([puntuales.status, resumen.status, deUna.status]).toEqual([200, 200, 200]);
         expect(Array.isArray(puntuales.datos)).toBe(true);
-        expect(Array.isArray(total.datos)).toBe(false);
+        expect(resumen.datos).toHaveProperty('total');
         expect(deUna.datos).toEqual([]);
     });
 
@@ -126,6 +126,15 @@ test('hucha y sub-huchas', async () => {
 
     expect((await pedir('POST', '/add/sub_hucha_puntual', { sub_hucha_id: viaje.id, fecha: '2026-11-01', monto: 25, descripcion: 'extra' })).status).toBe(200);
     expect((await pedir('GET', `/sub_huchas/${viaje.id}/puntuales`)).datos).toEqual([expect.objectContaining({ monto: 25 })]);
+
+    // ARQ-06/07: el saldo y el total los calcula el servidor
+    // inicial + 3 meses (feb, mar, abr); la puntual de noviembre aún no cuenta
+    const enAbril = (await pedir('GET', '/sub_huchas?mes=2026-04')).datos.find(s => s.id === viaje.id);
+    expect(enAbril.saldo).toBe(250);
+    const { datos: resumen } = await pedir('GET', '/hucha/resumen?mes=2026-11');
+    expect(resumen.manual).toBe(1000);
+    expect(resumen.total).toBe(resumen.manual + resumen.cuenta_remunerada.saldo + resumen.bolsa);
+    expect(resumen.sub_huchas.find(s => s.id === viaje.id).saldo).toBe(100 + 10 * 50 + 25);
 
     await pedir('POST', '/delete/sub_hucha', { id: viaje.id });
     expect((await pedir('GET', '/sub_huchas')).datos.find(s => s.nombre === 'Viaje')).toBeUndefined();

@@ -97,25 +97,6 @@ function calcularInteresesMensuales(monto, aportacionMensual, interes, desde, ha
 }
 
 /**
- * Cuenta los meses desde el día 28 entre dos fechas
- */
-function contarMesesDesde28(desdeStr, hastaStr, inicioRepeticion, finRepeticion) {
-    const desde = new Date(desdeStr);
-    const hasta = new Date(hastaStr);
-    const inicio28 = new Date(inicioRepeticion + "-28");
-    const fin28 = finRepeticion ? new Date(finRepeticion + "-28") : new Date(9999, 11, 31);
-
-    let contador = 0;
-    let current = new Date(inicio28.getFullYear(), inicio28.getMonth(), 28);
-
-    while (current <= hasta && current <= fin28) {
-        if (current >= desde) contador++;
-        current.setMonth(current.getMonth() + 1);
-    }
-    return contador;
-}
-
-/**
  * Genera una descripción aleatoria
  */
 function generarDescripcionRandom() {
@@ -274,7 +255,6 @@ function agregarMensualesPorMes(transacciones, meses, hastaDate, campo = 'total'
 module.exports = {
     calcularInteresGenerado,
     calcularInteresesMensuales,
-    contarMesesDesde28,
     generarDescripcionRandom,
     generarArrayMeses,
     calcularMontoIpc,

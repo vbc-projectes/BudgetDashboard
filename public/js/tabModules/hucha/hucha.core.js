@@ -33,14 +33,15 @@ async function initHucha() {
         },
         
         async loadData() {
-            const [resHucha, resCRSaldo, bolsaPosiciones] = await Promise.all([
+            // ARQ-06: la cuenta remunerada y la cartera, con los mismos importes que Inicio
+            const [resHucha, resResumen] = await Promise.all([
                 fetch('/hucha'),
-                fetch('/cuenta-remunerada/saldo-hoy?retencionDivPct=' + getRetencionDividendosPct(),),
-                window.PosicionesStore.obtener().catch(() => [])
+                fetch('/hucha/resumen?retencionDivPct=' + getRetencionDividendosPct())
             ]);
 
             const data = resHucha.ok ? await resHucha.json() : [];
-            const crResumen = resCRSaldo.ok ? await resCRSaldo.json() : null;
+            const resumen = resResumen.ok ? await resResumen.json() : null;
+            const crResumen = resumen?.cuenta_remunerada;
             
             this.tbody.innerHTML = '';
             data.forEach(item => {
@@ -75,8 +76,8 @@ async function initHucha() {
                 this.tbody.appendChild(tr);
             }
 
-            // Valor actual de la cartera (misma función que Inicio)
-            const totalAssets = await window.valorMercadoPosiciones(bolsaPosiciones);
+            // Valor actual de la cartera, a precio de mercado
+            const totalAssets = resumen?.bolsa || 0;
 
             // Agregar fila con valor actual de la cartera de inversiones
             if (totalAssets > 0) {

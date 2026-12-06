@@ -5,6 +5,7 @@
  */
 const HuchaService = require('../../services/HuchaService');
 const SubHuchaService = require('../../services/SubHuchaService');
+const huchaResumen = require('../../services/huchaResumenService');
 const CuentaRemuneradaCrudService = require('../../services/CuentaRemuneradaCrudService');
 
 const OK = () => ({ success: true });
@@ -12,12 +13,13 @@ const OK = () => ({ success: true });
 module.exports = function registrar({ handle }) {
     const hucha = new HuchaService();
     handle('get-hucha', async () => hucha.getAll());
+    handle('get-hucha-resumen', async (event, p) => huchaResumen.getResumen(p));
     handle('add-hucha', async (event, data) => { await hucha.add(data); return OK(); });
     handle('update-hucha', async (event, data) => { await hucha.update(data); return OK(); });
     handle('delete-hucha', async (event, data) => { await hucha.delete(data.id); return OK(); });
 
     const subHuchas = new SubHuchaService();
-    handle('get-sub-huchas', async () => subHuchas.getAll());
+    handle('get-sub-huchas', async (event, p) => subHuchas.getAllConSaldo(p?.mes));
     handle('add-sub-hucha', async (event, data) => { await subHuchas.add(data); return OK(); });
     handle('update-sub-hucha', async (event, data) => { await subHuchas.update(data); return OK(); });
     handle('delete-sub-hucha', async (event, data) => { await subHuchas.delete(data.id); return OK(); });
@@ -25,7 +27,6 @@ module.exports = function registrar({ handle }) {
     handle('get-sub-hucha-puntuales', async (event, id) => subHuchas.getPuntuales(id));
     handle('add-sub-hucha-puntual', async (event, data) => { await subHuchas.addPuntual(data); return OK(); });
     handle('delete-sub-hucha-puntual', async (event, data) => { await subHuchas.deletePuntual(data.id); return OK(); });
-    handle('get-sub-huchas-total', async (event, mes) => ({ total: await subHuchas.calcularTotalSubHuchas(mes) }));
 
     // Mismo servicio que routes/cuentaRemunerada.js (ARQ-01).
     const cr = new CuentaRemuneradaCrudService();

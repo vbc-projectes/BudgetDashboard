@@ -57,7 +57,7 @@ describe('SubHuchaService', () => {
         expect(saldo).toBe(110);
     });
 
-    test('calcularTotalSubHuchas suma saldos de todas las subhuchas', async () => {
+    test('getAllConSaldo devuelve cada sub-hucha con su saldo al mes pedido', async () => {
         const service = new SubHuchaService();
 
         jest.spyOn(service, 'getAll').mockResolvedValue([
@@ -69,7 +69,8 @@ describe('SubHuchaService', () => {
             { sub_hucha_id: 2, fecha: '2026-03-10', monto: 10 }
         ]);
 
-        const total = await service.calcularTotalSubHuchas('2026-03');
-        expect(total).toBe(205);
+        const filas = await service.getAllConSaldo('2026-03');
+        expect(filas.map(f => [f.id, f.saldo])).toEqual([[1, 125], [2, 80]]);
+        expect(filas[0]).toMatchObject({ aportacion_inicial: 100, desde: '2026-01' });
     });
 });

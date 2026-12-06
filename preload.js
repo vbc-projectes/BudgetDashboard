@@ -82,12 +82,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
     // ============= HUCHA =============
     getHucha: () => ipcRenderer.invoke('get-hucha'),
+    getHuchaResumen: (params) => ipcRenderer.invoke('get-hucha-resumen', params),
     addHucha: (data) => ipcRenderer.invoke('add-hucha', data),
     updateHucha: (data) => ipcRenderer.invoke('update-hucha', data),
     deleteHucha: (data) => ipcRenderer.invoke('delete-hucha', data),
 
     // ============= SUB-HUCHAS =============
-    getSubHuchas: () => ipcRenderer.invoke('get-sub-huchas'),
+    getSubHuchas: (params) => ipcRenderer.invoke('get-sub-huchas', params),
     addSubHucha: (data) => ipcRenderer.invoke('add-sub-hucha', data),
     updateSubHucha: (data) => ipcRenderer.invoke('update-sub-hucha', data),
     deleteSubHucha: (data) => ipcRenderer.invoke('delete-sub-hucha', data),
@@ -95,7 +96,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getSubHuchasPuntuales: () => ipcRenderer.invoke('get-sub-huchas-puntuales'),
     addSubHuchaPuntual: (data) => ipcRenderer.invoke('add-sub-hucha-puntual', data),
     deleteSubHuchaPuntual: (data) => ipcRenderer.invoke('delete-sub-hucha-puntual', data),
-    getSubHuchasTotal: (mes) => ipcRenderer.invoke('get-sub-huchas-total', mes),
 
     // ============= CUENTA REMUNERADA =============
     getCuentaRemunerada: () => ipcRenderer.invoke('get-cuenta-remunerada'),
@@ -154,7 +154,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     bolsaGetCRSaldoDiario: (params) => ipcRenderer.invoke('bolsa-get-cr-saldo-diario', params),
 
     // ============= DASHBOARD EXTENSIONES =============
-    getDashboardNetWorth: () => ipcRenderer.invoke('dashboard-get-net-worth'),
     getDashboardPresupuestos: (mes) => ipcRenderer.invoke('dashboard-get-presupuestos', mes),
     getDashboardAnomalias: (meses) => ipcRenderer.invoke('dashboard-get-anomalias', meses),
 

@@ -1,6 +1,7 @@
 const db = require('../config/database');
 const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
 const { badRequest } = require('../utils/validation');
+const { mesLocal } = require('../utils/dates');
 
 class SubHuchaService {
     async getAll() {
@@ -114,27 +115,22 @@ class SubHuchaService {
     }
 
     /**
-     * Calcula el total de todas las sub-huchas para un mes dado
+     * Todas las sub-huchas, cada una con su saldo al mes de referencia
+     * (ARQ-07: la UI ya no lo calcula). Por defecto, el mes en curso.
+     * @param {string} [mesReferencia] YYYY-MM
+     * @returns {Promise<Array>} filas de sub_huchas con `saldo`
      */
-    async calcularTotalSubHuchas(mesReferencia) {
-        const [huchas, puntuales] = await Promise.all([
-            this.getAll(),
-            this.getAllPuntuales()
-        ]);
+    async getAllConSaldo(mesReferencia) {
+        const mes = /^\d{4}-\d{2}$/.test(mesReferencia || '') ? mesReferencia : mesLocal(new Date());
+        const [huchas, puntuales] = await Promise.all([this.getAll(), this.getAllPuntuales()]);
 
-        // Indexar puntuales por sub_hucha_id para evitar O(n²)
         const puntualPorHucha = new Map();
         for (const p of puntuales) {
             const lista = puntualPorHucha.get(p.sub_hucha_id);
             if (lista) lista.push(p);
             else puntualPorHucha.set(p.sub_hucha_id, [p]);
         }
-
-        let total = 0;
-        for (const h of huchas) {
-            total += this.calcularSaldo(h, puntualPorHucha.get(h.id) || [], mesReferencia);
-        }
-        return total;
+        return huchas.map(h => ({ ...h, saldo: this.calcularSaldo(h, puntualPorHucha.get(h.id) || [], mes) }));
     }
 }
 

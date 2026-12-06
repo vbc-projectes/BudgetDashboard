@@ -13,7 +13,6 @@ const CuentaRemuneradaService = require('../services/CuentaRemuneradaService');
 const { fechaLocal, mesLocal } = require('../utils/dates');
 const { 
     calcularInteresesMensuales,
-    contarMesesDesde28,
     generarArrayMeses,
     calcularMontoIpc,
     esMensualActivo,
@@ -679,53 +678,6 @@ async function getGastosCategoriaMesReal(desde, hasta) {
     return dataMesCat;
 }
 
-async function getNetWorth() {
-    const hoy = new Date();
-    const hoyMes = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
-
-    const [huchaRow, subHuchas, subHuchasPuntuales, crs, bolsaRow] = await Promise.all([
-        dbGet(db, `SELECT IFNULL(SUM(cantidad),0) AS total FROM hucha`),
-        dbAll(db, `SELECT id, aportacion_inicial, aportacion_mensual, desde, hasta FROM sub_huchas`),
-        dbAll(db, `SELECT sub_hucha_id, IFNULL(SUM(monto),0) AS total FROM sub_huchas_puntuales GROUP BY sub_hucha_id`),
-        dbAll(db, `SELECT monto, aportacion_mensual, interes, retencion, desde, hasta FROM cuenta_remunerada`),
-        dbGet(db, `
-            SELECT IFNULL(SUM(CASE WHEN tipo='compra' THEN cantidad*precio_unitario+comision ELSE -(cantidad*precio_unitario-comision) END),0) AS total
-            FROM operaciones_bolsa
-        `)
-    ]);
-
-    const puntualMap = {};
-    for (const p of subHuchasPuntuales) puntualMap[p.sub_hucha_id] = p.total;
-
-    let totalSubHuchas = 0;
-    for (const sh of subHuchas) {
-        const hasta = sh.hasta === '9999-12' ? hoyMes : sh.hasta;
-        const meses = contarMesesDesde28(sh.desde, hasta);
-        const saldo = (sh.aportacion_inicial || 0) + meses * (sh.aportacion_mensual || 0) + (puntualMap[sh.id] || 0);
-        totalSubHuchas += saldo;
-    }
-
-    let totalCR = 0;
-    for (const cr of crs) {
-        const hasta = cr.hasta === '9999-12' ? hoyMes : cr.hasta;
-        const intereses = calcularInteresesMensuales(cr.monto, cr.aportacion_mensual || 0, cr.interes || 0, cr.desde, hasta);
-        const totalIntereses = Object.values(intereses).reduce((s, v) => s + (v || 0), 0);
-        const netosIntereses = totalIntereses * (1 - (cr.retencion || 0) / 100);
-        totalCR += cr.monto + netosIntereses;
-    }
-
-    const totalHucha = huchaRow?.total || 0;
-    const totalBolsa = Math.max(0, bolsaRow?.total || 0);
-
-    return {
-        hucha:           Math.round(totalHucha      * 100) / 100,
-        subhuchas:       Math.round(totalSubHuchas  * 100) / 100,
-        cuenta_remunerada: Math.round(totalCR       * 100) / 100,
-        bolsa:           Math.round(totalBolsa      * 100) / 100,
-        total:           Math.round((totalHucha + totalSubHuchas + totalCR + totalBolsa) * 100) / 100
-    };
-}
-
 async function getPresupuestosConGasto(mes, desde, hasta) {
     // Resolve date range — prefer explicit desde/hasta, fall back to single month
     let desdeStr, hastaStr, desdesMes, hastasMes, numMeses;
@@ -926,7 +878,6 @@ module.exports = {
     getCategoriasPeriodoReal: conCache('getCategoriasPeriodoReal', getCategoriasPeriodoReal),
     getGastosCategoriaMes: conCache('getGastosCategoriaMes', getGastosCategoriaMes),
     getGastosCategoriaMesReal: conCache('getGastosCategoriaMesReal', getGastosCategoriaMesReal),
-    getNetWorth: conCache('getNetWorth', getNetWorth),
     getPresupuestosConGasto: conCache('getPresupuestosConGasto', getPresupuestosConGasto),
     getAnomalias: conCache('getAnomalias', getAnomalias)
 };

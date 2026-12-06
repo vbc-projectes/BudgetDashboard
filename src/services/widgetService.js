@@ -2,7 +2,7 @@
 /**
  * Resumen para widgets externos (Homepage, Homarr...): GET /widget/summary.
  *
- * total_hucha replica el cálculo de Inicio (periodos-resumen.js):
+ * total_hucha es el mismo que Inicio y la pestaña Hucha (huchaResumenService):
  *   hucha manual + saldo de la cuenta remunerada + bolsa a precio de mercado
  * (sin sub-huchas). Cada parte que falle cuenta como 0 y deja un aviso en el log.
  *
@@ -11,10 +11,7 @@
 const db = require('../config/database');
 const { dbAll } = require('../utils/dbHelpers');
 const { getAhorrosMes } = require('./dashboardService');
-const CuentaRemuneradaService = require('./CuentaRemuneradaService');
-const HuchaService = require('./HuchaService');
-const BolsaService = require('./BolsaService');
-const yahooFinanceService = require('./yahooFinanceService');
+const huchaResumen = require('./huchaResumenService');
 const { fechaLocal, mesLocal } = require('../utils/dates');
 const logger = require('../utils/logger');
 
@@ -28,14 +25,6 @@ const round2 = v => Math.round((v || 0) * 100) / 100;
 function diasVentana(dias) {
     const n = parseInt(dias, 10);
     return Number.isFinite(n) && n > 0 ? Math.min(n, DIAS_MAX) : DIAS_POR_DEFECTO;
-}
-
-/** Valor de una parte del resumen, o 0 si falla. */
-async function parte(nombre, fn) {
-    try { return (await fn()) || 0; } catch (err) {
-        logger.warn(`widget: ${nombre} no disponible:`, err.message);
-        return 0;
-    }
 }
 
 async function getMes(mesActual) {
@@ -76,14 +65,9 @@ async function getProximosGastos(hoy, dias) {
 async function getResumen({ dias } = {}, hoy = new Date()) {
     const mesActual = mesLocal(hoy);
 
-    const [mes, hucha_principal, hucha_cr, hucha_bolsa, proximos_gastos] = await Promise.all([
+    const [mes, hucha, proximos_gastos] = await Promise.all([
         getMes(mesActual),
-        parte('hucha manual', async () =>
-            (await new HuchaService().getAll()).reduce((s, r) => s + (parseFloat(r.cantidad) || 0), 0)),
-        parte('saldo de la cuenta remunerada', async () =>
-            parseFloat((await new CuentaRemuneradaService().getSaldoHoy())?.saldo)),
-        // BUG-06: a precio de mercado, con el coste si no hay precio.
-        parte('valor de la bolsa', () => new BolsaService().getValorMercado(yahooFinanceService)),
+        huchaResumen.getResumen({ mes: mesActual }),
         getProximosGastos(hoy, diasVentana(dias))
     ]);
 
@@ -91,10 +75,10 @@ async function getResumen({ dias } = {}, hoy = new Date()) {
         periodo: mesActual,
         generado: hoy.toISOString(),
         ...mes,
-        total_hucha: round2(hucha_principal + hucha_cr + hucha_bolsa),
-        hucha_principal: round2(hucha_principal),
-        hucha_cr: round2(hucha_cr),
-        hucha_bolsa: round2(hucha_bolsa),
+        total_hucha: hucha.total,
+        hucha_principal: hucha.manual,
+        hucha_cr: hucha.cuenta_remunerada.saldo,
+        hucha_bolsa: hucha.bolsa,
         total_proximos: round2(proximos_gastos.reduce((s, g) => s + g.monto, 0)),
         proximos_gastos
     };

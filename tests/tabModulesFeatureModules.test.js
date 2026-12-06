@@ -42,31 +42,4 @@ describe('tabModules feature modules', () => {
         expect(csv.split('\n').length).toBe(3);
     });
 
-    test('HuchaSubhuchasModule calcula saldo acumulado hasta mes actual', () => {
-        jest.useFakeTimers().setSystemTime(new Date('2026-06-15T10:00:00Z'));
-
-        const controller = global.HuchaSubhuchasModule.createSubhuchasController({
-            showAlert: jest.fn(),
-            showConfirm: jest.fn(),
-            notifySuccess: jest.fn(),
-            notifyError: jest.fn(),
-            cargarResumenPeriodos: jest.fn()
-        });
-
-        const saldo = controller.calcularSaldo(
-            {
-                aportacion_inicial: 100,
-                aportacion_mensual: 10,
-                desde: '2026-01',
-                hasta: '2026-12'
-            },
-            [
-                { fecha: '2026-03-03', monto: 5 },
-                { fecha: '2026-07-01', monto: 7 }
-            ]
-        );
-
-        expect(saldo).toBe(155);
-        jest.useRealTimers();
-    });
 });

@@ -18,27 +18,6 @@
         // Color de una sub-hucha sin color propio: el inicial del selector de alta (hucha.html)
         const colorSubHuchaDefecto = () => document.getElementById('subHuchaColor')?.defaultValue || '';
 
-        const now = new Date();
-        const mesActual = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-
-        function calcularSaldo(sh, puntuales) {
-            const inicial = Number(sh.aportacion_inicial) || 0;
-            const mensual = Number(sh.aportacion_mensual) || 0;
-            const [dY, dM] = sh.desde.split('-').map(Number);
-            const [hY, hM] = sh.hasta.split('-').map(Number);
-            const [rY, rM] = mesActual.split('-').map(Number);
-            const desdeD = new Date(dY, dM - 1);
-            const hastaD = new Date(hY, hM - 1);
-            const refD = new Date(rY, rM - 1);
-            if (refD < desdeD) return 0;
-            const limD = refD < hastaD ? refD : hastaD;
-            const meses = Math.max(0, (limD.getFullYear() - desdeD.getFullYear()) * 12 + (limD.getMonth() - desdeD.getMonth()));
-            const totalPuntual = (puntuales || [])
-                .filter(p => p.fecha.substring(0, 7) <= mesActual)
-                .reduce((acc, p) => acc + (Number(p.monto) || 0), 0);
-            return inicial + meses * mensual + totalPuntual;
-        }
-
         function calcularETA(sh, saldo, objetivo) {
             if (!objetivo || objetivo <= saldo) return null;
             const mensual = Number(sh.aportacion_mensual) || 0;
@@ -81,8 +60,7 @@
             if (tbody) {
                 tbody.innerHTML = '';
                 huchas.forEach(sh => {
-                    const puntH = allPuntuales.filter(p => p.sub_hucha_id === sh.id);
-                    const saldo = calcularSaldo(sh, puntH);
+                    const saldo = Number(sh.saldo) || 0; // ARQ-07: lo calcula el servidor
                     const objetivo = sh.objetivo ? Number(sh.objetivo) : null;
                     const pct = objetivo && objetivo > 0 ? Math.min(100, (saldo / objetivo) * 100) : null;
                     const icono = sh.icono || '';
@@ -337,8 +315,7 @@
         }
 
         return {
-            cargarSubHuchas,
-            calcularSaldo
+            cargarSubHuchas
         };
     }
 

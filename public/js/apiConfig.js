@@ -66,10 +66,10 @@ const RUTAS = [
     ['POST', '/import/ingreso_real',    (api, { body }) => api.importIngresosReales(body)],
     // Hucha y sub-huchas
     ['GET', '/hucha', api => api.getHucha()],
+    ['GET', '/hucha/resumen', (api, { query }) => api.getHuchaResumen({ mes: query.get('mes'), fecha: query.get('fecha'), retencionDivPct: query.get('retencionDivPct') })],
     ...crud('hucha', 'Hucha'),
-    ['GET', '/sub_huchas', api => api.getSubHuchas()],
+    ['GET', '/sub_huchas', (api, { query }) => api.getSubHuchas({ mes: query.get('mes') })],
     ['GET', '/sub_huchas/puntuales', api => api.getSubHuchasPuntuales()],
-    ['GET', '/sub_huchas/total', (api, { query }) => api.getSubHuchasTotal(query.get('mes'))],
     ['GET', '/sub_huchas/:id/puntuales', (api, { params }) => api.getSubHuchaPuntuales(id(params))],
     ...crud('sub_hucha', 'SubHucha'),
     ['POST', '/add/sub_hucha_puntual',    (api, { body }) => api.addSubHuchaPuntual(body)],
@@ -99,7 +99,6 @@ const RUTAS = [
     ['GET', '/categorias-periodo-real', (api, { query }) => api.getCategoriasPeriodoReal(rango(query))],
     ['GET', '/gastos-categoria-mes', (api, { query }) => api.getGastosCategoriaMes(rango(query))],
     ['GET', '/gastos-categoria-mes-real', (api, { query }) => api.getGastosCategoriaMesReal(rango(query))],
-    ['GET', '/dashboard/net-worth', api => api.getDashboardNetWorth()],
     ['GET', '/dashboard/presupuestos', (api, { query }) => api.getDashboardPresupuestos({ mes: query.get('mes'), ...rango(query) })],
     ['GET', '/dashboard/anomalias', (api, { query }) => api.getDashboardAnomalias(query.get('meses') ? parseInt(query.get('meses')) : 6)],
     // Importación bancaria (extractos guardados)
