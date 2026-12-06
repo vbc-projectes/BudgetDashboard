@@ -2,12 +2,13 @@
    La única fuente de colores, tamaños, sombras y capas de la interfaz.
    Ningún otro fichero escribe un color literal ni un z-index de capa: usa
    estas variables (tests/estilos.test.js lo comprueba). El catálogo visual
-   está en /libro/ (public/libro/index.html).
+   está en el libro de estilo: public/libro/index.html (/libro/ en web).
 
    Los colores de marca (--primary … --bg-primary-dark y sus -rgb) son los
    valores por defecto: Temas/temas.js los sobrescribe en <html> con los del
-   tema elegido. Lo que se deriva de ellos (degradados, fondos suaves) se
-   declara aquí con var(), así que cambia solo al cambiar de tema. */
+   tema elegido. Todo lo que se deriva de ellos (degradados, fondos suaves,
+   anillos de foco) se declara aquí con var(), así que sigue al tema sin que
+   nadie lo recalcule. */
 
 :root {
     /* ---------- Marca (los sobrescribe el tema) ---------- */
@@ -19,8 +20,6 @@
     --warning: #d97706;
     --info: #0284c7;
     --light: #f8fafc;
-    --bg-primary: rgba(22, 163, 74, 0.08);
-    --bg-primary-dark: rgba(21, 128, 61, 0.12);
     /* Componentes r, g, b para transparencias: rgba(var(--x-rgb), 0.3) */
     --bg-primary-rgb: 15, 118, 110;
     --bg-primary-dark-rgb: 10, 79, 87;
@@ -28,42 +27,79 @@
     --danger-rgb: 220, 38, 38;
     --warning-rgb: 217, 119, 6;
     --info-rgb: 2, 132, 199;
+    --bg-primary: rgba(var(--bg-primary-rgb), 0.08);
+    --bg-primary-dark: rgba(var(--bg-primary-dark-rgb), 0.12);
 
-    /* ---------- Colores fijos ---------- */
-    --info-dark: #0891b2;
-    --dark: #1f2937;
+    /* Fondos suaves de estado: insignias, avisos, filas marcadas */
+    --success-soft: rgba(var(--success-rgb), 0.12);
+    --warning-soft: rgba(var(--warning-rgb), 0.12);
+    --danger-soft: rgba(var(--danger-rgb), 0.1);
+    --info-soft: rgba(var(--info-rgb), 0.12);
 
-    /* ---------- Neutros ---------- */
-    --gray-50: #f9fafb;
-    --gray-100: #f3f4f6;
-    --gray-200: #e5e7eb;
-    --gray-300: #d1d5db;
-    --gray-400: #9ca3af;
-    --gray-500: #6b7280;
-    --gray-600: #4b5563;
-    --gray-700: #374151;
-    --gray-800: #1f2937;
-    --gray-900: #111827;
+    /* ---------- Neutros: una sola escala (slate) ----------
+       Convivían dos grises (los de Tailwind gray y slate) y una docena de
+       grises sueltos (#666, #888, #ccc…). Ahora todos salen de aquí. */
+    --gray-50: #f8fafc;
+    --gray-100: #f1f5f9;
+    --gray-200: #e2e8f0;
+    --gray-300: #cbd5e1;
+    --gray-400: #94a3b8;
+    --gray-500: #64748b;
+    --gray-600: #475569;
+    --gray-700: #334155;
+    --gray-800: #1e293b;
+    --gray-900: #0f172a;
+    --white-rgb: 255, 255, 255;
+    --gray-50-rgb: 248, 250, 252;
+    --gray-100-rgb: 241, 245, 249;
+    --gray-200-rgb: 226, 232, 240;
+    --gray-300-rgb: 203, 213, 225;
+    --gray-400-rgb: 148, 163, 184;
+    --gray-600-rgb: 71, 85, 105;
+    --gray-900-rgb: 15, 23, 42;
 
-    /* ---------- Texto, bordes y fondos ---------- */
-    --text-primary: #333333;
-    --text-secondary: #334155;
-    --text-tertiary: #475569;
-    --border-light: #e0e0e0;
-    --border-medium: #ddd;
-    --bg-light: #f8f8f8;
+    /* ---------- Texto ---------- */
+    --text-primary: var(--gray-800);
+    --text-secondary: var(--gray-700);
+    --text-tertiary: var(--gray-600);
+    --text-muted: var(--gray-500);
+    /* Sobre un fondo de color (botones, KPI, avisos) */
+    --text-inverse: #ffffff;
+    /* Sobre el amarillo de aviso, que con texto blanco no se lee */
+    --text-on-warning: #2d1a05;
+    /* Texto de estado sobre su fondo suave: fijos, porque el color del tema
+       (p. ej. el amarillo #ffc107) no tiene contraste sobre fondo claro */
+    --text-success: #166534;
+    --text-warning: #a16207;
+    --text-danger: #b91c1c;
+
+    /* ---------- Superficies y bordes ---------- */
     --bg-white: #ffffff;
-    --background-secondary: #f9fafb;
+    --surface-tint: #f5f9fc;
+    --surface-tint-strong: #eef5f9;
+    --border-light: var(--gray-200);
+    --border-medium: var(--gray-300);
+    /* Fondo que oscurece la aplicación detrás de un modal */
+    --overlay: rgba(var(--gray-900-rgb), 0.55);
 
     /* ---------- Degradados ---------- */
     --gradient-primary: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-    --gradient-success: linear-gradient(135deg, var(--success) 0%, rgba(34, 197, 94, 0.8) 100%);
-    --gradient-danger: linear-gradient(135deg, var(--danger) 0%, rgba(239, 68, 68, 0.8) 100%);
-    --gradient-warning: linear-gradient(135deg, var(--warning) 0%, rgba(245, 158, 11, 0.8) 100%);
+    --gradient-success: linear-gradient(135deg, var(--success) 0%, rgba(var(--success-rgb), 0.8) 100%);
+    --gradient-danger: linear-gradient(135deg, var(--danger) 0%, rgba(var(--danger-rgb), 0.8) 100%);
+    --gradient-warning: linear-gradient(135deg, var(--warning) 0%, rgba(var(--warning-rgb), 0.8) 100%);
     --gradient-info: linear-gradient(135deg, var(--info) 0%, var(--info-dark) 100%);
     --gradient-light-hover: linear-gradient(135deg, var(--light) 0%, var(--bg-white) 100%);
+    /* Tarjetas y barras de herramientas: blanco con un tinte frío abajo */
+    --gradient-surface: linear-gradient(165deg, var(--bg-white) 0%, var(--surface-tint) 100%);
     /* Fondo de la aplicación: tinte suave del color del tema */
     --gradient-app: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-primary-dark) 100%);
+    --gradient-sidebar: linear-gradient(180deg, var(--gray-900) 0%, #101f2e 55%, #163047 100%);
+    --info-dark: #0891b2;
+
+    /* ---------- Pantalla de perfiles (oscura, al estilo de una TV) ---------- */
+    --perfiles-fondo: #141414;
+    --perfiles-acento: #e87c03;
+    --perfiles-acento-rgb: 232, 124, 3;
 
     /* ---------- Espaciado ---------- */
     --spacing-xs: 0.4rem;
@@ -100,14 +136,14 @@
     /* ---------- Sombras ----------
        Una de reposo y otra de elevación; la escala de cuatro solo servía para
        que cada componente eligiera una distinta. */
-    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-    --shadow-md: 0 1px 2px rgba(15, 23, 42, 0.06);
-    --shadow-lg: 0 4px 12px rgba(15, 23, 42, 0.10);
-    --shadow-xl: 0 12px 24px rgba(0, 0, 0, 0.25);
+    --shadow-sm: 0 1px 2px rgba(var(--gray-900-rgb), 0.06);
+    --shadow-md: 0 1px 2px rgba(var(--gray-900-rgb), 0.06);
+    --shadow-lg: 0 4px 12px rgba(var(--gray-900-rgb), 0.10);
+    --shadow-xl: 0 12px 24px rgba(var(--gray-900-rgb), 0.25);
 
     /* ---------- Foco ---------- */
-    --focus-ring-primary: 0 0 0 4px rgba(22, 163, 74, 0.15);
-    --focus-ring-info: 0 0 0 4px rgba(6, 182, 212, 0.15);
+    --focus-ring-primary: 0 0 0 4px rgba(var(--bg-primary-rgb), 0.15);
+    --focus-ring-info: 0 0 0 4px rgba(var(--info-rgb), 0.15);
 
     /* ---------- Movimiento ----------
        150ms y sobre propiedades concretas: `all 0.3s` animaba también el

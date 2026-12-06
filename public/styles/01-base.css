@@ -24,7 +24,7 @@ button, a, .tablink, .btn-archivo, [role="button"] {
 }
 
 :where(button, input, select, textarea, a, [tabindex]):focus-visible {
-    outline: 2px solid rgba(var(--bg-primary-rgb, 15, 118, 110), 0.78);
+    outline: 2px solid rgba(var(--bg-primary-rgb), 0.78);
     outline-offset: 2px;
 }
 
@@ -32,7 +32,7 @@ button, a, .tablink, .btn-archivo, [role="button"] {
 .user-overlay {
     position: fixed;
     inset: 0;
-    background: #141414;
+    background: var(--perfiles-fondo);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -57,7 +57,7 @@ button, a, .tablink, .btn-archivo, [role="button"] {
 .nf-screen.hidden { display: none; }
 
 .nf-title {
-    color: #fff;
+    color: var(--text-inverse);
     font-size: var(--text-2xl);
     font-weight: 700;
     text-align: center;
@@ -97,15 +97,15 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     align-items: center;
     justify-content: center;
     font-size: 3.4rem;
-    color: #fff;
+    color: var(--text-inverse);
     transition: border-color 0.15s ease;
 }
 
 .nf-profile-card:hover .nf-profile-avatar,
-.nf-profile-card:focus .nf-profile-avatar { border-color: #fff; }
+.nf-profile-card:focus .nf-profile-avatar { border-color: var(--text-inverse); }
 
 .nf-profile-name {
-    color: #999;
+    color: var(--gray-400);
     font-size: var(--text-base);
     font-weight: 600;
     text-align: center;
@@ -113,15 +113,15 @@ button, a, .tablink, .btn-archivo, [role="button"] {
 }
 
 .nf-profile-card:hover .nf-profile-name,
-.nf-profile-card:focus .nf-profile-name { color: #fff; }
+.nf-profile-card:focus .nf-profile-name { color: var(--text-inverse); }
 
 /* Footer */
 .nf-footer { margin-top: 0.5rem; }
 
 .nf-manage-btn {
     background: transparent;
-    border: 1px solid #666;
-    color: #999;
+    border: 1px solid var(--gray-500);
+    color: var(--gray-400);
     padding: 0.5rem 1.6rem;
     border-radius: 4px;
     font-size: var(--text-base);
@@ -130,7 +130,7 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     letter-spacing: 0.03em;
 }
 
-.nf-manage-btn:hover { background: rgba(255,255,255,0.08); color: #fff; border-color: #fff; }
+.nf-manage-btn:hover { background: rgba(var(--white-rgb), 0.08); color: var(--text-inverse); border-color: var(--text-inverse); }
 
 /* ─── PIN screen ─── */
 .nf-pin-avatar {
@@ -141,11 +141,11 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     align-items: center;
     justify-content: center;
     font-size: 2.8rem;
-    color: #fff;
+    color: var(--text-inverse);
 }
 
-.nf-pin-name  { color: #fff;  font-size: var(--text-lg); font-weight: 700; margin: 0; }
-.nf-pin-label { color: #999;  font-size: var(--text-base);  margin: 0; }
+.nf-pin-name  { color: var(--text-inverse);  font-size: var(--text-lg); font-weight: 700; margin: 0; }
+.nf-pin-label { color: var(--gray-400);  font-size: var(--text-base);  margin: 0; }
 
 .nf-pin-dots {
     display: flex;
@@ -156,14 +156,14 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     width: 14px;
     height: 14px;
     border-radius: 50%;
-    border: 2px solid #777;
+    border: 2px solid var(--gray-500);
     background: transparent;
     transition: background 0.12s, border-color 0.12s;
 }
 
-.nf-pin-dot.filled { background: #fff; border-color: #fff; }
+.nf-pin-dot.filled { background: var(--bg-white); border-color: var(--text-inverse); }
 
-.nf-pin-error { color: #e87c03; font-size: var(--text-base); text-align: center; margin: 0; }
+.nf-pin-error { color: var(--perfiles-acento); font-size: var(--text-base); text-align: center; margin: 0; }
 .nf-pin-error.hidden { display: none; }
 
 @keyframes pinShake {
@@ -184,9 +184,9 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     width: 72px;
     height: 72px;
     border-radius: 50%;
-    border: 2px solid rgba(255,255,255,0.22);
-    background: rgba(255,255,255,0.07);
-    color: #fff;
+    border: 2px solid rgba(var(--white-rgb), 0.22);
+    background: rgba(var(--white-rgb), 0.07);
+    color: var(--text-inverse);
     font-size: var(--text-lg);
     font-weight: 500;
     cursor: pointer;
@@ -196,15 +196,15 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     justify-content: center;
 }
 
-.nf-numkey:hover  { background: rgba(255,255,255,0.18); }
-.nf-numkey:active { background: rgba(255,255,255,0.32); transform: scale(0.93); }
+.nf-numkey:hover  { background: rgba(var(--white-rgb), 0.18); }
+.nf-numkey:active { background: rgba(var(--white-rgb), 0.32); transform: scale(0.93); }
 .nf-numkey-empty  { pointer-events: none; border-color: transparent; background: transparent; }
 .nf-numkey-del    { font-size: var(--text-md); }
 
 .nf-back-btn {
     background: transparent;
     border: none;
-    color: #777;
+    color: var(--gray-500);
     font-size: var(--text-base);
     cursor: pointer;
     padding: 0.5rem 1rem;
@@ -212,7 +212,7 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     margin-top: 0.5rem;
 }
 
-.nf-back-btn:hover { color: #fff; }
+.nf-back-btn:hover { color: var(--text-inverse); }
 
 /* ─── Manage screen ─── */
 .nf-manage-list {
@@ -227,7 +227,7 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     display: flex;
     align-items: center;
     gap: 1rem;
-    background: rgba(255,255,255,0.05);
+    background: rgba(var(--white-rgb), 0.05);
     border-radius: 8px;
     padding: 0.7rem 1rem;
 }
@@ -240,18 +240,18 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     align-items: center;
     justify-content: center;
     font-size: var(--text-lg);
-    color: #fff;
+    color: var(--text-inverse);
     flex-shrink: 0;
 }
 
-.nf-manage-item-name { color: #fff; font-weight: 600; flex: 1; font-size: var(--text-base); }
+.nf-manage-item-name { color: var(--text-inverse); font-weight: 600; flex: 1; font-size: var(--text-base); }
 
 .nf-manage-item-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 
 .nf-pin-btn {
     background: transparent;
-    border: 1px solid rgba(255,255,255,0.25);
-    color: #ccc;
+    border: 1px solid rgba(var(--white-rgb), 0.25);
+    color: var(--gray-300);
     border-radius: 4px;
     padding: 4px 10px;
     font-size: var(--text-sm);
@@ -260,21 +260,21 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     transition: all 0.12s;
 }
 
-.nf-pin-btn:hover { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.5); }
-.nf-pin-btn.has-pin { color: #e87c03; border-color: #e87c03; }
-.nf-pin-btn.has-pin:hover { background: rgba(232,124,3,0.12); }
+.nf-pin-btn:hover { background: rgba(var(--white-rgb), 0.12); color: var(--text-inverse); border-color: rgba(var(--white-rgb), 0.5); }
+.nf-pin-btn.has-pin { color: var(--perfiles-acento); border-color: var(--perfiles-acento); }
+.nf-pin-btn.has-pin:hover { background: rgba(var(--perfiles-acento-rgb), 0.12); }
 
 .nf-manage-new {
     width: 100%;
     max-width: 460px;
     padding: 1rem 1.2rem;
     border-radius: 8px;
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(var(--white-rgb), 0.04);
+    border: 1px solid rgba(var(--white-rgb), 0.08);
 }
 
 .nf-manage-new h3 {
-    color: #888;
+    color: var(--gray-400);
     font-size: var(--text-sm);
     font-weight: 700;
     margin: 0 0 0.75rem;
@@ -287,16 +287,16 @@ button, a, .tablink, .btn-archivo, [role="button"] {
 .nf-input {
     flex: 1;
     padding: 0.55rem 0.9rem;
-    background: rgba(255,255,255,0.09);
-    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(var(--white-rgb), 0.09);
+    border: 1px solid rgba(var(--white-rgb), 0.18);
     border-radius: 4px;
-    color: #fff;
+    color: var(--text-inverse);
     font-size: var(--text-base);
     min-width: 0;
 }
 
-.nf-input::placeholder { color: rgba(255,255,255,0.35); }
-.nf-input:focus { outline: none; border-color: rgba(255,255,255,0.45); background: rgba(255,255,255,0.13); }
+.nf-input::placeholder { color: rgba(var(--white-rgb), 0.35); }
+.nf-input:focus { outline: none; border-color: rgba(var(--white-rgb), 0.45); background: rgba(var(--white-rgb), 0.13); }
 
 .nf-pin-setup-form {
     display: flex;
@@ -469,7 +469,7 @@ header {
 
 .language-dropdown:hover {
     border-color: var(--info-dark);
-    box-shadow: 0 4px 8px rgba(6, 182, 212, 0.15);
+    box-shadow: 0 4px 8px rgba(var(--info-rgb), 0.15);
 }
 
 .language-dropdown:focus {
@@ -486,7 +486,7 @@ header {
 
 .theme-dropdown option:checked {
     background: var(--gradient-primary);
-    color: white;
+    color: var(--text-inverse);
 }
 
 .language-dropdown option:checked {
@@ -498,7 +498,7 @@ header {
 .tablink {
     padding: var(--spacing-lg) var(--spacing-2xl);
     border: none;
-    background: var(--bg-light);
+    background: var(--gray-50);
     cursor: pointer;
     border-radius: var(--border-radius);
     transition: var(--transition);
@@ -521,13 +521,13 @@ header {
 }
 
 .tablink:focus-visible {
-    box-shadow: 0 0 0 3px rgba(var(--bg-primary-rgb, 15, 118, 110), 0.24);
+    box-shadow: 0 0 0 3px rgba(var(--bg-primary-rgb), 0.24);
 }
 
 .tablink.active {
     background: var(--gradient-primary);
-    color: white;
-    box-shadow: 0 4px 8px rgba(22, 163, 74, 0.3);
+    color: var(--text-inverse);
+    box-shadow: 0 4px 8px rgba(var(--bg-primary-rgb), 0.3);
 }
 
 /* ==================== CONTENIDO PRINCIPAL ==================== */
@@ -639,15 +639,15 @@ button,
 
 button {
     background: var(--gradient-primary);
-    color: white;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: var(--text-inverse);
+    border: 1px solid rgba(var(--white-rgb), 0.2);
 }
 
 button:hover,
 .btn-periodo:hover,
 .subtab-btn:hover {
     transform: var(--lift-sm);
-    box-shadow: 0 6px 12px rgba(22, 163, 74, 0.3);
+    box-shadow: 0 6px 12px rgba(var(--bg-primary-rgb), 0.3);
 }
 
 button:active,
@@ -669,9 +669,9 @@ button i {
 .btn-periodo.active,
 .subtab-btn.active {
     background: var(--gradient-primary);
-    color: white;
+    color: var(--text-inverse);
     border-color: var(--primary);
-    box-shadow: 0 4px 8px rgba(22, 163, 74, 0.3);
+    box-shadow: 0 4px 8px rgba(var(--bg-primary-rgb), 0.3);
 }
 
 /* Botón de refresh del resumen */
@@ -708,8 +708,8 @@ button i {
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-    color: white;
+    border: 1px solid rgba(var(--white-rgb), 0.2) !important;
+    color: var(--text-inverse);
 }
 
 .btn-editar {
@@ -726,16 +726,16 @@ button i {
 }
 
 .btn-editar:hover {
-    box-shadow: 0 4px 8px rgba(22, 163, 74, 0.3);
+    box-shadow: 0 4px 8px rgba(var(--bg-primary-rgb), 0.3);
 }
 
 .btn-eliminar:hover {
-    box-shadow: 0 4px 8px rgba(239, 68, 68, 0.3);
+    box-shadow: 0 4px 8px rgba(var(--danger-rgb), 0.3);
 }
 
 .btn-success {
-    background: linear-gradient(135deg, #28a745, #20c997) !important;
-    color: white;
+    background: var(--gradient-success) !important;
+    color: var(--text-inverse);
     padding: 8px 12px;
     border: none;
     border-radius: 6px;
@@ -745,7 +745,7 @@ button i {
 
 .btn-success:hover {
     transform: var(--lift-sm);
-    box-shadow: 0 4px 8px rgba(40, 167, 69, 0.3);
+    box-shadow: 0 4px 8px rgba(var(--success-rgb), 0.3);
 }
 
 .btn-editar i,
@@ -817,14 +817,14 @@ textarea:focus {
     border-radius: var(--border-radius);
     font-size: var(--text-base);
     font-weight: 500;
-    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+    box-shadow: 0 0 0 3px rgba(var(--bg-primary-rgb), 0.15);
     transition: var(--transition);
 }
 
 .input-editar-categoria:focus {
     outline: none;
     border-color: var(--primary-dark);
-    box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.2);
+    box-shadow: 0 0 0 3px rgba(var(--bg-primary-dark-rgb), 0.2);
 }
 
 /* ==================== TABLAS ==================== */
@@ -872,9 +872,9 @@ table {
    filas de inputs casi idénticas, una que crea registros y otra que filtra.
    Se le da fondo propio y un icono de embudo en la primera celda. */
 table tr.table-filter-row > td {
-    background: rgba(var(--bg-primary-rgb, 15, 118, 110), 0.055);
-    border-top: 1px solid rgba(var(--bg-primary-rgb, 15, 118, 110), 0.14);
-    border-bottom: 1px solid rgba(var(--bg-primary-rgb, 15, 118, 110), 0.14);
+    background: rgba(var(--bg-primary-rgb), 0.055);
+    border-top: 1px solid rgba(var(--bg-primary-rgb), 0.14);
+    border-bottom: 1px solid rgba(var(--bg-primary-rgb), 0.14);
     padding-top: 0.4rem;
     padding-bottom: 0.4rem;
 }
@@ -892,14 +892,14 @@ table tr.table-filter-row > td:first-child::before {
     top: 50%;
     transform: translateY(-50%);
     font-size: var(--text-xs);
-    color: var(--text-tertiary, #94a3b8);
+    color: var(--text-tertiary);
     pointer-events: none;
 }
 
 table tr.table-filter-row .table-column-filter-control {
     font-size: var(--text-sm);
     padding: 0.35rem 0.5rem;
-    background: var(--bg-white, #fff);
+    background: var(--bg-white);
 }
 
 /* ==================== TABLAS -> TARJETAS EN MÓVIL ====================
@@ -932,7 +932,7 @@ table tr.table-filter-row .table-column-filter-control {
     }
 
     table.table-card-mobile tr.insert-row {
-        background: var(--background-secondary);
+        background: var(--gray-50);
         border-style: dashed;
     }
 
@@ -963,7 +963,7 @@ table tr.table-filter-row .table-column-filter-control {
         margin-bottom: 10px;
         border: 1px dashed var(--border-light);
         border-radius: var(--border-radius);
-        background: var(--background-secondary);
+        background: var(--gray-50);
     }
 
     table.table-card-mobile tr.table-filter-row td.table-filter-cell {
@@ -1027,7 +1027,7 @@ table tr.table-filter-row .table-column-filter-control {
 #tablaCuentaRemunerada th:first-child,
 #tablaCuentaRemunerada td:first-child {
     background: inherit;
-    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.1);
+    box-shadow: 2px 0 4px rgba(var(--gray-900-rgb), 0.1);
     left: 0;
     z-index: 2;
 }
@@ -1042,10 +1042,10 @@ table tr.table-filter-row .table-column-filter-control {
 table th {
     text-align: left;
     font-weight: 700;
-    color: #ffffff;
+    color: var(--text-inverse);
     font-size: var(--text-sm);
     text-transform: uppercase;
-    box-shadow: inset 0 -2px 0 rgba(255, 255, 255, 0.2);
+    box-shadow: inset 0 -2px 0 rgba(var(--white-rgb), 0.2);
     letter-spacing: 0.6px;
 }
 
@@ -1072,7 +1072,7 @@ table tbody {
 
 table tbody tr {
     transition: var(--transition);
-    background: white;
+    background: var(--bg-white);
 }
 
 table tbody tr:hover td {
@@ -1085,7 +1085,7 @@ table tbody tr:nth-child(even) {
 }
 
 table tbody tr:nth-child(even):hover {
-    background: linear-gradient(90deg, rgba(248, 250, 252, 0.8) 0%, var(--light) 100%);
+    background: linear-gradient(90deg, rgba(var(--gray-50-rgb), 0.8) 0%, var(--light) 100%);
 }
 
 table tbody tr:last-child td {
@@ -1093,7 +1093,7 @@ table tbody tr:last-child td {
 }
 
 table tfoot tr {
-    background: linear-gradient(135deg, rgba(248, 250, 252, 0.6) 0%, rgba(236, 236, 245, 0.6) 100%);
+    background: linear-gradient(135deg, rgba(var(--gray-50-rgb), 0.6) 0%, rgba(var(--gray-100-rgb), 0.6) 100%);
     border-top: 3px solid var(--primary);
     font-weight: 700;
 }
@@ -1157,13 +1157,13 @@ table input:focus,
 table select:focus {
     outline: none;
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+    box-shadow: 0 0 0 3px rgba(var(--bg-primary-rgb), 0.15);
     background: var(--light);
 }
 
 /* Icon color helpers — use on <i> inside headings/cards */
-.icon-primary  { color: var(--primary,  #16a34a); }
-.icon-warning  { color: var(--warning,  #eab308); }
+.icon-primary  { color: var(--primary); }
+.icon-warning  { color: var(--warning); }
 
 table tr.success {
     border-left: 4px solid var(--success);
@@ -1199,7 +1199,7 @@ table td strong {
     display: block;
     height: 11px;
     border-radius: 999px;
-    background: linear-gradient(90deg, rgba(148, 163, 184, 0.18) 20%, rgba(203, 213, 225, 0.55) 50%, rgba(148, 163, 184, 0.18) 80%);
+    background: linear-gradient(90deg, rgba(var(--gray-400-rgb), 0.18) 20%, rgba(var(--gray-300-rgb), 0.55) 50%, rgba(var(--gray-400-rgb), 0.18) 80%);
     background-size: 220% 100%;
     animation: skeletonShimmer 1.15s linear infinite;
 }
@@ -1309,7 +1309,7 @@ table tbody tr:hover .nombre-categoria {
     text-align: center;
     font-size: var(--text-md);
     font-weight: 600;
-    color: var(--dark);
+    color: var(--gray-800);
 }
 
 .gcal-nav-btn {
@@ -1398,7 +1398,7 @@ table tbody tr:hover .nombre-categoria {
 .gcal-chip {
     background: var(--bg-primary);
     color: var(--primary-dark);
-    border: 1px solid rgba(22, 163, 74, 0.2);
+    border: 1px solid rgba(var(--bg-primary-rgb), 0.2);
     border-radius: 999px;
     padding: 0.15rem 0.6rem;
     font-size: var(--text-sm);
@@ -1461,8 +1461,8 @@ table tbody tr:hover .nombre-categoria {
 
 .gcal-day.is-today {
     border-color: var(--primary);
-    background: rgba(22, 163, 74, 0.05);
-    box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.12);
+    background: rgba(var(--bg-primary-rgb), 0.05);
+    box-shadow: 0 0 0 2px rgba(var(--bg-primary-rgb), 0.12);
 }
 
 .gcal-day.has-expense {
@@ -1471,7 +1471,7 @@ table tbody tr:hover .nombre-categoria {
 
 .gcal-day.has-expense:not(.is-past):hover {
     border-color: var(--primary);
-    background: rgba(22, 163, 74, 0.06);
+    background: rgba(var(--bg-primary-rgb), 0.06);
     transform: translateY(-2px);
     box-shadow: var(--shadow-sm);
     z-index: 1;
@@ -1681,13 +1681,13 @@ table tbody tr:hover .nombre-categoria {
 }
 
 .gcal-proximo-badge.urgent {
-    background: rgba(239, 68, 68, 0.1);
+    background: rgba(var(--danger-rgb), 0.1);
     color: var(--danger);
 }
 
 .gcal-proximo-badge.soon {
-    background: rgba(234, 179, 8, 0.12);
-    color: #a16207;
+    background: rgba(var(--warning-rgb), 0.12);
+    color: var(--text-warning);
 }
 
 .gcal-proximo-item.urgent .gcal-proximo-date {
@@ -1695,7 +1695,7 @@ table tbody tr:hover .nombre-categoria {
 }
 
 .gcal-proximo-item.soon .gcal-proximo-date {
-    color: #a16207;
+    color: var(--text-warning);
 }
 
 .gcal-proximo-desc {
@@ -1725,7 +1725,7 @@ table tbody tr:hover .nombre-categoria {
 .gcal-day-modal {
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.5);
+    background: var(--overlay);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1753,7 +1753,7 @@ table tbody tr:hover .nombre-categoria {
 .gcal-day-modal-header h4 {
     font-size: var(--text-base);
     font-weight: 600;
-    color: var(--dark);
+    color: var(--gray-800);
     margin: 0;
 }
 
@@ -1770,7 +1770,7 @@ table tbody tr:hover .nombre-categoria {
 
 .gcal-day-modal-close:hover {
     color: var(--danger);
-    background: rgba(239, 68, 68, 0.08);
+    background: rgba(var(--danger-rgb), 0.08);
 }
 
 .gcal-day-modal-body {
