@@ -9,28 +9,27 @@ const yahooFinance = new YahooFinance({
     validation: { logErrors: false, logOptionsErrors: false }
 });
 const logger = require('../utils/logger');
+const { crearCache } = require('../utils/ttlCache');
 
-// Caché de tasa de cambio USD->EUR (se actualiza cada hora)
-let exchangeRate = 0.92;
-let exchangeRateTime = 0;
-const CACHE_DURATION = 60 * 60 * 1000; // 1 hora
+const MINUTO = 60 * 1000;
 
-// Cachés en memoria para precios e históricos
-const PRICE_CACHE_DURATION = 5 * 60 * 1000; // 5 minutos
-const HISTORY_CACHE_DURATION = 30 * 60 * 1000; // 30 minutos
-const METADATA_CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 horas
-const priceCache = new Map();
-const historicalCache = new Map();
-const metadataCache = new Map();
+// Cachés en memoria (ARQ-14). Las entradas caducadas de precios, históricos y
+// tipos de cambio se usan de respaldo si el proveedor falla.
+// Tipos de cambio por par "USD->EUR" (CAL-05: antes solo USD→EUR).
+const fxCache = crearCache({ ttlMs: 60 * MINUTO, max: 50 });
+// Respaldo si nunca se ha podido descargar USD→EUR.
+const USD_EUR_RESPALDO = 0.92;
+const priceCache = crearCache({ ttlMs: 5 * MINUTO, max: 500 });
+const historicalCache = crearCache({ ttlMs: 30 * MINUTO, max: 200 });
+const metadataCache = crearCache({ ttlMs: 24 * 60 * MINUTO, max: 500 });
 // Deduplicación de peticiones históricas en vuelo (evita llamadas paralelas duplicadas al mismo ticker)
 const historicalInFlight = new Map();
 // Igual que historicalInFlight pero para getAssetPrice (evita fetches duplicados cuando
 // varios paneles piden el precio del mismo ticker no cacheado al mismo tiempo)
 const priceInFlight = new Map();
 
-// Control de ruido de logs para tickers inválidos/no disponibles
-const failedTickerLogCache = new Map();
-const FAILED_TICKER_LOG_TTL = 10 * 60 * 1000; // 10 minutos
+// Control de ruido de logs: un aviso por ticker fallido cada 10 minutos.
+const failedTickerLogCache = crearCache({ ttlMs: 10 * MINUTO, max: 500 });
 
 const EXCHANGE_SUFFIXES = ['.F', '.DE', '.MI', '.PA', '.AS', '.MC', '.L', '.SW', '.BR', '.AT', '.BE', '.HK'];
 
@@ -72,13 +71,9 @@ const STOOQ_MARKET_MAP = {
 };
 
 function shouldLogTickerFailure(ticker) {
-    const now = Date.now();
-    const last = failedTickerLogCache.get(ticker) || 0;
-    if (now - last > FAILED_TICKER_LOG_TTL) {
-        failedTickerLogCache.set(ticker, now);
-        return true;
-    }
-    return false;
+    if (failedTickerLogCache.obtener(ticker)) return false;
+    failedTickerLogCache.guardar(ticker, true);
+    return true;
 }
 
 function normalizeCurrencyCode(currency) {
@@ -462,33 +457,6 @@ function buildHistoricalCacheKey(ticker, period) {
     return `${ticker}::${period}`;
 }
 
-function getFreshCacheEntry(cacheMap, key, ttlMs) {
-    const entry = cacheMap.get(key);
-    if (!entry) {
-        return null;
-    }
-
-    const now = Date.now();
-    if ((now - entry.savedAt) <= ttlMs) {
-        return entry;
-    }
-
-    return null;
-}
-
-function getAnyCacheEntry(cacheMap, key) {
-    return cacheMap.get(key) || null;
-}
-
-function setCacheEntry(cacheMap, key, value) {
-    const entry = {
-        value,
-        savedAt: Date.now()
-    };
-    cacheMap.set(key, entry);
-    return entry;
-}
-
 function addCacheMetadata(payload, cacheEntry, cacheStatus, mensaje) {
     const response = {
         ...payload,
@@ -510,45 +478,40 @@ function addCacheMetadata(payload, cacheEntry, cacheStatus, mensaje) {
 /**
  * Obtiene la tasa de cambio USD a EUR
  */
-async function obtenerTasaCambio() {
-    const base = arguments[0] || 'USD';
-    const target = arguments[1] || 'EUR';
-
+/**
+ * Tipo de cambio base → target. Caché de 1 h por par; si la descarga falla se
+ * usa el último valor conocido de ese par (aunque esté caducado) y, para
+ * USD→EUR, un respaldo fijo. Devuelve null si no hay ningún valor.
+ */
+async function obtenerTasaCambio(base = 'USD', target = 'EUR') {
     const normalizedBase = normalizeCurrencyCode(base) || 'USD';
     const normalizedTarget = normalizeCurrencyCode(target) || 'EUR';
+    if (normalizedBase === normalizedTarget) return 1;
 
-    if (normalizedBase === normalizedTarget) {
-        return 1;
-    }
-
-    const ahora = Date.now();
     const cacheKey = `${normalizedBase}->${normalizedTarget}`;
-
-    if (cacheKey === 'USD->EUR' && exchangeRate > 0 && (ahora - exchangeRateTime) < CACHE_DURATION) {
-        return exchangeRate;
-    }
+    const vigente = fxCache.obtener(cacheKey);
+    if (vigente !== undefined) return vigente;
 
     try {
-        const response = await fetch(`https://api.exchangerate-api.com/v4/latest/${encodeURIComponent(normalizedBase)}`);
+        const response = await fetch(
+            `https://api.exchangerate-api.com/v4/latest/${encodeURIComponent(normalizedBase)}`,
+            { signal: AbortSignal.timeout(8000) }
+        );
+        if (response.ok === false) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         const rate = Number(data?.rates?.[normalizedTarget]);
         if (Number.isFinite(rate) && rate > 0) {
-            if (cacheKey === 'USD->EUR') {
-                exchangeRate = rate;
-                exchangeRateTime = ahora;
-            }
+            fxCache.guardar(cacheKey, rate);
             logger.info(`FX rate updated: 1 ${normalizedBase} = ${rate} ${normalizedTarget}`);
             return rate;
         }
     } catch (e) {
-        logger.warn(`FX rate fetch failed for ${normalizedBase}->${normalizedTarget}: ${e.message}`);
+        logger.warn(`FX rate fetch failed for ${cacheKey}: ${e.message}`);
     }
 
-    if (cacheKey === 'USD->EUR') {
-        return exchangeRate;
-    }
-
-    return null;
+    const anterior = fxCache.entrada(cacheKey, { aunCaducada: true });
+    if (anterior) return anterior.value;
+    return cacheKey === 'USD->EUR' ? USD_EUR_RESPALDO : null;
 }
 
 async function convertPriceToEUR(amount, currency) {
@@ -581,7 +544,7 @@ async function getAssetPrice(ticker) {
     }
 
     const priceCacheKey = normalizedTicker;
-    const freshCache = getFreshCacheEntry(priceCache, priceCacheKey, PRICE_CACHE_DURATION);
+    const freshCache = priceCache.entrada(priceCacheKey);
     if (freshCache) {
         return addCacheMetadata(freshCache.value, freshCache, 'cache-hit');
     }
@@ -602,7 +565,7 @@ async function getAssetPrice(ticker) {
 async function _doFetchAssetPrice(normalizedTicker, priceCacheKey) {
     const resolved = await quoteFirstAvailablePrice(normalizedTicker);
     if (!resolved) {
-        const staleCache = getAnyCacheEntry(priceCache, priceCacheKey);
+        const staleCache = priceCache.entrada(priceCacheKey, { aunCaducada: true });
         if (staleCache) {
             logger.warn(`using stale price cache for ${normalizedTicker} (provider failure)`);
             return addCacheMetadata(
@@ -618,7 +581,7 @@ async function _doFetchAssetPrice(normalizedTicker, priceCacheKey) {
     const sourceCurrency = normalizeCurrencyCode(resolved.quote?.currency || 'USD') || 'USD';
     const priceEUR = await convertPriceToEUR(resolved.marketPrice, sourceCurrency);
     if (!Number.isFinite(priceEUR) || priceEUR <= 0) {
-        const staleCache = getAnyCacheEntry(priceCache, priceCacheKey);
+        const staleCache = priceCache.entrada(priceCacheKey, { aunCaducada: true });
         if (staleCache) {
             logger.warn(`using stale price cache for ${normalizedTicker} (conversion failure)`);
             return addCacheMetadata(
@@ -644,7 +607,7 @@ async function _doFetchAssetPrice(normalizedTicker, priceCacheKey) {
         originalCurrency: sourceCurrency
     };
 
-    const savedEntry = setCacheEntry(priceCache, priceCacheKey, payload);
+    const savedEntry = priceCache.guardar(priceCacheKey, payload);
     return addCacheMetadata(payload, savedEntry, 'live');
 }
 
@@ -661,7 +624,7 @@ async function getHistoricalData(ticker, period = '1y') {
     }
 
     const historyCacheKey = buildHistoricalCacheKey(normalizedTicker, period);
-    const freshCache = getFreshCacheEntry(historicalCache, historyCacheKey, HISTORY_CACHE_DURATION);
+    const freshCache = historicalCache.entrada(historyCacheKey);
     if (freshCache) {
         return addCacheMetadata(freshCache.value, freshCache, 'cache-hit');
     }
@@ -830,10 +793,10 @@ async function _doFetchHistoricalData(normalizedTicker, period, historyCacheKey)
             data: historicalData
         };
 
-        const savedEntry = setCacheEntry(historicalCache, historyCacheKey, payload);
+        const savedEntry = historicalCache.guardar(historyCacheKey, payload);
         return addCacheMetadata(payload, savedEntry, 'live');
     } catch (error) {
-        const staleCache = getAnyCacheEntry(historicalCache, historyCacheKey);
+        const staleCache = historicalCache.entrada(historyCacheKey, { aunCaducada: true });
         if (staleCache) {
             logger.warn(`using stale history cache for ${normalizedTicker} (${period}) (provider failure)`);
             return addCacheMetadata(
@@ -869,7 +832,9 @@ async function getDividendEvents(ticker, startDate) {
         sourceCurrency = normalizeCurrencyCode(quote?.currency || 'USD') || 'USD';
         tasa = sourceCurrency === 'EUR' ? 1 : await obtenerTasaCambio(sourceCurrency, 'EUR');
         if (!Number.isFinite(tasa) || tasa <= 0) tasa = 1;
-    } catch (_) {}
+    } catch (err) {
+        logger.warn(`dividendos de ${normalizedTicker}: divisa desconocida, se asume USD sin convertir:`, err.message);
+    }
 
     for (const candidate of candidates) {
         try {
@@ -892,7 +857,9 @@ async function getDividendEvents(ticker, startDate) {
                 });
 
             if (events.length > 0) return { events, resolvedTicker: candidate };
-        } catch (_) {}
+        } catch (err) {
+            logger.debug(`dividendos: candidato ${candidate} sin datos:`, err.message);
+        }
     }
     return { events: [], resolvedTicker: normalizedTicker };
 }
@@ -915,8 +882,8 @@ async function getAssetMetadata(ticker) {
     const normalizedTicker = String(ticker || '').trim().toUpperCase();
     if (!normalizedTicker) return { sector: null, tipo_activo: null };
 
-    const cached = metadataCache.get(normalizedTicker);
-    if (cached && Date.now() - cached.ts < METADATA_CACHE_DURATION) return cached.value;
+    const cached = metadataCache.obtener(normalizedTicker);
+    if (cached) return cached;
 
     try {
         const candidates = buildTickerCandidates(normalizedTicker);
@@ -929,14 +896,18 @@ async function getAssetMetadata(ticker) {
                 const rawType = (summary?.price?.quoteType || '').toUpperCase();
                 const tipo_activo = QUOTE_TYPE_MAP[rawType] || (rawType ? 'otro' : null);
                 const value = { sector, tipo_activo };
-                metadataCache.set(normalizedTicker, { ts: Date.now(), value });
+                metadataCache.guardar(normalizedTicker, value);
                 return value;
-            } catch (_) {}
+            } catch (err) {
+                logger.debug(`metadatos: candidato ${candidate} sin datos:`, err.message);
+            }
         }
-    } catch (_) {}
+    } catch (err) {
+        logger.warn(`metadatos de ${normalizedTicker} no disponibles:`, err.message);
+    }
 
     const fallback = { sector: null, tipo_activo: null };
-    metadataCache.set(normalizedTicker, { ts: Date.now(), value: fallback });
+    metadataCache.guardar(normalizedTicker, fallback);
     return fallback;
 }
 

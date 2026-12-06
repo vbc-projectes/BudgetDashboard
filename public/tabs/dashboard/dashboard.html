@@ -1,0 +1,120 @@
+<section id="dashboard" class="dashboard-container">
+  <div class="dashboard-header">
+    <!-- FILTROS MEJORADOS -->
+    <div class="filtros-dashboard">
+      <!-- FILTROS PERSONALIZADOS -->
+      <div class="filtro-group">
+        <label for="dashDesde" data-i18n="dashboard.desde">Desde:</label>
+        <input type="date" id="dashDesde" class="date-input" data-i18n-placeholder="dashboard.desdeDate">
+      </div>
+      <div class="filtro-group">
+        <label for="dashHasta" data-i18n="dashboard.hasta">Hasta:</label>
+        <input type="date" id="dashHasta" class="date-input" data-i18n-placeholder="dashboard.hastaDate">
+      </div>
+
+      <div class="filtro-group">
+        <label for="dashboardToggleReal" data-i18n="dashboard.mostrarReales">Mostrar reales:</label>
+        <input type="checkbox" id="dashboardToggleReal" class="checkbox-input">
+      </div>
+
+      <div class="filtro-group date-slider-group">
+        <div class="date-slider-header">
+          <span class="date-slider-value">
+            <span data-i18n="dashboard.desde">Desde:</span>
+            <span id="sliderDesdeLabel">-</span>
+          </span>
+          <span class="date-slider-sep">•</span>
+          <span class="date-slider-value">
+            <span data-i18n="dashboard.hasta">Hasta:</span>
+            <span id="sliderHastaLabel">-</span>
+          </span>
+        </div>
+        <div id="dashboardDateRangeSlider" class="date-range-slider"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <section class="dashboard-kpis" aria-label="Resumen del periodo">
+    <article class="dashboard-kpi kpi-1">
+      <p class="dashboard-kpi-label" data-i18n="dashboard.totalIngresos">Total Ingreso</p>
+      <p class="dashboard-kpi-value" id="dashKpiIngresos">€0,00</p>
+      <div class="dashboard-kpi-sparkline">
+        <canvas id="dashSparkIngresos"></canvas>
+      </div>
+      <p class="dashboard-kpi-meta" id="dashKpiPeriodoIngresos">Periodo activo</p>
+      <p class="dashboard-kpi-delta" id="dashKpiDeltaIngresos">Sin comparativa</p>
+    </article>
+
+    <article class="dashboard-kpi kpi-4">
+      <p class="dashboard-kpi-label" data-i18n="dashboard.ingresoNeto">Ingresos Netos</p>
+      <p class="dashboard-kpi-value" id="dashKpiNeto">€0,00</p>
+      <div class="dashboard-kpi-sparkline">
+        <canvas id="dashSparkNeto"></canvas>
+      </div>
+      <p class="dashboard-kpi-meta" id="dashKpiPeriodoNeto">Periodo activo</p>
+      <p class="dashboard-kpi-delta" id="dashKpiDeltaNeto">Sin comparativa</p>
+    </article>
+
+    <article class="dashboard-kpi kpi-2">
+      <p class="dashboard-kpi-label" data-i18n="dashboard.gastosImpuestosOtros">Total Gastos + Impuestos (otros)</p>
+      <p class="dashboard-kpi-value" id="dashKpiGastos">€0,00</p>
+      <div class="dashboard-kpi-sparkline">
+        <canvas id="dashSparkGastos"></canvas>
+      </div>
+      <p class="dashboard-kpi-meta" id="dashKpiPeriodoGastos">Periodo activo</p>
+      <p class="dashboard-kpi-delta" id="dashKpiDeltaGastos">Sin comparativa</p>
+    </article>
+
+    <article class="dashboard-kpi kpi-3">
+      <p class="dashboard-kpi-label" data-i18n="dashboard.ahorros">Ahorros</p>
+      <p class="dashboard-kpi-value" id="dashKpiAhorros">€0,00</p>
+      <div class="dashboard-kpi-sparkline">
+        <canvas id="dashSparkAhorros"></canvas>
+      </div>
+      <p class="dashboard-kpi-meta" id="dashKpiRatio">0%</p>
+      <p class="dashboard-kpi-delta" id="dashKpiDeltaAhorros">Sin comparativa</p>
+    </article>
+  </section>
+
+  <!-- GRID DE GRÁFICOS -->
+  <div class="dashboard-grid">
+    <!-- Loader mientras se cargan los gráficos -->
+    <div class="dashboard-loader" hidden id="dashboardLoader">
+      <div class="loader-spinner"></div>
+      <p data-i18n="dashboard.cargando">Cargando gráficos...</p>
+    </div>
+    
+    <!-- Fila 1: Totales y Porcentajes -->
+    <div class="chart-card card-primary chart-internal-header chart-ingresos-main">
+      <canvas id="chartTotales"></canvas>
+    </div>
+
+    <div class="chart-card card-info chart-internal-header chart-porcentajes-side">
+      <div id="chartPorcentajes" class="porcentajes-3d" aria-label="Porcentajes bruto y neto"></div>
+    </div>
+
+  <!-- Fila 2 -->
+  <div class="chart-card card-warning full-width">
+    <div class="chart-header">
+      <h3 data-i18n="dashboard.gastosMesCategoria"><i class="fas fa-chart-bar icon-warning"></i> Gastos por Mes</h3>
+      <select id="filtroGastoCategoria" class="filtro-categoria" data-i18n="dashboard.todasCategorias">
+        <option value="" data-i18n="dashboard.todasCategorias">Todas las categorías</option>
+      </select>
+    </div>
+    <canvas id="chartGastosMes"></canvas>
+  </div>
+
+
+    <!-- Fila 4: Distribución por categoría -->
+    <div class="chart-card  third-width">
+      <h3 data-i18n="dashboard.ingresosPorCategoria"><i class="fas fa-tag icon-primary"></i> Ingresos por Categoría</h3>
+      <div id="chartIngresosCategoria" class="inicio-categorias-list"></div>
+    </div>
+
+    <div class="chart-card third-width">
+      <h3 data-i18n="dashboard.gastosPorCategoria"><i class="fas fa-tag icon-warning"></i> Gastos por Categoría</h3>
+      <div id="chartGastosCategoria" class="inicio-categorias-list"></div>
+    </div>
+  </div>
+</section>

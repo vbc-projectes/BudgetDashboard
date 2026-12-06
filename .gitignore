@@ -1,22 +1,29 @@
+# Dependencias y builds
 node_modules/
 dist/
 win-unpacked/
-documentacion/
-uploads/
-tests/
-usuarios/
+build/
 *.blockmap
-*.log
 *.dll
 *.dmg
-.vs/
-# Base de datos de usuario
+
+# Artefactos generados
+coverage/
+*.log
+server-out.txt
+server-err.txt
+
+# Datos de usuario (nunca versionar)
+usuarios/
+uploads/
 finanzas.db
+finanzas.sample.db
+
+# Notas locales de build
 commandosBuild.txt
 commandosBuild.sh
 comandosBuild.txt
-scriptVersion.js
 
+# IDE / herramientas locales
+.vs/
 .github/prompts/
-
-CLAUDE.md

@@ -1,11 +1,17 @@
+/* Disposición de la aplicación (barra lateral, barra de título, contenido) y
+   piezas propias de las pestañas: Inicio, Ajustes, Inversiones, selección de
+   conceptos, fraccionar gasto y buscador de tablas. Cada selector tiene aquí
+   su única regla: no se reescriben reglas de 01-03 (si hace falta cambiar una,
+   se cambia en su sitio). */
+
 /* ==================== INVERSIONES — KPI CARDS ==================== */
 .kpi-card {
     display: inline-flex;
     flex-direction: column;
     gap: 4px;
-    background: var(--bg-white, #fff);
-    border: 1px solid var(--border-light, #e0e0e0);
-    border-radius: var(--border-radius, 8px);
+    background: var(--bg-white);
+    border: 1px solid var(--border-light);
+    border-radius: var(--border-radius);
     padding: 10px 16px;
     min-width: 110px;
 }
@@ -15,41 +21,39 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    color: var(--text-secondary, #475569);
+    color: var(--text-secondary);
 }
 
 .kpi-value {
     font-size: var(--text-md);
     font-weight: 700;
-    color: var(--text-primary, #333);
+    color: var(--text-primary);
 }
 
 /* Period selector buttons inside chart cards */
 .inv-period-btn {
-    padding: 5px 12px !important;
-    min-height: 30px !important;
-    font-size: var(--text-sm) !important;
-    background: #f3f4f6 !important;
-    color: var(--text-secondary, #475569) !important;
-    border: 1px solid #d1d5db !important;
-    border-radius: 6px !important;
+    padding: 5px 12px;
+    min-height: 30px;
+    font-size: var(--text-sm);
+    background: var(--gray-100);
+    color: var(--text-secondary);
+    border: 1px solid var(--gray-300);
+    border-radius: 6px;
     font-weight: 600;
 }
 
 .inv-period-btn:hover {
-    background: #e5e7eb !important;
-    box-shadow: none !important;
-    transform: none !important;
+    background: var(--gray-200);
+    box-shadow: none;
+    transform: none;
 }
 
 .inv-period-btn.active {
-    background: var(--gradient-primary) !important;
-    color: #fff !important;
-    border-color: var(--primary, #16a34a) !important;
-    box-shadow: 0 2px 6px rgba(22, 163, 74, 0.3) !important;
+    background: var(--gradient-primary);
+    color: var(--text-inverse);
+    border-color: var(--primary);
+    box-shadow: 0 2px 6px rgba(var(--bg-primary-rgb), 0.3);
 }
-
-/* Chart section cards — white background */
 /* Tablas de ranking del Resumen: antes tenían max-height:260px en línea, que
    no era múltiplo de la altura de fila y cortaba la última por la mitad,
    pareciendo un fallo de render en vez de una zona desplazable. Se ajusta a
@@ -69,14 +73,14 @@
     right: 0;
     height: 22px;
     margin-top: -22px;
-    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.95));
+    background: linear-gradient(to bottom, rgba(var(--white-rgb), 0), rgba(var(--white-rgb), 0.95));
     pointer-events: none;
     z-index: 2;
 }
 
 .inv-chart-card {
-    background: #fff;
-    border: 1px solid var(--border-light, #e0e0e0);
+    background: var(--bg-white);
+    border: 1px solid var(--border-light);
     border-radius: 8px;
     padding: 16px;
     min-width: 0;
@@ -86,7 +90,28 @@
 .inv-2col-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
     min-width: 0;
+}
+
+@media (max-width: 980px) {
+
+    .inv-2col-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Resultado del periodo sobre el gráfico de evolución */
+.inv-evol-resumen {
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.inv-evol-etiqueta {
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--text-primary);
 }
 
 .inv-chart-card h4 {
@@ -94,7 +119,7 @@
     font-size: var(--text-sm);
     text-transform: uppercase;
     letter-spacing: 0.4px;
-    color: var(--text-secondary, #475569);
+    color: var(--text-secondary);
 }
 
 /* Ranking tables inside Resumen subtab */
@@ -110,17 +135,17 @@
     font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.3px;
-    color: var(--text-tertiary, #64748b);
-    border-bottom: 1px solid var(--border-light, #e0e0e0);
+    color: var(--text-tertiary);
+    border-bottom: 1px solid var(--border-light);
     white-space: nowrap;
 }
 .res-ranking-table td {
     padding: 7px 8px;
-    border-bottom: 1px solid #f3f4f6;
+    border-bottom: 1px solid var(--gray-100);
     vertical-align: top;
 }
 .res-ranking-table tr:last-child td { border-bottom: none; }
-.res-ranking-table tr:hover td { background: #f8f9fa; }
+.res-ranking-table tr:hover td { background: var(--gray-50); }
 
 /* ==================== LAYOUT SIDEBAR APP ==================== */
 .app-layout {
@@ -133,10 +158,7 @@
     top: 0;
     left: 0;
     bottom: 0;
-    width: 68px;
     height: 100vh;
-    background: #121417;
-    border-right: 1px solid rgba(255, 255, 255, 0.06);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -144,34 +166,13 @@
     padding: 0.7rem 0.4rem;
     gap: 0.5rem;
     box-shadow: var(--shadow-lg);
-    z-index: 100;
+    z-index: var(--z-barra-lateral);
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
-}
-
-.sidebar-logo {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg, #22c55e 0%, #10b981 100%);
-    color: #04140c;
-    font-size: var(--text-lg);
-    box-shadow: 0 8px 18px rgba(34, 197, 94, 0.35);
-}
-
-.sidebar-logo-btn {
-    border: 0;
-    cursor: pointer;
-    font: inherit;
-}
-
-.sidebar-logo-btn:focus-visible {
-    outline: 2px solid rgba(255, 255, 255, 0.95);
-    outline-offset: 2px;
+    border-right: 1px solid rgba(var(--gray-400-rgb), 0.22);
+    width: 74px;
+    background: var(--gradient-sidebar);
 }
 
 .sidebar-nav {
@@ -187,19 +188,19 @@
 .sidebar .tablink,
 .sidebar-info-btn,
 .sidebar-user-btn {
-    width: 46px;
-    height: 46px;
     padding: 0;
     border: 0;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.05);
-    color: #d1d5db;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     transition: var(--transition);
     box-shadow: none;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--border-radius-lg);
+    background: rgba(var(--gray-400-rgb), 0.14);
+    color: var(--gray-200);
 }
 
 .sidebar .tablink i,
@@ -212,18 +213,18 @@
 .sidebar .tablink:hover,
 .sidebar-info-btn:hover,
 .sidebar-user-btn:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
+    background: rgba(var(--white-rgb), 0.12);
+    color: var(--text-inverse);
     transform: var(--lift-sm);
 }
 
 .sidebar .tablink.active {
-    background: var(--gradient-primary);
-    color: #ffffff;
-    box-shadow: 0 10px 20px var(--bg-primary-dark);
-    border: 1px solid var(--primary-dark);
+    color: var(--text-inverse);
     transform: translateY(-1px) scale(1.07);
     animation: sidebarTabActivate 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    border: 1px solid rgba(var(--white-rgb), 0.28);
+    background: var(--gradient-primary);
+    box-shadow: 0 10px 22px rgba(var(--bg-primary-rgb), 0.35);
 }
 
 @keyframes sidebarTabActivate {
@@ -242,11 +243,11 @@
 
 
 .app-body {
-    margin-left: 68px;
-    margin-top: 34px;
-    min-height: calc(100vh - 34px);
     min-width: 0;
     overflow-y: auto;
+    margin-left: 74px;
+    margin-top: 40px;
+    min-height: calc(100vh - 40px);
 }
 
 .no-titlebar .app-body {
@@ -261,7 +262,7 @@
     left: 69px;
     right: 0;
     height: 3px;
-    z-index: 99;
+    z-index: var(--z-barra-progreso);
     pointer-events: none;
     overflow: hidden;
 }
@@ -273,7 +274,7 @@
 #tab-progress-bar-inner {
     height: 100%;
     width: 0;
-    background: linear-gradient(90deg, var(--primary) 0%, var(--success) 60%, #86efac 100%);
+    background: linear-gradient(90deg, var(--primary) 0%, var(--success) 60%, rgba(var(--success-rgb), 0.5) 100%);
     border-radius: 0 2px 2px 0;
     opacity: 0;
     transition: none;
@@ -300,17 +301,17 @@
 .window-titlebar {
     position: fixed;
     top: 0;
-    left: 68px;
     right: 0;
-    z-index: 130;
-    height: 34px;
+    z-index: var(--z-barra-titulo);
     display: flex;
     justify-content: flex-end;
     align-items: center;
     padding: 0 4px;
-    background: linear-gradient(135deg, rgba(var(--bg-primary-rgb),0.85) 0%, rgba(var(--bg-primary-dark-rgb),0.85) 100%);
-    border-bottom: 1px solid transparent;
     -webkit-app-region: drag;
+    left: 74px;
+    height: 40px;
+    border-bottom: 1px solid rgba(var(--gray-400-rgb), 0.2);
+    background: linear-gradient(120deg, rgba(var(--bg-primary-rgb), 0.12) 0%, rgba(var(--bg-primary-dark-rgb), 0.2) 100%);
 }
 
 .window-controls {
@@ -341,17 +342,11 @@
 
 .window-control-close:hover {
     background: var(--danger);
-    color: #ffffff;
+    color: var(--text-inverse);
 }
 
 .window-control-btn i {
     font-size: var(--text-sm);
-}
-
-main {
-    max-width: none;
-    margin: 0;
-    min-height: 100%;
 }
 
 .inicio-landing {
@@ -378,33 +373,34 @@ main {
 
 .inicio-cards-grid {
     display: grid;
-    gap: 1rem;
-    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-columns: minmax(260px, 1.7fr) minmax(210px, 1fr) minmax(210px, 1fr);
+    gap: 1.1rem;
 }
 
 .inicio-card {
-    border-radius: 16px;
     padding: 1.1rem;
     box-shadow: var(--shadow-sm);
     min-height: 170px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    border-radius: 16px;
+    border: 1px solid rgba(var(--gray-400-rgb), 0.24);
 }
 
 .inicio-card-dark {
     background: var(--gradient-primary);
-    color: #fff;
+    color: var(--text-inverse);
 }
 
 .inicio-card-green {
     background: var(--gradient-success);
-    color: #fff;
+    color: var(--text-inverse);
 }
 
 .inicio-card-red {
     background: var(--gradient-danger);
-    color: #fff;
+    color: var(--text-inverse);
 }
 
 .inicio-card-label {
@@ -445,13 +441,13 @@ main {
 }
 
 .inicio-delta.pos {
-    background: rgba(34, 197, 94, 0.85);
-    color: #fff;
+    background: rgba(var(--success-rgb), 0.85);
+    color: var(--text-inverse);
 }
 
 .inicio-delta.neg {
-    background: rgba(239, 68, 68, 0.75);
-    color: #fff;
+    background: rgba(var(--danger-rgb), 0.75);
+    color: var(--text-inverse);
 }
 
 .inicio-mini-grid {
@@ -461,17 +457,15 @@ main {
 }
 
 .inicio-mini-card {
-    background: var(--bg-white);
-    border: 1px solid var(--border-light);
-    border-radius: var(--border-radius-lg);
     padding: 1rem;
     box-shadow: var(--shadow-sm);
 }
 
-.inicio-mini-card-gold {
+/* Con las dos clases para ganar al fondo común de las tarjetas (SUPERFICIE COMÚN) */
+.inicio-mini-card.inicio-mini-card-gold {
     background: var(--gradient-warning);
     border-color: transparent;
-    color: #1a1000;
+    color: var(--text-on-warning);
 }
 
 .inicio-mini-value {
@@ -479,28 +473,6 @@ main {
     font-size: var(--text-xl);
     line-height: 1.1;
     font-weight: 800;
-}
-
-.inicio-hucha-split {
-    display: flex;
-    align-items: baseline;
-    gap: 0.4rem;
-}
-
-.inicio-hucha-separator {
-    opacity: 0.35;
-    font-weight: 400;
-    font-size: var(--text-lg);
-}
-
-.inicio-sub-huchas-value {
-    font-size: var(--text-lg);
-    font-weight: 700;
-    opacity: 0.75;
-}
-
-.inicio-sub-huchas-list {
-    margin-top: 0.4rem;
 }
 
 .inicio-hucha-columns {
@@ -519,7 +491,7 @@ main {
     display: flex;
     flex-direction: column;
     gap: 0.15rem;
-    border-left: 2px solid rgba(0,0,0,0.12);
+    border-left: 2px solid rgba(var(--gray-900-rgb), 0.12);
     padding-left: 0.75rem;
     min-width: 0;
 }
@@ -556,10 +528,16 @@ main {
     grid-template-columns: 1fr 1fr;
 }
 
+@media (max-width: 980px) {
+
+    .inicio-cards-grid,
+    .inicio-mini-grid,
+    .inicio-panels-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 .inicio-panel {
-    background: var(--bg-white);
-    border-radius: 16px;
-    border: 1px solid var(--border-light);
     padding: 1rem;
     min-height: 290px;
     box-shadow: var(--shadow-sm);
@@ -574,7 +552,7 @@ main {
 
 .inicio-panel p {
     margin: 0.2rem 0 0.8rem;
-    color: #6b7280;
+    color: var(--text-muted);
     font-size: var(--text-base);
 }
 
@@ -597,8 +575,8 @@ main {
 }
 
 .inicio-proximos-panel h3 {
-    font-size: var(--text-base) !important;
-    font-weight: 600 !important;
+    font-size: var(--text-base);
+    font-weight: 600;
     color: var(--text-secondary);
     display: flex;
     align-items: center;
@@ -677,30 +655,31 @@ main {
 
 .inicio-categoria-name {
     font-size: var(--text-base);
-    color: #1f2937;
+    color: var(--text-primary);
 }
 
 .inicio-categoria-bar-wrap {
     width: 100%;
     height: 6px;
     border-radius: 999px;
-    background: #e5e7eb;
+    background: var(--gray-200);
     overflow: hidden;
 }
 
 .inicio-categoria-bar {
     height: 100%;
     border-radius: inherit;
+    background: var(--color, var(--primary));
 }
 
 .inicio-categoria-pct {
     font-size: var(--text-sm);
     font-weight: 700;
-    color: #374151;
+    color: var(--text-secondary);
 }
 
 .inicio-empty {
-    color: #6b7280;
+    color: var(--text-muted);
     font-size: var(--text-base);
 }
 
@@ -817,25 +796,21 @@ main {
 .metrics-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.45);
+    background: var(--overlay);
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1200;
+    z-index: var(--z-superpuesto);
     padding: 1.25rem;
-}
-
-.metrics-overlay.hidden {
-    display: none;
 }
 
 .metrics-card {
     width: min(920px, 100%);
     max-height: 85vh;
-    background: #ffffff;
+    background: var(--bg-white);
     border-radius: 16px;
-    border: 1px solid rgba(15, 23, 42, 0.08);
-    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+    border: 1px solid rgba(var(--gray-900-rgb), 0.08);
+    box-shadow: 0 18px 40px rgba(var(--gray-900-rgb), 0.28);
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -846,40 +821,40 @@ main {
     align-items: center;
     justify-content: space-between;
     padding: 1rem 1.25rem;
-    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-    background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+    border-bottom: 1px solid rgba(var(--gray-900-rgb), 0.08);
+    background: var(--gradient-surface);
 }
 
 .metrics-card-header h2 {
     margin: 0;
     font-size: var(--text-md);
     font-weight: 700;
-    color: #0f172a;
+    color: var(--gray-900);
 }
 
 .metrics-close-btn {
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    border: 1px solid rgba(15, 23, 42, 0.18);
-    background: #ffffff;
-    color: #1e293b;
+    border: 1px solid rgba(var(--gray-900-rgb), 0.18);
+    background: var(--bg-white);
+    color: var(--text-primary);
     cursor: pointer;
 }
 
 .metrics-close-btn:hover {
-    background: #f1f5f9;
+    background: var(--gray-100);
 }
 
 .metrics-card-body {
     padding: 1.1rem 1.25rem 1.2rem;
     overflow: auto;
-    color: #0f172a;
+    color: var(--gray-900);
 }
 
 .metrics-card-body p {
     margin: 0 0 1rem;
-    color: #334155;
+    color: var(--text-secondary);
 }
 
 .metrics-card-body h3 {
@@ -905,17 +880,15 @@ main {
         left: 0;
         right: 0;
         bottom: 0;
-        width: 100%;
-        height: 66px;
         flex-direction: row;
         padding: 0 0.4rem;
         gap: 0.4rem;
-        border-right: none;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .sidebar-logo {
-        display: none;
+        border-top: 1px solid rgba(var(--gray-400-rgb), 0.3);
+        width: 100%;
+        height: 72px;
+        border-right: 0;
+        background: linear-gradient(160deg, rgba(var(--bg-primary-dark-rgb), 0.95) 0%, rgba(var(--bg-primary-rgb), 0.88) 100%);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
     }
     .metrics-overlay {
         padding: 0.75rem;
@@ -956,10 +929,31 @@ main {
     .sidebar .tablink,
     .sidebar-info-btn,
     .sidebar-user-btn {
-        width: 40px;
-        height: 40px;
-        border-radius: 10px;
         flex-shrink: 0;
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+    }
+
+    .app-body {
+        margin-left: 0;
+        margin-top: 40px;
+        margin-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .window-titlebar {
+        left: 0;
+    }
+
+    #tab-progress-bar {
+        top: 40px;
+        left: 0;
+    }
+
+    .no-titlebar #tab-progress-bar {
+        top: 0;
+        left: 0;
     }
 
 
@@ -969,10 +963,6 @@ main {
         height: 100vh;
     }
 }
-
-    .inicio-cards-grid {
-        grid-template-columns: 1fr;
-    }
 
     .inicio-mini-grid {
         grid-template-columns: 1fr;
@@ -1021,94 +1011,45 @@ main {
     justify-content: flex-end;
 }
 
+/* Se oculta con el atributo hidden (UI.abrirModal / UI.cerrarModal) */
 .modal-overlay {
-    display: none;
+    display: flex;
     position: fixed;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.7);
-    z-index: 9999;
+    background: var(--overlay);
+    z-index: var(--z-modal);
     justify-content: center;
     align-items: center;
 }
 
 .modal-content {
-    background: white;
+    background: var(--bg-white);
     padding: 30px;
     border-radius: 10px;
     max-width: 500px;
     width: 90%;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 4px 20px rgba(var(--gray-900-rgb), 0.3);
 }
 
 .modal-title {
     margin-top: 0;
-    color: #333;
-}
-
-.modal-field {
-    margin: 20px 0;
-}
-
-.modal-label {
-    display: block;
-    margin-bottom: 5px;
-    font-weight: bold;
-}
-
-.modal-input {
-    width: 100%;
-    padding: 8px;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-}
-
-.modal-info-box {
-    margin: 20px 0;
-    padding: 15px;
-    background: #f0f0f0;
-    border-radius: 5px;
-}
-
-.modal-info-box p {
-    margin: 5px 0;
-}
-
-.modal-profit {
-    font-weight: bold;
-}
-
-.modal-profit-text {
-    margin: 5px 0;
-    font-size: var(--text-md);
+    color: var(--text-primary);
 }
 
 .btn-modal-cancel {
     padding: 10px 20px;
-    background: #6c757d;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-}
-
-.btn-modal-confirm {
-    padding: 10px 20px;
-    background: #28a745;
-    color: white;
+    background: var(--gray-500);
+    color: var(--text-inverse);
     border: none;
     border-radius: 5px;
     cursor: pointer;
 }
 
 .btn-modal-cancel:hover {
-    background: #5a6268;
-}
-
-.btn-modal-confirm:hover {
-    background: #218838;
+    background: var(--gray-600);
 }
 
 /* Botón de información para ver histórico */
@@ -1120,13 +1061,13 @@ main {
 }
 
 .period-btn:hover {
-    background: #e0e0e0;
-    border-color: #ccc;
+    background: var(--gray-200);
+    border-color: var(--gray-300);
 }
 
 .period-btn.active {
     background: var(--gradient-primary);
-    color: white;
+    color: var(--text-inverse);
     border-color: transparent;
 }
 
@@ -1153,8 +1094,6 @@ main {
     }
 
     .concepto-item input[type="checkbox"] {
-        width: 22px;
-        height: 22px;
         min-width: 22px;
     }
 }
@@ -1216,13 +1155,13 @@ main {
 }
 
 .badge-ingreso {
-    background: rgba(75, 192, 75, 0.2);
-    color: #15803d;
+    background: rgba(var(--success-rgb), 0.2);
+    color: var(--text-success);
 }
 
 .badge-gasto {
-    background: rgba(255, 99, 132, 0.2);
-    color: #dc2626;
+    background: rgba(var(--danger-rgb), 0.2);
+    color: var(--text-danger);
 }
 
 .conceptos-actions {
@@ -1239,509 +1178,15 @@ main {
     overflow-y: auto;
 }
 
-/* ==================== UI REFINEMENT FINAL ==================== */
-:root {
-    --primary: #0f766e;
-    --primary-dark: #0a4f57;
-    --success: #0e9f6e;
-    --danger: #dc2626;
-    --warning: #d97706;
-    --info: #0284c7;
-    --text-secondary: #334155;
-    --text-tertiary: #475569;
-    --control-height-md: 38px;
-    --control-height-sm: 32px;
-    --bg-primary-rgb: 15, 118, 110;
-    --bg-primary-dark-rgb: 10, 79, 87;
-}
-
-body {
-    font-family: 'Trebuchet MS', 'Avenir Next', 'Gill Sans', 'Segoe UI', sans-serif;
-    color: #102a43;
-    background:
-    radial-gradient(circle at 10% 8%, rgba(var(--bg-primary-rgb), 0.22) 0%, rgba(var(--bg-primary-rgb), 0) 35%),
-    radial-gradient(circle at 92% 12%, rgba(var(--bg-primary-dark-rgb), 0.16) 0%, rgba(var(--bg-primary-dark-rgb), 0) 32%),
-        linear-gradient(170deg, #f8fbfd 0%, #eef5f9 55%, #f7fbfe 100%);
-}
-
-.sidebar {
-    width: 74px;
-    background: linear-gradient(180deg, #0f172a 0%, #101f2e 55%, #163047 100%);
-    border-right: 1px solid rgba(148, 163, 184, 0.22);
-}
-
-.sidebar-logo {
-    width: 46px;
-    height: 46px;
-    border-radius: var(--border-radius-lg);
-    color: #fff;
-    background: var(--gradient-primary);
-}
-
-.sidebar .tablink,
-.sidebar-info-btn,
-.sidebar-user-btn {
-    width: 48px;
-    height: 48px;
-    border-radius: var(--border-radius-lg);
-    background: rgba(148, 163, 184, 0.14);
-    color: #dbeafe;
-}
-
-.sidebar .tablink.active {
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    background: var(--gradient-primary);
-    box-shadow: 0 10px 22px rgba(var(--bg-primary-rgb), 0.35);
-}
-
-.app-body {
-    margin-left: 74px;
-    margin-top: 40px;
-    min-height: calc(100vh - 40px);
-}
-
-.window-titlebar {
-    left: 74px;
-    height: 40px;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
-    background: linear-gradient(120deg, rgba(var(--bg-primary-rgb), 0.12) 0%, rgba(var(--bg-primary-dark-rgb), 0.2) 100%);
-}
-
-main {
-    padding: clamp(1rem, 1.6vw, 1.4rem);
-}
-
-.inicio-cards-grid {
-    grid-template-columns: minmax(260px, 1.7fr) minmax(210px, 1fr) minmax(210px, 1fr);
-    gap: 1.1rem;
-}
-
-.inicio-card {
-    border-radius: 16px;
-    border: 1px solid rgba(148, 163, 184, 0.24);
-}
-
-.inicio-card-dark {
-    background: var(--gradient-primary);
-    color: #fff;
-}
-
-.inicio-card-green {
-    background: var(--gradient-success);
-    color: #fff;
-}
-
-.inicio-card-red {
-    background: var(--gradient-danger);
-    color: #fff;
-}
-
+/* ==================== SUPERFICIE COMÚN DE TARJETAS ====================
+   Radio, borde y fondo compartidos por las tarjetas de Inicio y del panel. */
 .inicio-mini-card,
 .inicio-panel,
 .chart-card,
 .filtros-dashboard {
     border-radius: 16px;
-    border: 1px solid rgba(148, 163, 184, 0.24);
-    background: linear-gradient(165deg, #ffffff 0%, #f2f8fb 100%);
-}
-
-.dashboard-kpi.kpi-1 {
-    background: var(--gradient-primary);
-}
-
-.dashboard-kpi.kpi-2 {
-    background: linear-gradient(145deg, #dc2626 0%, #b91c1c 100%);
-}
-
-.dashboard-kpi.kpi-3 {
-    background: linear-gradient(145deg, #f59e0b 0%, #fcd34d 100%);
-    color: #2d1a05;
-}
-
-.dashboard-kpi.kpi-4 {
-    background: linear-gradient(145deg, #0284c7 0%, #0369a1 100%);
-}
-
-@media (max-width: 980px) {
-    .inicio-cards-grid,
-    .inicio-mini-grid,
-    .inicio-panels-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .inv-2col-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-@media (max-width: 768px) {
-    .sidebar {
-        width: 100%;
-        height: 72px;
-        border-right: 0;
-        border-top: 1px solid rgba(148, 163, 184, 0.3);
-        background: linear-gradient(160deg, rgba(var(--bg-primary-dark-rgb), 0.95) 0%, rgba(var(--bg-primary-rgb), 0.88) 100%);
-    }
-
-    .sidebar .tablink,
-    .sidebar-info-btn,
-    .sidebar-user-btn {
-        width: 42px;
-        height: 42px;
-        border-radius: 12px;
-    }
-
-    .app-body {
-        margin-left: 0;
-        margin-top: 40px;
-        margin-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
-        padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-
-    .window-titlebar {
-        left: 0;
-    }
-
-    #tab-progress-bar {
-        top: 40px;
-        left: 0;
-    }
-
-    .no-titlebar #tab-progress-bar {
-        top: 0;
-        left: 0;
-    }
-
-    .sidebar {
-        padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-
-    .dashboard-kpis {
-        grid-template-columns: 1fr;
-    }
-
-    .inv-2col-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* ==================== TABLES & TOGGLES POLISH ==================== */
-.switch {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.65rem;
-    padding: 0.3rem 0.5rem;
-    border-radius: 12px;
-    border: 1px solid rgba(var(--bg-primary-rgb), 0.22);
-    background: linear-gradient(160deg, #ffffff 0%, #f5f9fc 100%);
-}
-
-.switch-label {
-    color: #334155;
-    font-weight: 600;
-}
-
-.switch .slider {
-    width: 44px;
-    height: 24px;
-    background: #cbd5e1;
-    border: 1px solid #94a3b8;
-    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.14);
-}
-
-.switch .slider::before {
-    width: 18px;
-    height: 18px;
-    left: 2px;
-    top: 2px;
-    background: #ffffff;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
-}
-
-.switch input:checked + .slider {
-    background: var(--gradient-primary);
-    border-color: var(--primary-dark);
-}
-
-.switch input:checked + .slider::before {
-    transform: translateX(20px);
-}
-
-.switch input:focus-visible + .slider {
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(var(--bg-primary-rgb), 0.24), inset 0 1px 2px rgba(15, 23, 42, 0.14);
-}
-
-.table-container {
-    border: 1px solid rgba(var(--bg-primary-rgb), 0.18);
-    border-radius: var(--border-radius-lg);
-    box-shadow: var(--shadow-sm);
-}
-
-.table-container table {
-    margin-top: 0;
-}
-
-table {
-    border-radius: var(--border-radius-lg);
-    box-shadow: none;
-}
-
-table thead {
-    background: transparent;
-}
-
-table thead tr:first-child th {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    background: var(--gradient-primary);
-    color: #f8fafc;
-}
-
-table th {
-    padding: 0.6rem 1rem;
-    letter-spacing: 0.6px;
-}
-
-table td {
-    padding: 0.9rem 1rem;
-}
-
-table thead tr.insert-row td {
-    background: #f8fafc;
-    border-top: 1px solid rgba(var(--bg-primary-rgb), 0.2);
-    border-bottom: 1px solid rgba(var(--bg-primary-rgb), 0.16);
-    padding: 0.65rem 0.8rem;
-}
-
-table thead tr.insert-row td input,
-table thead tr.insert-row td select {
-    background: #ffffff;
-    border-color: #cbd5e1;
-    color: #334155;
-}
-
-table thead tr.insert-row td button {
-    min-height: 34px;
-}
-
-table tbody tr:hover {
-    transform: none;
-    box-shadow: inset 0 0 0 1px rgba(var(--bg-primary-rgb), 0.16);
-    background: #f8fbff;
-}
-
-/* 1620px obligaba a desplazamiento horizontal incluso en portátiles de
-   1440px, dejando la columna de acciones fuera de alcance. Con las columnas
-   numéricas ajustadas cabe en menos; si aun así desborda, table-filters.js
-   marca el contenedor y aparece el aviso de deslizar. */
-#tablaCuentaRemunerada {
-    min-width: 1280px;
-}
-
-#tablaCuentaRemunerada th,
-#tablaCuentaRemunerada td {
-    padding-left: 0.6rem;
-    padding-right: 0.6rem;
-}
-
-/* La columna de acciones queda siempre visible al desplazarse en horizontal. */
-#tablaCuentaRemunerada th:last-child,
-#tablaCuentaRemunerada td:last-child {
-    position: sticky;
-    right: 0;
-    background: var(--bg-white, #fff);
-    box-shadow: -2px 0 4px rgba(0, 0, 0, 0.06);
-}
-
-#tablaCuentaRemunerada thead tr:first-child th:last-child {
-    background: var(--gradient-primary);
-    z-index: 4;
-}
-
-#tablaCuentaRemunerada th,
-#tablaCuentaRemunerada td {
-    white-space: nowrap;
-}
-
-#tablaCuentaRemunerada th:first-child,
-#tablaCuentaRemunerada td:first-child {
-    position: sticky;
-    left: 0;
-    z-index: 2;
-}
-
-#tablaCuentaRemunerada thead tr:first-child th:first-child {
-    z-index: 5;
-    background: var(--gradient-primary);
-}
-
-#tablaCuentaRemunerada thead tr.insert-row td:first-child {
-    z-index: 4;
-    background: #f8fafc;
-}
-
-#tablaCuentaRemunerada tbody tr td:first-child {
-    background: #ffffff;
-}
-
-#tablaCuentaRemunerada tbody tr:nth-child(even) td:first-child {
-    background: var(--light);
-}
-
-#tablaCuentaRemunerada tbody tr:hover td:first-child {
-    background: #eef6ff;
-}
-
-@media (max-width: 1024px) {
-    .table-container.has-x-overflow::after {
-        content: 'Desliza para ver mas columnas';
-        position: absolute;
-        right: 10px;
-        bottom: 6px;
-        font-size: var(--text-xs);
-        color: #64748b;
-        pointer-events: none;
-    }
-}
-
-/* ==================== COMPACT DENSITY PASS ==================== */
-:is(
-    #tablaGastosPuntuales,
-    #tablaGastosMensuales,
-    #tablaGastosReales,
-    #tablaIngresosPuntuales,
-    #tablaIngresosMensuales,
-    #tablaIngresosReales,
-    #tabla-impuestos-puntuales,
-    #tabla-impuestos-mensuales,
-    #tablaCategoriasGasto,
-    #tablaCategoriasIngreso,
-    #tablaCategoriasImpuestos,
-    #tablaCuentaRemunerada,
-    #tablaAssets
-) th {
-    padding: 0.72rem 0.8rem;
-    font-size: var(--text-sm);
-    letter-spacing: 0.28px;
-}
-
-:is(
-    #tablaGastosPuntuales,
-    #tablaGastosMensuales,
-    #tablaGastosReales,
-    #tablaIngresosPuntuales,
-    #tablaIngresosMensuales,
-    #tablaIngresosReales,
-    #tabla-impuestos-puntuales,
-    #tabla-impuestos-mensuales,
-    #tablaCategoriasGasto,
-    #tablaCategoriasIngreso,
-    #tablaCategoriasImpuestos,
-    #tablaCuentaRemunerada,
-    #tablaAssets
-) td {
-    padding: 0.7rem 0.8rem;
-    font-size: var(--text-base);
-    line-height: 1.25;
-}
-
-:is(#tablaCuentaRemunerada, #tablaAssets) th {
-    text-transform: none;
-    font-weight: 700;
-    line-height: 1.2;
-}
-
-:is(
-    #tablaGastosPuntuales,
-    #tablaGastosMensuales,
-    #tablaGastosReales,
-    #tablaIngresosPuntuales,
-    #tablaIngresosMensuales,
-    #tablaIngresosReales,
-    #tabla-impuestos-puntuales,
-    #tabla-impuestos-mensuales,
-    #tablaCategoriasGasto,
-    #tablaCategoriasIngreso,
-    #tablaCategoriasImpuestos,
-    #tablaCuentaRemunerada,
-    #tablaAssets
-) thead tr.insert-row td {
-    padding: 0.5rem 0.65rem;
-}
-
-:is(
-    #tablaGastosPuntuales,
-    #tablaGastosMensuales,
-    #tablaGastosReales,
-    #tablaIngresosPuntuales,
-    #tablaIngresosMensuales,
-    #tablaIngresosReales,
-    #tabla-impuestos-puntuales,
-    #tabla-impuestos-mensuales,
-    #tablaCategoriasGasto,
-    #tablaCategoriasIngreso,
-    #tablaCategoriasImpuestos,
-    #tablaCuentaRemunerada,
-    #tablaAssets
-) input,
-:is(
-    #tablaGastosPuntuales,
-    #tablaGastosMensuales,
-    #tablaGastosReales,
-    #tablaIngresosPuntuales,
-    #tablaIngresosMensuales,
-    #tablaIngresosReales,
-    #tabla-impuestos-puntuales,
-    #tabla-impuestos-mensuales,
-    #tablaCategoriasGasto,
-    #tablaCategoriasIngreso,
-    #tablaCategoriasImpuestos,
-    #tablaCuentaRemunerada,
-    #tablaAssets
-) select {
-    min-height: 34px;
-    font-size: var(--text-sm);
-    padding-top: 0.35rem;
-    padding-bottom: 0.35rem;
-}
-
-#tablaCuentaRemunerada .input-euro span,
-#tablaAssets .input-euro span {
-    left: 8px;
-    font-size: var(--text-base);
-}
-
-#tablaCuentaRemunerada .input-euro input,
-#tablaAssets .input-euro input {
-    padding-left: 24px !important;
-}
-
-#tablaCuentaRemunerada {
-    min-width: 1520px;
-}
-
-#tablaAssets {
-    min-width: 1320px;
-}
-
-#tablaCuentaRemunerada th:nth-child(3),
-#tablaCuentaRemunerada td:nth-child(3) {
-    white-space: normal;
-    min-width: 180px;
-}
-
-@media (max-width: 1280px) {
-    :is(#tablaCuentaRemunerada, #tablaAssets) th {
-        font-size: var(--text-xs);
-        padding: 0.64rem 0.66rem;
-    }
-
-    :is(#tablaCuentaRemunerada, #tablaAssets) td {
-        font-size: var(--text-sm);
-        padding: 0.62rem 0.66rem;
-    }
+    border: 1px solid rgba(var(--gray-400-rgb), 0.24);
+    background: var(--gradient-surface);
 }
 
 /* ==================== FRACCIONAR GASTO ==================== */
@@ -1773,8 +1218,8 @@ table tbody tr:hover {
     padding: 0.26rem 0.52rem;
     border-radius: 999px;
     border: 1px solid rgba(var(--bg-primary-rgb), 0.25);
-    background: #ffffff;
-    color: #334155;
+    background: var(--bg-white);
+    color: var(--text-secondary);
     font-size: var(--text-xs);
     font-weight: 700;
     letter-spacing: 0.15px;
@@ -1788,7 +1233,7 @@ table tbody tr:hover {
 
 .fraccionar-gasto-control.is-active .fraccionar-gasto-chip,
 .fraccionar-gasto-toggle input:checked + .fraccionar-gasto-chip {
-    color: #ffffff;
+    color: var(--text-inverse);
     border-color: transparent;
     background: var(--gradient-primary);
     box-shadow: 0 5px 12px rgba(var(--bg-primary-rgb), 0.24);
@@ -1796,7 +1241,7 @@ table tbody tr:hover {
 
 .fraccionar-gasto-control.is-active .fraccionar-gasto-chip i,
 .fraccionar-gasto-toggle input:checked + .fraccionar-gasto-chip i {
-    color: rgba(255, 255, 255, 0.95);
+    color: rgba(var(--white-rgb), 0.95);
 }
 
 .fraccionar-gasto-parts {
@@ -1806,39 +1251,25 @@ table tbody tr:hover {
     padding: 0.18rem 0.28rem;
     border-radius: 10px;
     border: 1px solid rgba(var(--bg-primary-rgb), 0.24);
-    background: #ffffff;
-}
-
-.fraccionar-gasto-parts.is-hidden {
-    display: none;
+    background: var(--bg-white);
 }
 
 .fraccionar-gasto-multiplier {
-    color: #64748b;
+    color: var(--text-muted);
     font-size: var(--text-xs);
     font-weight: 700;
 }
 
-.fraccionar-gasto-input {
-    width: 72px !important;
-    min-height: 30px !important;
+/* Con el id del contenedor gana a `:is(#tablaGastos…) input` (1,0,1) sin !important */
+#partesGastoWrap .fraccionar-gasto-input {
+    width: 72px;
+    min-height: 30px;
     text-align: center;
-    padding-left: 0.38rem !important;
-    padding-right: 0.38rem !important;
+    padding-left: 0.38rem;
+    padding-right: 0.38rem;
 }
 
 /* ==================== TABLE SEARCH ==================== */
-.table-search-wrap {
-    margin: 0.5rem 0 0.45rem;
-    padding: 0.5rem;
-    border: 1px solid rgba(var(--bg-primary-rgb), 0.2);
-    border-radius: 10px;
-    background: linear-gradient(165deg, #ffffff 0%, #f6fbff 100%);
-}
-
-.table-search-wrap.table-column-filters {
-    display: none; /* Ya no se usa — los filtros están dentro del thead */
-}
 
 .table-filter-toolbar {
     display: flex;
@@ -1849,11 +1280,11 @@ table tbody tr:hover {
     padding: 0.42rem 0.52rem;
     border: 1px solid rgba(var(--bg-primary-rgb), 0.2);
     border-radius: 10px;
-    background: linear-gradient(165deg, #ffffff 0%, #f6fbff 100%);
+    background: var(--gradient-surface);
 }
 
 .table-filter-status {
-    color: #334155;
+    color: var(--text-secondary);
     font-size: var(--text-sm);
     font-weight: 600;
     line-height: 1.2;
@@ -1861,7 +1292,7 @@ table tbody tr:hover {
 
 .table-filter-status.is-empty,
 .table-filter-status.is-no-results {
-    color: #0f172a;
+    color: var(--gray-900);
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -1871,7 +1302,7 @@ table tbody tr:hover {
 .table-filter-status.is-empty i,
 .table-filter-status.is-no-results i {
     font-size: var(--text-md);
-    color: var(--text-tertiary, #94a3b8);
+    color: var(--text-tertiary);
 }
 
 /* ── Fila de alta plegable ─────────────────────────────────────────── */
@@ -1883,24 +1314,24 @@ table thead tr.insert-row.is-collapsed {
     display: inline-flex;
     align-items: center;
     gap: 0.34rem;
-    padding: 0.32rem 0.7rem !important;
-    min-height: 0 !important;
-    font-size: var(--text-xs) !important;
+    padding: 0.32rem 0.7rem;
+    min-height: 0;
+    font-size: var(--text-xs);
     font-weight: 600;
     border-radius: 999px;
-    border: 1px solid var(--primary, #16a34a);
-    background: var(--primary, #16a34a);
-    color: #fff;
+    border: 1px solid var(--primary);
+    background: var(--primary);
+    color: var(--text-inverse);
     cursor: pointer;
 }
 
 .table-filter-add-btn.is-active {
     background: transparent;
-    color: var(--primary, #16a34a);
+    color: var(--primary);
 }
 
 .table-filter-add-btn[hidden] {
-    display: none !important;
+    display: none;
 }
 
 .table-filter-toolbar-actions {
@@ -1917,8 +1348,8 @@ table thead tr.insert-row.is-collapsed {
     gap: 0.34rem;
     border: 1px solid rgba(var(--bg-primary-rgb), 0.25);
     border-radius: 8px;
-    background: #ffffff;
-    color: #0f172a;
+    background: var(--bg-white);
+    color: var(--gray-900);
     min-height: 30px;
     padding: 0.25rem 0.52rem;
     font-size: var(--text-xs);
@@ -1960,8 +1391,8 @@ tr.table-filter-row td.table-filter-cell.is-action {
     border: 1px solid rgba(var(--bg-primary-rgb), 0.2);
     outline: none;
     border-radius: 8px;
-    background: #ffffff;
-    color: #0f172a;
+    background: var(--bg-white);
+    color: var(--gray-900);
     font-size: var(--text-sm);
     min-height: 32px;
     padding: 0.38rem 0.5rem;
@@ -1977,7 +1408,7 @@ tr.table-filter-row td.table-filter-cell.is-action {
 }
 
 .table-column-filter-input::placeholder {
-    color: #94a3b8;
+    color: var(--gray-400);
 }
 
 .table-column-filter-input:focus,
@@ -1992,9 +1423,6 @@ tr.table-filter-row td.table-filter-cell.is-action {
 }
 
 @media (max-width: 920px) {
-    .table-search-wrap {
-        padding: 0.42rem;
-    }
 
     .table-filter-toolbar {
         padding: 0.36rem 0.42rem;
@@ -2027,9 +1455,9 @@ tr.table-filter-row td.table-filter-cell.is-action {
         padding: 0.3rem 0.42rem;
     }
 
-    .fraccionar-gasto-input {
-        width: 66px !important;
-        min-height: 28px !important;
+    #partesGastoWrap .fraccionar-gasto-input {
+        width: 66px;
+        min-height: 28px;
     }
 }
 
@@ -2064,19 +1492,95 @@ tr.table-filter-row td.table-filter-cell.is-action {
     padding: 4px 0;
 }
 
-#chartPorcentajes {
-    border-radius: 12px;
-    border: 1px solid rgba(var(--bg-primary-rgb), 0.12);
-    background: linear-gradient(170deg, rgba(255, 255, 255, 0.98) 0%, rgba(244, 250, 255, 0.9) 100%);
-    padding: 0.4rem;
+/* Tabla de presupuestos de Inicio (UI.progreso + UI.insignia por fila) */
+.tabla-presupuestos {
+    font-size: var(--text-sm);
 }
 
-.dashboard-kpi-sparkline canvas {
-    filter: drop-shadow(0 1px 1px rgba(15, 23, 42, 0.2));
+.tabla-presupuestos th,
+.tabla-presupuestos td {
+    padding: 8px 10px;
 }
 
-@media (max-width: 600px) {
-    .asset-history-chart-wrap {
-        height: 240px !important;
-    }
+/* La regla global pinta la cabecera con el degradado del tema: texto claro */
+.tabla-presupuestos th {
+    padding-block: 6px;
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-inverse);
+}
+
+.tabla-presupuestos tbody tr:nth-child(even) {
+    background: var(--gray-50);
+}
+
+.tabla-presupuestos .presup-categoria {
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.tabla-presupuestos .presup-progreso {
+    min-width: 110px;
+}
+
+.tabla-presupuestos .presup-progreso .progreso {
+    height: 10px;
+}
+
+/* Progreso de una sub-hucha hacia su objetivo (UI.progreso + tono-*) */
+.subhucha-progreso {
+    min-width: 80px;
+}
+
+.subhucha-progreso .progreso {
+    height: 7px;
+    margin-bottom: 2px;
+}
+
+.subhucha-pct {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--tono, var(--primary));
+}
+
+.subhucha-objetivo {
+    font-size: var(--text-sm);
+}
+
+.subhucha-icono {
+    margin-right: 4px;
+}
+
+/* Panel de presupuestos de Inicio: alto según su tabla, no el mínimo de panel */
+.inicio-panel--libre {
+    min-height: 0;
+}
+
+.inicio-presupuestos-cabecera {
+    margin-bottom: 0.9rem;
+}
+
+.inicio-presupuestos-cabecera > h3 {
+    font-size: var(--text-md);
+}
+
+/* Botón Vincular / Vinculada de la cuenta remunerada (tabla de Ingresos) */
+.btn-cr-vincular {
+    padding: 3px 8px;
+    min-height: 0;
+    white-space: nowrap;
+    cursor: pointer;
+    background: none;
+    color: var(--text-muted);
+    border: 1px dashed var(--border-medium);
+    border-radius: var(--border-radius-sm);
+    box-shadow: none;
+}
+
+.btn-cr-vincular.cr-linked {
+    font-weight: 600;
+    color: var(--serie-1);
+    background: color-mix(in srgb, var(--serie-1) 10%, transparent);
+    border: none;
 }

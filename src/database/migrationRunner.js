@@ -93,6 +93,10 @@ async function runMigrations() {
                 throw new Error(`Migration ${migration.filename} missing 'up' function`);
             }
 
+            // CAL-06: las migraciones usan console.log y no se pueden editar una vez
+            // aplicadas; mientras corren, sus mensajes solo salen con LOG_LEVEL=debug.
+            const consoleLog = console.log;
+            console.log = (...args) => { if (logger.enabled('debug')) consoleLog(...args); };
             await dbRun(db, 'BEGIN');
             try {
                 await migrationModule.up(db, dbRun, dbGet, dbAll);
@@ -101,6 +105,8 @@ async function runMigrations() {
             } catch (innerErr) {
                 await dbRun(db, 'ROLLBACK').catch(() => {});
                 throw innerErr;
+            } finally {
+                console.log = consoleLog;
             }
             
             logger.info(`  Done:     ${migration.version}_${migration.name}`);

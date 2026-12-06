@@ -5,13 +5,45 @@
 
 const db = require('../config/database');
 const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
+const { withTransaction, currentConnection } = require('../utils/transaction');
 const CuentaRemuneradaService = require('./CuentaRemuneradaService');
 const yahooFinanceService = require('./yahooFinanceService');
+const { fechaLocal } = require('../utils/dates');
+const { badRequest } = require('../utils/validation');
+const logger = require('../utils/logger');
+
+/** Los rellenos de metadatos en segundo plano no deben tumbar nada, pero sí dejar rastro. */
+const avisarMetadatos = ticker => err => logger.warn(`bolsa: metadatos de ${ticker} no guardados:`, err.message);
+
+/** Valida una operación de compra/venta y devuelve el ticker normalizado (400 si no es válida). */
+function validarOperacion({ ticker, tipo, fecha, cantidad, precio_unitario }) {
+    if (!ticker || typeof ticker !== 'string' || !ticker.trim() || !tipo || !fecha || !cantidad || !precio_unitario) {
+        throw badRequest('ticker, tipo, fecha, cantidad y precio_unitario son requeridos');
+    }
+    if (!['compra', 'venta'].includes(tipo)) throw badRequest('tipo debe ser "compra" o "venta"');
+    if (!(parseFloat(cantidad) > 0)) throw badRequest('La cantidad debe ser mayor que cero');
+    if (!(parseFloat(precio_unitario) > 0)) throw badRequest('El precio debe ser mayor que cero');
+    return ticker.trim().toUpperCase();
+}
+
+/** Valida un dividendo y devuelve el ticker normalizado (400 si no es válido). */
+function validarDividendo({ ticker, fecha, importe_bruto }) {
+    if (!ticker || typeof ticker !== 'string' || !ticker.trim() || !fecha || !importe_bruto) {
+        throw badRequest('ticker, fecha e importe_bruto son requeridos');
+    }
+    if (!Number.isFinite(parseFloat(importe_bruto))) throw badRequest('importe_bruto no es un número');
+    return ticker.trim().toUpperCase();
+}
 
 class BolsaService {
 
     // ── Operaciones ────────────────────────────────────────────────────
 
+    /**
+     * Operaciones de compra y venta, de la más reciente a la más antigua.
+     * @param {number} [limit=500]
+     * @returns {Promise<Array>} filas de operaciones_bolsa
+     */
     async getOperaciones(limit = 500) {
         return await dbAll(db, `
             SELECT id, ticker, empresa, tipo, fecha, cantidad, precio_unitario, comision, notas, sector, tipo_activo, created_at
@@ -19,19 +51,19 @@ class BolsaService {
         `, [limit]);
     }
 
+    /**
+     * Da de alta una compra o venta. El ticker se guarda en mayúsculas. Si
+     * faltan sector o tipo de activo, se piden a Yahoo en segundo plano y se
+     * guardan cuando llegan (un fallo solo deja un aviso en el log).
+     * @param {{ticker:string, tipo:'compra'|'venta', fecha:string, cantidad:number, precio_unitario:number,
+     *   comision?:number, empresa?:string, notas?:string, sector?:string, tipo_activo?:string}} data
+     * @throws 400 si faltan datos o no son válidos
+     */
     async addOperacion(data) {
-        const { ticker, empresa, tipo, fecha, cantidad, precio_unitario, comision, notas, sector, tipo_activo } = data;
-        if (!ticker || !tipo || !fecha || !cantidad || !precio_unitario) {
-            throw new Error('ticker, tipo, fecha, cantidad y precio_unitario son requeridos');
-        }
-        if (!['compra', 'venta'].includes(tipo)) {
-            throw new Error('tipo debe ser "compra" o "venta"');
-        }
-        if (parseFloat(cantidad) <= 0) throw new Error('La cantidad debe ser mayor que cero');
-        if (parseFloat(precio_unitario) <= 0) throw new Error('El precio debe ser mayor que cero');
-
-        const normalizedTicker = ticker.trim().toUpperCase();
-        const result = await dbRun(db,
+        const { empresa, tipo, fecha, cantidad, precio_unitario, comision, notas, sector, tipo_activo } = data;
+        const normalizedTicker = validarOperacion(data);
+        const conn = currentConnection();
+        const result = await dbRun(conn,
             `INSERT INTO operaciones_bolsa (ticker, empresa, tipo, fecha, cantidad, precio_unitario, comision, notas, sector, tipo_activo)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
@@ -59,19 +91,25 @@ class BolsaService {
                     if (!tipo_activo && meta.tipo_activo) { updates.push('tipo_activo=?'); params.push(meta.tipo_activo); }
                     if (updates.length > 0) {
                         params.push(insertedId);
-                        dbRun(db, `UPDATE operaciones_bolsa SET ${updates.join(',')} WHERE id=?`, params).catch(() => {});
+                        dbRun(conn, `UPDATE operaciones_bolsa SET ${updates.join(',')} WHERE id=?`, params).catch(avisarMetadatos(normalizedTicker));
                     }
-                }).catch(() => {});
+                }).catch(avisarMetadatos(normalizedTicker));
             }
         }
-        CuentaRemuneradaService.invalidateCache();
     }
 
+    /**
+     * Modifica una operación (mismos campos que addOperacion más `id`). Si a la
+     * fila le faltan sector o tipo de activo, se vuelven a pedir a Yahoo.
+     * @param {Object} data
+     * @throws 400 si falta el id o los datos no son válidos
+     */
     async updateOperacion(data) {
-        const { id, ticker, empresa, tipo, fecha, cantidad, precio_unitario, comision, notas, sector, tipo_activo } = data;
-        if (!id) throw new Error('ID es requerido');
-        const normalizedTicker = ticker.trim().toUpperCase();
-        await dbRun(db,
+        const { id, empresa, tipo, fecha, cantidad, precio_unitario, comision, notas, sector, tipo_activo } = data;
+        if (!id) throw badRequest('ID es requerido');
+        const normalizedTicker = validarOperacion(data);
+        const conn = currentConnection();
+        await dbRun(conn,
             `UPDATE operaciones_bolsa SET ticker=?, empresa=?, tipo=?, fecha=?, cantidad=?, precio_unitario=?, comision=?, notas=?, sector=?, tipo_activo=? WHERE id=?`,
             [
                 normalizedTicker,
@@ -89,7 +127,7 @@ class BolsaService {
         );
 
         // Re-detectar metadatos si cambia el ticker
-        const existing = await dbGet(db, `SELECT sector, tipo_activo FROM operaciones_bolsa WHERE id=?`, [id]);
+        const existing = await dbGet(conn, `SELECT sector, tipo_activo FROM operaciones_bolsa WHERE id=?`, [id]);
         if (!existing?.sector || !existing?.tipo_activo) {
             yahooFinanceService.getAssetMetadata(normalizedTicker).then(meta => {
                 const updates = [];
@@ -98,21 +136,28 @@ class BolsaService {
                 if (!existing?.tipo_activo && meta.tipo_activo) { updates.push('tipo_activo=?'); params.push(meta.tipo_activo); }
                 if (updates.length > 0) {
                     params.push(id);
-                    dbRun(db, `UPDATE operaciones_bolsa SET ${updates.join(',')} WHERE id=?`, params).catch(() => {});
+                    dbRun(conn, `UPDATE operaciones_bolsa SET ${updates.join(',')} WHERE id=?`, params).catch(avisarMetadatos(normalizedTicker));
                 }
-            }).catch(() => {});
+            }).catch(avisarMetadatos(normalizedTicker));
         }
-        CuentaRemuneradaService.invalidateCache();
     }
 
+    /**
+     * @param {number} id
+     * @throws 400 si falta el id
+     */
     async deleteOperacion(id) {
-        if (!id) throw new Error('ID es requerido');
+        if (!id) throw badRequest('ID es requerido');
         await dbRun(db, `DELETE FROM operaciones_bolsa WHERE id = ?`, [id]);
-        CuentaRemuneradaService.invalidateCache();
     }
 
     // ── Dividendos ─────────────────────────────────────────────────────
 
+    /**
+     * Dividendos cobrados, del más reciente al más antiguo.
+     * @param {number} [limit=500]
+     * @returns {Promise<Array>} filas de dividendos
+     */
     async getDividendos(limit = 500) {
         return await dbAll(db, `
             SELECT id, ticker, empresa, fecha, importe_bruto, retencion, notas, source, importe_por_accion, created_at
@@ -120,15 +165,17 @@ class BolsaService {
         `, [limit]);
     }
 
+    /**
+     * @param {{ticker:string, fecha:string, importe_bruto:number, retencion?:number, empresa?:string, notas?:string}} data
+     * @throws 400 si faltan datos o el importe no es un número
+     */
     async addDividendo(data) {
-        const { ticker, empresa, fecha, importe_bruto, retencion, notas } = data;
-        if (!ticker || !fecha || !importe_bruto) {
-            throw new Error('ticker, fecha e importe_bruto son requeridos');
-        }
+        const { empresa, fecha, importe_bruto, retencion, notas } = data;
+        const normalizedTicker = validarDividendo(data);
         await dbRun(db,
             `INSERT INTO dividendos (ticker, empresa, fecha, importe_bruto, retencion, notas) VALUES (?, ?, ?, ?, ?, ?)`,
             [
-                ticker.trim().toUpperCase(),
+                normalizedTicker,
                 empresa || null,
                 fecha,
                 parseFloat(importe_bruto),
@@ -136,35 +183,41 @@ class BolsaService {
                 notas || null
             ]
         );
-        CuentaRemuneradaService.invalidateCache();
     }
 
+    /**
+     * @param {Object} data mismos campos que addDividendo más `id`
+     * @throws 400 si falta el id o los datos no son válidos
+     */
     async updateDividendo(data) {
-        const { id, ticker, empresa, fecha, importe_bruto, retencion, notas } = data;
-        if (!id) throw new Error('ID es requerido');
+        const { id, empresa, fecha, importe_bruto, retencion, notas } = data;
+        if (!id) throw badRequest('ID es requerido');
+        const normalizedTicker = validarDividendo(data);
         await dbRun(db,
             `UPDATE dividendos SET ticker=?, empresa=?, fecha=?, importe_bruto=?, retencion=?, notas=? WHERE id=?`,
-            [ticker.trim().toUpperCase(), empresa || null, fecha, parseFloat(importe_bruto), parseFloat(retencion) || 0, notas || null, id]
+            [normalizedTicker, empresa || null, fecha, parseFloat(importe_bruto), parseFloat(retencion) || 0, notas || null, id]
         );
-        CuentaRemuneradaService.invalidateCache();
     }
 
+    /**
+     * @param {number} id
+     * @throws 400 si falta el id
+     */
     async deleteDividendo(id) {
-        if (!id) throw new Error('ID es requerido');
+        if (!id) throw badRequest('ID es requerido');
         await dbRun(db, `DELETE FROM dividendos WHERE id = ?`, [id]);
-        CuentaRemuneradaService.invalidateCache();
     }
 
     // ── Posiciones (cartera actual) ────────────────────────────────────
-    /**
-     * Calcula la posición actual por ticker a partir de las operaciones.
-     * Usa coste medio ponderado (weighted average cost): en ventas se reduce la base
-     * de coste proporcionalmente al precio medio actual, no al precio de venta.
-     * Returns array of { ticker, empresa, cantidad, coste_total, precio_medio, dividendos_netos }
-     */
 
-    // ── Private: replay all operations to compute weighted-avg positions ─────
-    // Used by getPosiciones() and getResumen() to avoid duplicating the loop.
+    /**
+     * Recorre todas las operaciones en orden y calcula la posición de cada
+     * ticker con coste medio ponderado: una venta reduce la base de coste en
+     * proporción al precio medio, no al de venta, y su diferencia es ganancia
+     * realizada. Lo usan getPosiciones() y getResumen().
+     * @private
+     * @returns {Promise<{map:Object, posicionesAbiertas:Array, divMap:Object}>}
+     */
     async _replayOperaciones() {
         const operaciones = await dbAll(db, `
             SELECT ticker, empresa, tipo, cantidad, precio_unitario, comision, fecha, sector, tipo_activo
@@ -172,7 +225,7 @@ class BolsaService {
         `);
 
         const map = {};
-        const today = new Date().toISOString().slice(0, 10);
+        const today = fechaLocal();
         for (const op of operaciones) {
             if (!map[op.ticker]) {
                 map[op.ticker] = { ticker: op.ticker, empresa: op.empresa, cantidad: 0, base_coste: 0, precio_base: 0, comisiones: 0, ganancia_realizada: 0, primera_compra: null, sector: op.sector || null, tipo_activo: op.tipo_activo || null };
@@ -233,85 +286,43 @@ class BolsaService {
         return { map, posicionesAbiertas, divMap };
     }
 
-    async getDesgloseSector() {
-        const { posicionesAbiertas } = await this._replayOperaciones();
-        const total = posicionesAbiertas.reduce((s, p) => s + p.coste_total, 0);
-
-        const bySector = {};
-        const byTipo = {};
-        for (const p of posicionesAbiertas) {
-            const s = p.sector || 'Desconocido';
-            const t = p.tipo_activo || 'otro';
-            bySector[s] = (bySector[s] || 0) + p.coste_total;
-            byTipo[t]   = (byTipo[t]   || 0) + p.coste_total;
-        }
-
-        const toArr = (obj) => Object.entries(obj)
-            .map(([nombre, coste]) => ({ nombre, coste: Math.round(coste * 100) / 100, pct: total > 0 ? Math.round(coste / total * 10000) / 100 : 0 }))
-            .sort((a, b) => b.coste - a.coste);
-
-        return { total: Math.round(total * 100) / 100, por_sector: toArr(bySector), por_tipo: toArr(byTipo) };
-    }
-
-    async getEstadisticasFiscales() {
-        const operaciones = await dbAll(db, `
-            SELECT ticker, empresa, tipo, cantidad, precio_unitario, comision, fecha
-            FROM operaciones_bolsa ORDER BY ticker, fecha ASC, id ASC
-        `);
-
-        const map = {};
-        const ventas = [];
-
-        for (const op of operaciones) {
-            if (!map[op.ticker]) {
-                map[op.ticker] = { ticker: op.ticker, empresa: op.empresa || op.ticker, cantidad: 0, base_coste: 0, primera_compra: null, lotes: [] };
-            }
-            const pos = map[op.ticker];
-            if (op.empresa) pos.empresa = op.empresa;
-
-            if (op.tipo === 'compra') {
-                if (!pos.primera_compra) pos.primera_compra = op.fecha;
-                pos.lotes.push({ fecha: op.fecha, cantidad: op.cantidad, precio: op.precio_unitario, comision: op.comision || 0 });
-                pos.base_coste += op.cantidad * op.precio_unitario + (op.comision || 0);
-                pos.cantidad   += op.cantidad;
-            } else if (pos.cantidad > 0) {
-                const costePorAccion = pos.base_coste / pos.cantidad;
-                const costeBase      = op.cantidad * costePorAccion;
-                const ingreso        = op.cantidad * op.precio_unitario - (op.comision || 0);
-                const ganancia_neta  = ingreso - costeBase;
-                const dias_tenencia  = pos.primera_compra
-                    ? Math.floor((new Date(op.fecha) - new Date(pos.primera_compra)) / 86400000)
-                    : null;
-                ventas.push({
-                    ticker:         op.ticker,
-                    empresa:        pos.empresa,
-                    fecha_compra:   pos.primera_compra,
-                    fecha_venta:    op.fecha,
-                    precio_compra:  Math.round(costePorAccion * 100) / 100,
-                    precio_venta:   Math.round(op.precio_unitario * 100) / 100,
-                    cantidad:       Math.round(op.cantidad * 10000) / 10000,
-                    coste_base:     Math.round(costeBase * 100) / 100,
-                    ingreso_neto:   Math.round(ingreso * 100) / 100,
-                    ganancia_neta:  Math.round(ganancia_neta * 100) / 100,
-                    ganancia_pct:   costeBase > 0 ? Math.round(ganancia_neta / costeBase * 10000) / 100 : 0,
-                    dias_tenencia:  dias_tenencia
-                });
-                pos.base_coste -= costeBase;
-                pos.cantidad   -= op.cantidad;
-                if (pos.cantidad < 0.0001) { pos.cantidad = 0; pos.base_coste = 0; pos.primera_compra = null; }
-            }
-        }
-
-        const total_ganancia = ventas.reduce((s, v) => s + v.ganancia_neta, 0);
-        return { ventas, total_ganancia: Math.round(total_ganancia * 100) / 100 };
-    }
-
+    /**
+     * Posiciones abiertas (cantidad > 0).
+     * @returns {Promise<Array<{ticker:string, empresa:string, cantidad:number, coste_total:number,
+     *   precio_medio:number, comisiones:number, dividendos_netos:number, primera_compra:string,
+     *   dias_en_posicion:number, sector:string|null, tipo_activo:string|null}>>}
+     */
     async getPosiciones() {
         const { posicionesAbiertas } = await this._replayOperaciones();
         return posicionesAbiertas;
     }
 
+    /**
+     * Valor de mercado de las posiciones abiertas, con las mismas posiciones que
+     * la pestaña Hucha. Sin precio, una posición vale su coste.
+     * @param {{ getAssetPrice: (t: string) => Promise<{currentPrice:number}> }} yahooFinanceService
+     */
+    async getValorMercado(yahooFinanceService) {
+        const posiciones = await this.getPosiciones();
+        const valores = await Promise.all(posiciones.map(async (p) => {
+            try {
+                const precio = Number((await yahooFinanceService.getAssetPrice(p.ticker))?.currentPrice);
+                if (Number.isFinite(precio) && precio > 0) return p.cantidad * precio;
+            } catch (_) { /* sin precio: a coste */ }
+            return p.coste_total;
+        }));
+        return valores.reduce((s, v) => s + v, 0);
+    }
+
     // ── Resumen global ─────────────────────────────────────────────────
+
+    /**
+     * Totales de la cartera (GET /bolsa/resumen). total_invertido es el coste
+     * de las posiciones abiertas; capital_total_desplegado, todo lo comprado.
+     * @returns {Promise<{posiciones:Array, total_invertido:number, total_dividendos:number,
+     *   total_comisiones:number, ganancia_realizada:number, capital_total_desplegado:number,
+     *   num_operaciones:number, num_posiciones:number}>}
+     */
     async getResumen() {
         const { map, posicionesAbiertas } = await this._replayOperaciones();
 
@@ -433,20 +444,39 @@ class BolsaService {
 
         // Envolver en una única transacción: evita cientos de commits individuales
         // (uno por fila) en el camino síncrono que el usuario está esperando.
-        await dbRun(db, 'BEGIN TRANSACTION');
-        try {
+        await withTransaction(async (conn) => {
             for (const row of validRows) {
-                await dbRun(db,
+                await dbRun(conn,
                     `INSERT OR REPLACE INTO ticker_history (ticker, fecha, precio_cierre, updated_at)
                      VALUES (?, ?, ?, CURRENT_TIMESTAMP)`,
                     [norm, row.date, parseFloat(row.price)]
                 );
             }
-            await dbRun(db, 'COMMIT');
-        } catch (err) {
-            await dbRun(db, 'ROLLBACK').catch(() => {});
-            throw err;
-        }
+        });
+    }
+
+    /**
+     * Descarga de Yahoo/stooq y guarda el histórico de un ticker si falta o no llega a hoy
+     * (2 años la primera vez; 3 meses para ponerlo al día).
+     */
+    async refreshTickerHistory(ticker) {
+        const norm = String(ticker || '').trim().toUpperCase();
+        if (!norm) return;
+        const lastDate = await this.getTickerLastDate(norm);
+        const today = fechaLocal();
+        if (lastDate && lastDate >= today) return;
+        const result = await yahooFinanceService.getHistoricalData(norm, lastDate ? '3mo' : '2y');
+        if (result?.data?.length) await this.cacheTickerHistory(norm, result.data);
+    }
+
+    /**
+     * Histórico guardado de un ticker, refrescándolo antes si hace falta.
+     * Si la descarga falla se devuelve lo que haya en la BD.
+     */
+    async getTickerHistory(ticker) {
+        const norm = String(ticker || '').trim().toUpperCase();
+        try { await this.refreshTickerHistory(norm); } catch (_) { /* sin red: se sirve la caché */ }
+        return { ticker: norm, data: await this.getTickerHistoryFromDb(norm) };
     }
 
     /**
@@ -455,7 +485,7 @@ class BolsaService {
     async cacheTodayPrice(ticker, price) {
         const norm = String(ticker || '').trim().toUpperCase();
         if (!norm || price == null) return;
-        const today = new Date().toISOString().slice(0, 10);
+        const today = fechaLocal();
         await dbRun(db,
             `INSERT OR REPLACE INTO ticker_history (ticker, fecha, precio_cierre, updated_at)
              VALUES (?, ?, ?, CURRENT_TIMESTAMP)`,
@@ -530,8 +560,11 @@ class BolsaService {
         );
         const stats = [];
         let totalAdded = 0, totalUpdated = 0;
-        // Track which Yahoo-resolved tickers were already processed to avoid duplicate dividend rows
-        const processedResolvedTickers = new Set();
+        // Ticker de Yahoo → primer ticker de la app que lo usó en esta sincronización.
+        // Los alias (p. ej. AAA y AAA.DE) suman sus acciones a la fila de ese ticker.
+        const tickerPrincipal = new Map();
+        // Filas "ticker|fecha" escritas en esta sincronización (base para sumar alias).
+        const escritasEnEsteSync = new Set();
 
         for (const { ticker } of allTickers) {
             // Todas las operaciones de este ticker en una única consulta — se reutiliza
@@ -558,65 +591,52 @@ class BolsaService {
             const events         = result.events || [];
             const resolvedTicker = (result.resolvedTicker || ticker).toUpperCase();
 
-            const alreadyProcessed = processedResolvedTickers.has(resolvedTicker);
-            processedResolvedTickers.add(resolvedTicker);
+            if (!tickerPrincipal.has(resolvedTicker)) tickerPrincipal.set(resolvedTicker, ticker);
+            const principal = tickerPrincipal.get(resolvedTicker);
 
             let added = 0, updated = 0, skipped = 0;
             for (const ev of events) {
                 const sharesHeld = BolsaService._sharesHeldFromOps(tickerOps, ev.date);
                 if (sharesHeld <= 0) { skipped++; continue; }
 
-                if (alreadyProcessed) {
-                    // Another app ticker for the same underlying stock was already processed.
-                    // Add this ticker's shares to the existing row for that date.
-                    const extraAmount = parseFloat((ev.dividendPerShare * sharesHeld).toFixed(2));
-                    const existing = await dbGet(db,
-                        `SELECT id FROM dividendos WHERE fecha = ? AND source = 'auto' LIMIT 1`,
-                        [ev.date]
-                    );
-                    if (existing) {
-                        await dbRun(db,
-                            `UPDATE dividendos SET importe_bruto = importe_bruto + ? WHERE id = ?`,
-                            [extraAmount, existing.id]
-                        );
-                        updated++;
-                    } else {
-                        // Edge case: no row yet for this date — insert normally
-                        const importeBruto = parseFloat((ev.dividendPerShare * sharesHeld).toFixed(2));
-                        await dbRun(db,
-                            `INSERT INTO dividendos (ticker, empresa, fecha, importe_bruto, retencion, notas, source, importe_por_accion)
-                             VALUES (?, ?, ?, ?, 0, 'Auto-sincronizado', 'auto', ?)`,
-                            [ticker, empresa, ev.date, importeBruto, ev.dividendPerShare]
-                        );
-                        added++;
-                    }
-                } else {
-                    const importeBruto = parseFloat((ev.dividendPerShare * sharesHeld).toFixed(2));
-                    // Check existence before UPSERT to correctly track add vs update
-                    const prevRow = await dbGet(db,
-                        `SELECT id FROM dividendos WHERE ticker = ? AND fecha = ?`,
-                        [ticker, ev.date]
-                    );
-                    // UPSERT: insert or update existing row for the same (ticker, fecha)
+                const importeBruto = parseFloat((ev.dividendPerShare * sharesHeld).toFixed(2));
+
+                // BUG-21: un alias suma a la fila del ticker principal (no a cualquier
+                // dividendo de esa fecha) y solo si esta misma sincronización la acaba
+                // de escribir; si no, cada sincronización volvería a sumar.
+                if (principal !== ticker && escritasEnEsteSync.has(`${principal}|${ev.date}`)) {
                     await dbRun(db,
-                        `INSERT INTO dividendos (ticker, empresa, fecha, importe_bruto, retencion, notas, source, importe_por_accion)
-                         VALUES (?, ?, ?, ?, 0, 'Auto-sincronizado', 'auto', ?)
-                         ON CONFLICT(ticker, fecha) DO UPDATE SET
-                             importe_bruto       = excluded.importe_bruto,
-                             empresa             = excluded.empresa,
-                             notas               = excluded.notas,
-                             source              = excluded.source,
-                             importe_por_accion  = excluded.importe_por_accion`,
-                        [ticker, empresa, ev.date, importeBruto, ev.dividendPerShare]
+                        `UPDATE dividendos SET importe_bruto = importe_bruto + ? WHERE ticker = ? AND fecha = ? AND source = 'auto'`,
+                        [importeBruto, principal, ev.date]
                     );
-                    if (prevRow) updated++; else added++;
+                    updated++;
+                    continue;
                 }
+
+                // Check existence before UPSERT to correctly track add vs update
+                const prevRow = await dbGet(db,
+                    `SELECT id FROM dividendos WHERE ticker = ? AND fecha = ?`,
+                    [ticker, ev.date]
+                );
+                // UPSERT: insert or update existing row for the same (ticker, fecha)
+                await dbRun(db,
+                    `INSERT INTO dividendos (ticker, empresa, fecha, importe_bruto, retencion, notas, source, importe_por_accion)
+                     VALUES (?, ?, ?, ?, 0, 'Auto-sincronizado', 'auto', ?)
+                     ON CONFLICT(ticker, fecha) DO UPDATE SET
+                         importe_bruto       = excluded.importe_bruto,
+                         empresa             = excluded.empresa,
+                         notas               = excluded.notas,
+                         source              = excluded.source,
+                         importe_por_accion  = excluded.importe_por_accion`,
+                    [ticker, empresa, ev.date, importeBruto, ev.dividendPerShare]
+                );
+                escritasEnEsteSync.add(`${ticker}|${ev.date}`);
+                if (prevRow) updated++; else added++;
             }
             stats.push({ ticker, added, updated, skipped });
             totalAdded   += added;
             totalUpdated += updated;
         }
-        if (totalAdded > 0 || totalUpdated > 0) CuentaRemuneradaService.invalidateCache();
         return { stats, totalAdded, totalUpdated };
     }
 
@@ -626,8 +646,10 @@ class BolsaService {
      * Delegado a CuentaRemuneradaService.getSaldoDiario().
      * Mantenido por compatibilidad con código existente.
      */
+    /** @param {number|string} retencionDivPct 0-100; llega de la query o del IPC */
     async getSaldoDiarioCR(retencionDivPct = 0) {
-        return new CuentaRemuneradaService().getSaldoDiario(retencionDivPct);
+        const pct = Math.max(0, Math.min(100, parseFloat(retencionDivPct) || 0));
+        return new CuentaRemuneradaService().getSaldoDiario(pct);
     }
 }
 

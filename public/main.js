@@ -5,17 +5,23 @@ const tabContent = document.getElementById('tab-content');
 // Guardar posición de scroll por pestaña
 const scrollPositions = {};
 
-const TAB_TEMPLATE_PATHS = {
-    inicio: 'Pestañas/inicio/inicio.html',
-    ajustes: 'Pestañas/ajustes/ajustes.html',
-    categorias: 'Pestañas/categorias/categorias.html',
-    gastos: 'Pestañas/gastos/gastos.html',
-    ingresos: 'Pestañas/ingresos/ingresos.html',
-    impuestos: 'Pestañas/impuestos/impuestos.html',
-    importacionBancaria: 'Pestañas/importacionBancaria/importacionBancaria.html',
-    dashboard: 'Pestañas/dashboard/dashboard.html',
-    hucha: 'Pestañas/hucha/hucha.html',
-    inversiones: 'Pestañas/inversiones/inversiones.html'
+/**
+ * Registro de pestañas (ARQ-12): plantilla en tabs/{id}/{id}.html y su
+ * arranque init{Pestaña}() (CAL-10). Con `esperar`, la pestaña no se muestra
+ * hasta que termina el arranque; el resto carga sus datos ya visible.
+ * Las funciones se buscan al llamar: las definen scripts cargados antes.
+ */
+const PESTANAS = {
+    inicio:              { init: () => initInicio() },
+    ajustes:             { init: () => initAjustes() },
+    categorias:          { init: () => initCategorias() },
+    gastos:              { init: () => initGastos() },
+    ingresos:            { init: () => initIngresos() },
+    impuestos:           { init: () => initImpuestos(), esperar: true },
+    importacionBancaria: { init: () => initImportacion() },
+    dashboard:           { init: () => { window.dashboardConfig = null; return initDashboard(); } },
+    hucha:               { init: () => initHucha(), esperar: true },
+    inversiones:         { init: () => initInversiones(), esperar: true }
 };
 
 function setActiveTabButton(tabId) {
@@ -118,7 +124,16 @@ const _bar = {
     }
 };
 
+// BUG-19: cada carga tiene un número; si mientras espera empieza otra, la vieja
+// se abandona y no toca el DOM (antes ganaba la que terminaba última).
+let tabLoadSeq = 0;
+// Duraciones de las transiciones de #tab-content (styles/01-base.css).
+const TAB_SALIDA_MS = 220;
+const TAB_ENTRADA_MS = 300;
+
 async function loadTab(tabId) {
+    const seq = ++tabLoadSeq;
+    const vigente = () => seq === tabLoadSeq;
     try {
         const currentTab = document.querySelector('.tablink.active');
         if (currentTab?.dataset?.tab === 'importacionBancaria' && typeof window.persistirBorradorImportacion === 'function') {
@@ -139,65 +154,46 @@ async function loadTab(tabId) {
         // Fade-out con clase CSS + arrancar barra de progreso
         _bar.start();
         tabContent.classList.add('tab-leaving');
-        await new Promise(resolve => setTimeout(resolve, 220));
-        
-        const nextTabPath = TAB_TEMPLATE_PATHS[tabId] || `Pestañas/${tabId}/${tabId}.html`;
-        let res = await fetch(nextTabPath);
-        if (!res.ok) {
-            // Fallback para estructuras previas.
-            res = await fetch(`Pestañas/${tabId}/index.html`);
-        }
-        if (!res.ok) {
-            res = await fetch(`Pestañas/${tabId}.html`);
-        }
-        if (!res.ok) {
-            throw new Error(`No se pudo cargar la pestaña ${tabId}`);
-        }
+        await new Promise(resolve => setTimeout(resolve, TAB_SALIDA_MS));
+        if (!vigente()) return;
+
+        const pestana = PESTANAS[tabId];
+        if (!pestana) throw new Error(`Pestaña desconocida: ${tabId}`);
+        const res = await fetch(`tabs/${tabId}/${tabId}.html`);
+        if (!res.ok) throw new Error(`No se pudo cargar la pestaña ${tabId}`);
         const html = await res.text();
+        if (!vigente()) return;
         
         // Restaurar scroll ANTES de cambiar el contenido
         const savedPosition = scrollPositions[tabId] || 0;
         
         // Run any tab-level cleanup before tearing down the DOM
         if (typeof window.__tabCleanup === 'function') {
-            try { window.__tabCleanup(); } catch (_) {}
+            try { window.__tabCleanup(); } catch (err) { console.warn('[loadTab] limpieza de la pestaña', err); }
             window.__tabCleanup = null;
         }
 
         // Disconnect stale MutationObservers from column-filter searchers
         if (typeof window.__tableSearchCleanup === 'function') {
-            try { window.__tableSearchCleanup(); } catch (_) {}
+            try { window.__tableSearchCleanup(); } catch (err) { console.warn('[loadTab] limpieza de los filtros', err); }
         }
 
         // Cambiar contenido mientras está oculto
         tabContent.innerHTML = html;
 
-        console.log(`📄 Pestaña cargada: ${tabId}`);
+        console.debug(`📄 Pestaña cargada: ${tabId}`);
 
         // ✅ APLICAR TRADUCCIONES DESPUÉS DE CARGAR EL HTML
         if (typeof gestorIdiomas !== 'undefined') {
             gestorIdiomas.actualizarTraduccionesHTML();
-            console.log(`✅ Traducciones aplicadas a: ${tabId}`);
+            console.debug(`✅ Traducciones aplicadas a: ${tabId}`);
         }
 
-        // Inicializar la lógica específica de cada pestaña
-        if (tabId === 'inicio') initInicio();
-        if (tabId === 'ajustes') initAjustes();
-        if (tabId === 'categorias') initCategorias();
-        if (tabId === 'gastos') cargarGastosForm();
-        if (tabId === 'ingresos') cargarIngresosForm();
-        if (tabId === 'impuestos') await inicializarTaxes();
-        if (tabId === 'importacionBancaria') cargarImportacionBancaria();
-        if (tabId === 'dashboard') {
-            window.dashboardConfig = null;
-            cargarDashboardForm();
-        }
-        if (tabId === 'hucha') {
-            if (typeof cargarHucha !== 'undefined') await cargarHucha();
-        }
-        if (tabId === 'inversiones') {
-            if (typeof initInversiones !== 'undefined') await initInversiones();
-        }
+        // Arranque de la pestaña
+        const arranque = pestana.init();
+        if (pestana.esperar) await arranque;
+
+        if (!vigente()) return;
 
         // Añadir filtros por columna a las tablas de la pestaña.
         initTableSearchers(tabContent);
@@ -208,10 +204,11 @@ async function loadTab(tabId) {
             window.scrollTo({ top: savedPosition, behavior: 'instant' });
             tabContent.classList.add('tab-entering');
             _bar.done();
-            setTimeout(() => tabContent.classList.remove('tab-entering'), 300);
+            setTimeout(() => tabContent.classList.remove('tab-entering'), TAB_ENTRADA_MS);
         }));
 
     } catch (error) {
+        if (!vigente()) return;
         console.error(`❌ Error cargando pestaña ${tabId}:`, error);
         tabContent.classList.remove('tab-leaving', 'tab-entering');
         _bar.done();
@@ -228,18 +225,19 @@ buttons.forEach(btn => {
 
 // Cargar la pestaña inicial
 document.addEventListener('DOMContentLoaded', () => {
-    const temaGuardado = localStorage.getItem('tema') || 'azul';
+    // El tema lo aplica GestorTemas al arrancar (BUG-30).
     const idiomaGuardado = localStorage.getItem('idioma') || 'es';
-    const monedaGuardada = localStorage.getItem('currency') || 'EUR';
 
-    if (typeof gestorTemas !== 'undefined') {
-        gestorTemas.aplicarTema(temaGuardado);
-    }
     if (typeof gestorIdiomas !== 'undefined') {
         gestorIdiomas.cambiarIdioma(idiomaGuardado);
     }
-    setCurrency(monedaGuardada, { silent: true });
-    if (typeof hydrateRetencionDividendos === 'function') hydrateRetencionDividendos();
+    localStorage.removeItem('currency'); // selector de moneda retirado (BUG-15)
+    // CAL-11: la retención ya se guarda por usuario (la fuente es el servidor) y los
+    // hitos de sub-huchas también; las copias sin usuario se descartan.
+    localStorage.removeItem('retencionDividendos');
+    Object.keys(localStorage).filter(k => k.startsWith('sh.hito.')).forEach(k => localStorage.removeItem(k));
+    // La retención de dividendos es del usuario: se carga en applyUserSelection,
+    // tras abrir sesión (antes de elegir usuario no hay datos que leer).
 
     initTabAccessibility();
     initKeyboardNavigation();

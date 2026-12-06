@@ -2,10 +2,28 @@
  * Utilidades para cálculos financieros y manejo de fechas
  */
 
+// IPC y frecuencia de pago: reglas compartidas con el navegador (BUG-14).
+const { parseIpcDate, contarAniosCompletos, calcularMontoIpc, esMesDePago } = require('../../public/js/shared/recurrentes');
+
+/** Mes en curso como YYYY-MM (hora local). */
+function mesActual() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
 /**
- * Calcula el interés generado en un rango de fechas
+ * Último mes que cuenta para el interés: una cuenta abierta (sin `hasta` o con
+ * '9999-12') llega hasta el mes en curso, no hasta el año 9999 (BUG-43).
+ */
+function mesFinInteres(hasta) {
+    return !hasta || hasta === '9999-12' ? mesActual() : hasta;
+}
+
+/**
+ * Calcula el interés generado en un rango de fechas.
  */
 function calcularInteresGenerado(monto, aportacionMensual, interes, desde, hasta) {
+    hasta = mesFinInteres(hasta);
     const [desdeY, desdeM] = desde.split('-').map(Number);
     const [hastaY, hastaM] = hasta.split('-').map(Number);
     
@@ -39,11 +57,8 @@ function calcularInteresGenerado(monto, aportacionMensual, interes, desde, hasta
  * Calcula intereses mensuales (mes a mes)
  */
 function calcularInteresesMensuales(monto, aportacionMensual, interes, desde, hasta) {
-    // Si hasta es null/undefined (cuenta aún activa), usar el mes actual como límite
-    const hastaEfectivo = hasta || (() => {
-        const now = new Date();
-        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    })();
+    // Cuenta aún activa: el mes actual es el límite.
+    const hastaEfectivo = mesFinInteres(hasta);
     const [desdeY, desdeM] = desde.split('-').map(Number);
     const [hastaY, hastaM] = hastaEfectivo.split('-').map(Number);
     
@@ -82,35 +97,6 @@ function calcularInteresesMensuales(monto, aportacionMensual, interes, desde, ha
 }
 
 /**
- * Resta una cantidad de tiempo a una fecha
- */
-function restarFecha(fecha, cantidad, unidad) {
-    const nuevaFecha = new Date(fecha);
-    if (unidad === 'years') nuevaFecha.setFullYear(nuevaFecha.getFullYear() - cantidad);
-    else if (unidad === 'months') nuevaFecha.setMonth(nuevaFecha.getMonth() - cantidad);
-    return nuevaFecha;
-}
-
-/**
- * Cuenta los meses desde el día 28 entre dos fechas
- */
-function contarMesesDesde28(desdeStr, hastaStr, inicioRepeticion, finRepeticion) {
-    const desde = new Date(desdeStr);
-    const hasta = new Date(hastaStr);
-    const inicio28 = new Date(inicioRepeticion + "-28");
-    const fin28 = finRepeticion ? new Date(finRepeticion + "-28") : new Date(9999, 11, 31);
-
-    let contador = 0;
-    let current = new Date(inicio28.getFullYear(), inicio28.getMonth(), 28);
-
-    while (current <= hasta && current <= fin28) {
-        if (current >= desde) contador++;
-        current.setMonth(current.getMonth() + 1);
-    }
-    return contador;
-}
-
-/**
  * Genera una descripción aleatoria
  */
 function generarDescripcionRandom() {
@@ -143,52 +129,6 @@ function generarArrayMeses(desde, hasta, initialValue = { total: 0 }) {
     return meses;
 }
 
-// Memoiza el parseo de fechas: fechaBase/fechaObjetivo se repiten muchas veces
-// (una vez por cada combinación fila×mes en los bucles de agregación del dashboard),
-// así que cachear evita re-parsear y re-asignar Date para el mismo string una y otra vez.
-const _ipcDateCache = new Map();
-function parseIpcDate(value) {
-    if (!value) return null;
-    if (value instanceof Date) return value;
-    let d = _ipcDateCache.get(value);
-    if (d === undefined) {
-        if (/^\d{4}-\d{2}$/.test(value)) {
-            const [y, m] = value.split('-').map(Number);
-            d = new Date(y, m - 1, 1);
-        } else {
-            d = new Date(value);
-        }
-        _ipcDateCache.set(value, d);
-    }
-    return d;
-}
-
-function contarAniosCompletos(desdeDate, hastaDate) {
-    if (!desdeDate || !hastaDate || Number.isNaN(desdeDate.getTime()) || Number.isNaN(hastaDate.getTime())) {
-        return 0;
-    }
-    if (hastaDate < desdeDate) return 0;
-    let years = hastaDate.getFullYear() - desdeDate.getFullYear();
-    // Equivalente a construir el aniversario (desdeDate + years) y compararlo con
-    // hastaDate, pero sin asignar un Date nuevo en cada llamada.
-    const desdeMonth = desdeDate.getMonth(), desdeDay = desdeDate.getDate();
-    const hastaMonth = hastaDate.getMonth(), hastaDay = hastaDate.getDate();
-    if (hastaMonth < desdeMonth || (hastaMonth === desdeMonth && hastaDay < desdeDay)) {
-        years -= 1;
-    }
-    return Math.max(0, years);
-}
-
-function calcularMontoIpc(monto, ipcPorcentaje, fechaBase, fechaObjetivo) {
-    const ipc = parseFloat(ipcPorcentaje);
-    if (!ipc || ipc <= 0) return monto;
-    const baseDate = parseIpcDate(fechaBase);
-    const targetDate = parseIpcDate(fechaObjetivo);
-    const years = contarAniosCompletos(baseDate, targetDate);
-    if (years <= 0) return monto;
-    return monto * Math.pow(1 + (ipc / 100), years);
-}
-
 /**
  * Calcula si un registro mensual está activo en un mes específico
  * @param {string} mes - Mes en formato YYYY-MM
@@ -212,20 +152,18 @@ function _parseDia28(yyyyMm) {
 }
 const _SIN_FECHA_FIN = new Date(9999, 11, 31);
 
+/** YYYY-MM a partir de año y mes (1-12). */
+function ym(anio, mes) {
+    return `${anio}-${String(mes).padStart(2, '0')}`;
+}
+
 function esMensualActivo(mes, hastaDate, registroDesde, registroHasta, frecuenciaMeses = 1) {
     const mes28 = _parseDia28(mes);
     const inicio28 = _parseDia28(registroDesde);
     const fin28 = registroHasta ? _parseDia28(registroHasta) : _SIN_FECHA_FIN;
 
     if (mes28 < inicio28 || mes28 > fin28 || mes28 > hastaDate) return false;
-
-    const fm = frecuenciaMeses > 1 ? frecuenciaMeses : 1;
-    if (fm === 1) return true;
-
-    const [dy, dm] = registroDesde.split('-').map(Number);
-    const [ty, tm] = mes.split('-').map(Number);
-    const monthsElapsed = (ty - dy) * 12 + (tm - dm);
-    return monthsElapsed % fm === 0;
+    return esMesDePago(registroDesde, mes, frecuenciaMeses);
 }
 
 /**
@@ -317,14 +255,14 @@ function agregarMensualesPorMes(transacciones, meses, hastaDate, campo = 'total'
 module.exports = {
     calcularInteresGenerado,
     calcularInteresesMensuales,
-    restarFecha,
-    contarMesesDesde28,
     generarDescripcionRandom,
     generarArrayMeses,
     calcularMontoIpc,
     contarAniosCompletos,
     parseIpcDate,
     esMensualActivo,
+    esMesDePago,
+    ym,
     calcularImpuestosDesdeRruto,
     agregarImpuestosPuntualesPorMes,
     agregarImpuestosMensualesPorMes,

@@ -1,0 +1,410 @@
+<section id="inversiones" class="tab">
+  <h2 data-i18n="inversiones.titulo">Inversiones</h2>
+
+  <!-- Sub-pestañas -->
+  <div class="mb-15">
+    <button class="subtab-btn active" data-target="tabInvActivos" data-i18n="inversiones.tabs.activos">Activos</button>
+    <button class="subtab-btn" data-target="tabInvCartera" data-i18n="inversiones.tabs.cartera">Cartera</button>
+    <button class="subtab-btn" data-target="tabInvOperaciones" data-i18n="inversiones.tabs.operaciones">Operaciones</button>
+    <button class="subtab-btn" data-target="tabInvDividendos" data-i18n="inversiones.tabs.dividendos">Dividendos</button>
+    <button class="subtab-btn" data-target="tabInvResumen" data-i18n="inversiones.tabs.resumen">Resumen</button>
+    <button class="subtab-btn" data-target="tabInvCuentaRemunerada">Cuenta Remunerada</button>
+  </div>
+
+  <!-- ===== ACTIVOS — posiciones abiertas calculadas desde operaciones ===== -->
+  <div id="tabInvActivos" class="subtab">
+    <div class="cabecera-seccion">
+      <h3 data-i18n="inversiones.posicionesAbiertas">Posiciones abiertas</h3>
+      <button id="btnRefreshActivos" class="btn-con-icono">
+        <i class="fas fa-sync-alt"></i> <span data-i18n="inversiones.actualizarPrecios">Actualizar precios</span>
+      </button>
+    </div>
+    <div class="table-container">
+      <table id="tablaActivos">
+        <thead>
+          <tr>
+            <th data-i18n="tablas.ticker">Ticker</th>
+            <th data-i18n="tablas.empresa">Empresa</th>
+            <th data-i18n="tablas.cantidad">Acciones</th>
+            <th data-i18n="tablas.precioMedio">Precio medio</th>
+            <th data-i18n="tablas.costeTotal">Coste total</th>
+            <th data-i18n="tablas.precioActual">Precio actual</th>
+            <th data-i18n="tablas.valorActual">Valor actual</th>
+            <th data-i18n="tablas.pnl">P&amp;L</th>
+            <th data-i18n="tablas.pnlPct">P&amp;L %</th>
+            <th data-i18n="tablas.dividendosNetos">Dividendos netos</th>
+            <th class="w-120" data-i18n="tablas.acciones">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyActivos"></tbody>
+      </table>
+    </div>
+    <p class="nota mt-10" data-i18n="inversiones.notaPosiciones">
+      Las posiciones se calculan automáticamente desde las operaciones registradas.
+      Para añadir o cerrar una posición, usa la pestaña <strong>Operaciones</strong> o el botón de la fila.
+    </p>
+  </div>
+
+  <!-- ===== CARTERA — KPIs + gráficas de rendimiento ===== -->
+  <div id="tabInvCartera" class="subtab" hidden>
+
+    <!-- KPI cards -->
+    <div class="kpis">
+      <div class="kpi-card"><span class="kpi-label" data-i18n="inversiones.kpi.invertido">Invertido</span><span class="kpi-value" id="invTotalInvertido">—</span></div>
+      <div class="kpi-card"><span class="kpi-label" data-i18n="inversiones.kpi.valorActual">Valor actual</span><span class="kpi-value" id="invValorActual">—</span></div>
+      <div class="kpi-card"><span class="kpi-label" data-i18n="inversiones.kpi.pnlLatente">P&amp;L latente</span><span class="kpi-value" id="invPnl">—</span></div>
+      <div class="kpi-card"><span class="kpi-label" data-i18n="inversiones.kpi.dividendosNetos">Dividendos netos</span><span class="kpi-value" id="invDividendosTotal">—</span></div>
+      <div class="kpi-card"><span class="kpi-label" data-i18n="inversiones.kpi.comisiones">Comisiones</span><span class="kpi-value" id="invComisiones">—</span></div>
+      <div class="kpi-card"><span class="kpi-label" data-i18n="inversiones.kpi.rentabilidadTotal">Rentabilidad total</span><span class="kpi-value" id="invRentabilidad">—</span></div>
+      <div class="kpi-card"><span class="kpi-label" data-i18n="inversiones.kpi.gpRealizado">G/P realizado</span><span class="kpi-value" id="invGananciaRealizada">—</span></div>
+      <div class="kpi-card"><span class="kpi-label" data-i18n="inversiones.kpi.rendimientoTotal">Rendimiento total €</span><span class="kpi-value" id="invRendimientoTotalEur">—</span></div>
+    </div>
+
+    <!-- Rendimiento por activo: donut + barras -->
+    <div class="inv-2col-grid">
+      <div class="inv-chart-card">
+        <h4 data-i18n="inversiones.distribucionCartera">Distribución de cartera</h4>
+        <div class="grafico grafico--bajo">
+          <canvas id="invChartAllocation"></canvas>
+          <div id="invChartAllocationEmpty" class="grafico__estado" data-estado="vacio" hidden data-i18n="inversiones.sinPosiciones">Sin posiciones</div>
+        </div>
+      </div>
+      <div class="inv-chart-card">
+        <h4 data-i18n="inversiones.rendimientoPorActivo">Rendimiento por activo (P&amp;L €)</h4>
+        <div class="grafico grafico--bajo">
+          <canvas id="invChartPnl"></canvas>
+          <div id="invChartPnlEmpty" class="grafico__estado" data-estado="vacio" hidden data-i18n="inversiones.sinDatosPnl">Sin datos de P&amp;L</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rendimiento histórico del portfolio (línea) -->
+    <div class="inv-chart-card">
+      <div class="cabecera-seccion">
+        <h4 data-i18n="inversiones.rendimientoHistorico">Rendimiento histórico del portfolio</h4>
+        <div class="fila">
+          <button class="inv-period-btn active" data-period="3mo">3 meses</button>
+          <button class="inv-period-btn" data-period="6mo">6 meses</button>
+          <button class="inv-period-btn" data-period="1y">1 año</button>
+          <button class="inv-period-btn" data-period="2y">2 años</button>
+        </div>
+      </div>
+      <div class="fila inv-evol-resumen">
+        <span id="invEvolLabel" class="inv-evol-etiqueta">—</span>
+        <span class="nota nota--suelta" data-i18n="inversiones.rendimientoEnPeriodo">rendimiento en el periodo seleccionado</span>
+      </div>
+      <div class="grafico">
+        <canvas id="invChartEvolution"></canvas>
+        <div id="invChartEvolutionLoading" class="grafico__estado" data-estado="cargando" hidden>
+          <i class="fas fa-spinner fa-spin"></i>
+          <span data-i18n="inversiones.cargandoHistorico">Cargando datos históricos...</span>
+        </div>
+        <div id="invChartEvolutionEmpty" class="grafico__estado" data-estado="vacio" hidden>
+          Sin datos históricos. Añade operaciones para ver el rendimiento.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== OPERACIONES ===== -->
+  <div id="tabInvOperaciones" class="subtab" hidden>
+    <div class="cabecera-seccion">
+      <h3 data-i18n="inversiones.tabs.operaciones">Operaciones</h3>
+      <div class="fila">
+        <input type="file" id="importOpFile" accept=".csv" hidden>
+        <button id="btnImportarOperaciones" class="btn-con-icono">
+          <i class="fas fa-file-import"></i> <span data-i18n="inversiones.importarCSV">Importar CSV</span>
+        </button>
+      </div>
+    </div>
+    <div class="table-container">
+      <table id="tablaOperaciones">
+        <thead>
+          <tr>
+            <th class="w-120" data-i18n="tablas.tipo">Tipo</th>
+            <th data-i18n="tablas.ticker">Ticker</th>
+            <th data-i18n="tablas.empresa">Empresa</th>
+            <th data-i18n="tablas.fecha">Fecha</th>
+            <th data-i18n="tablas.cantidad">Cantidad</th>
+            <th data-i18n="tablas.precioUnit">Precio unit.</th>
+            <th data-i18n="tablas.comision">Comisión</th>
+            <th data-i18n="tablas.total">Total</th>
+            <th data-i18n="tablas.notas">Notas</th>
+            <th class="w-120" data-i18n="tablas.acciones">Acciones</th>
+          </tr>
+          <tr class="insert-row">
+            <td>
+              <select id="tipoOperacion">
+                <option value="compra" data-i18n="inversiones.compra">Compra</option>
+                <option value="venta" data-i18n="inversiones.venta">Venta</option>
+              </select>
+            </td>
+            <td><input type="text" id="tickerOperacion" placeholder="AAPL" class="mayusculas w-80"></td>
+            <td><input type="text" id="empresaOperacion" data-i18n-placeholder="formularios.placeholderEmpresaOpc" placeholder="Empresa (opc.)"></td>
+            <td><input type="date" id="fechaOperacion"></td>
+            <td><input type="number" id="cantidadOperacion" step="0.0001" min="0.0001" placeholder="100" class="w-80"></td>
+            <td><input type="number" id="precioOperacion" step="0.01" min="0.01" placeholder="150.00" class="w-80"></td>
+            <td><input type="number" id="comisionOperacion" step="0.01" min="0" placeholder="0" class="w-70"></td>
+            <td></td>
+            <td><input type="text" id="notasOperacion" data-i18n-placeholder="formularios.placeholderNotasOpc" placeholder="Notas (opc.)"></td>
+            <td><button id="btnAgregarOperacion"><i class="fas fa-plus"></i></button></td>
+          </tr>
+        </thead>
+        <tbody id="tbodyOperaciones"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== DIVIDENDOS — registro automático desde Yahoo Finance ===== -->
+  <div id="tabInvDividendos" class="subtab" hidden>
+    <div class="cabecera-seccion">
+      <h3 data-i18n="inversiones.dividendosCobrados">Dividendos cobrados</h3>
+      <div class="fila">
+        <span id="invDivSyncStatus" class="nota nota--suelta"></span>
+        <button id="btnSyncDividendos" class="btn-con-icono">
+          <i class="fas fa-sync-alt"></i> <span data-i18n="inversiones.sincronizarYahoo">Sincronizar desde Yahoo</span>
+        </button>
+      </div>
+    </div>
+    <p class="nota" data-i18n="inversiones.notaDividendos">
+      Los dividendos se calculan automáticamente según las acciones que tenías en cada fecha de pago.
+      Usa el botón para sincronizar nuevos dividendos de tus posiciones activas.
+    </p>
+    <div class="table-container">
+      <table id="tablaDividendos">
+        <thead>
+          <tr>
+            <th data-i18n="tablas.ticker">Ticker</th>
+            <th data-i18n="tablas.empresa">Empresa</th>
+            <th data-i18n="tablas.fecha">Fecha</th>
+            <th data-i18n="tablas.eurAccion">€/acción</th>
+            <th data-i18n="tablas.cantidad">Acciones</th>
+            <th data-i18n="tablas.bruto">Bruto</th>
+            <th data-i18n="tablas.retencion">Retención</th>
+            <th data-i18n="tablas.neto">Neto</th>
+            <th data-i18n="tablas.fuente">Fuente</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyDividendos"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== RESUMEN OPERACIONES ===== -->
+  <div id="tabInvResumen" class="subtab" hidden>
+    <div class="cabecera-seccion">
+      <h3 data-i18n="inversiones.resumenOperaciones">Resumen de operaciones</h3>
+      <button id="btnRefreshResumen" class="btn-con-icono">
+        <i class="fas fa-sync-alt"></i> <span data-i18n="formularios.actualizar">Actualizar</span>
+      </button>
+    </div>
+
+    <!-- KPI row -->
+    <div class="kpis">
+      <div class="kpi-card"><span class="kpi-label" data-i18n="inversiones.kpi.totalOps">Total operaciones</span><span class="kpi-value" id="resOpsTotal">—</span></div>
+      <div class="kpi-card"><span class="kpi-label" data-i18n="inversiones.kpi.compras">Compras</span><span class="kpi-value" id="resOpsCompras">—</span></div>
+      <div class="kpi-card"><span class="kpi-label" data-i18n="inversiones.kpi.ventas">Ventas</span><span class="kpi-value" id="resOpsVentas">—</span></div>
+      <div class="kpi-card"><span class="kpi-label" data-i18n="inversiones.kpi.tickersUnicos">Tickers únicos</span><span class="kpi-value" id="resOpsTickers">—</span></div>
+      <div class="kpi-card"><span class="kpi-label" data-i18n="inversiones.kpi.gpTotalVentas">G/P total ventas</span><span class="kpi-value" id="resOpsGanTotal">—</span></div>
+    </div>
+
+    <!-- Top/Bottom % -->
+    <div class="inv-2col-grid">
+      <div class="inv-chart-card">
+        <h4 data-i18n="inversiones.mejoresVentasPct">&#127942; Mejores ventas por %</h4>
+        <div class="table-container inv-ranking-scroll">
+          <table class="res-ranking-table">
+            <thead><tr><th data-i18n="tablas.ticker">Ticker</th><th data-i18n="tablas.fecha">Fecha</th><th>Acciones</th><th data-i18n="tablas.precioVenta">P. venta</th><th data-i18n="tablas.precioCoste">P. coste</th><th>%</th><th>€</th></tr></thead>
+            <tbody id="resTopPct"><tr><td colspan="7" class="text-center text-muted" data-i18n="tablas.sinDatos">Sin datos</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="inv-chart-card">
+        <h4 data-i18n="inversiones.peoresVentasPct">&#128128; Peores ventas por %</h4>
+        <div class="table-container inv-ranking-scroll">
+          <table class="res-ranking-table">
+            <thead><tr><th data-i18n="tablas.ticker">Ticker</th><th data-i18n="tablas.fecha">Fecha</th><th>Acciones</th><th data-i18n="tablas.precioVenta">P. venta</th><th data-i18n="tablas.precioCoste">P. coste</th><th>%</th><th>€</th></tr></thead>
+            <tbody id="resBottomPct"><tr><td colspan="7" class="text-center text-muted" data-i18n="tablas.sinDatos">Sin datos</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top/Bottom € -->
+    <div class="inv-2col-grid">
+      <div class="inv-chart-card">
+        <h4 data-i18n="inversiones.mejoresVentasEur">&#128176; Mejores ventas por €</h4>
+        <div class="table-container inv-ranking-scroll">
+          <table class="res-ranking-table">
+            <thead><tr><th data-i18n="tablas.ticker">Ticker</th><th data-i18n="tablas.fecha">Fecha</th><th>Acciones</th><th data-i18n="tablas.precioVenta">P. venta</th><th data-i18n="tablas.precioCoste">P. coste</th><th>€</th><th>%</th></tr></thead>
+            <tbody id="resTopEur"><tr><td colspan="7" class="text-center text-muted" data-i18n="tablas.sinDatos">Sin datos</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="inv-chart-card">
+        <h4 data-i18n="inversiones.peoresVentasEur">&#128201; Peores ventas por €</h4>
+        <div class="table-container inv-ranking-scroll">
+          <table class="res-ranking-table">
+            <thead><tr><th data-i18n="tablas.ticker">Ticker</th><th data-i18n="tablas.fecha">Fecha</th><th>Acciones</th><th data-i18n="tablas.precioVenta">P. venta</th><th data-i18n="tablas.precioCoste">P. coste</th><th>€</th><th>%</th></tr></thead>
+            <tbody id="resBottomEur"><tr><td colspan="7" class="text-center text-muted" data-i18n="tablas.sinDatos">Sin datos</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Acciones más movidas -->
+    <div class="inv-chart-card">
+      <h4 data-i18n="inversiones.accionesMasMovidas">&#128202; Acciones más movidas</h4>
+      <div class="table-container">
+        <table id="resMasMovidas">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th data-i18n="tablas.ticker">Ticker</th>
+              <th data-i18n="tablas.empresa">Empresa</th>
+              <th data-i18n="tablas.operaciones">Operaciones</th>
+              <th data-i18n="tablas.volumenTotal">Volumen total (€)</th>
+            </tr>
+          </thead>
+          <tbody id="resMasMovidasBody"><tr><td colspan="5" class="text-center text-muted" data-i18n="tablas.sinDatos">Sin datos</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ===== MODAL: Cerrar posición ===== -->
+<div id="invClosePositionModal" class="modal-overlay" hidden>
+  <div class="modal-content modal-content--estrecho">
+    <div class="cabecera-seccion">
+      <h3 class="modal-title" data-i18n="inversiones.cerrarPosicion">Cerrar posición</h3>
+      <button id="invClosePositionClose" class="btn-secondary btn-cerrar" aria-label="Cerrar" data-cerrar-modal><i class="fas fa-times"></i></button>
+    </div>
+    <p class="nota" data-i18n="inversiones.notaCerrarPosicion">Se registrará una operación de venta con los datos indicados.</p>
+    <div class="pila">
+      <div class="fila fila--ancha">
+        <label class="campo">
+          Ticker<br>
+          <input id="cpTicker" type="text" readonly>
+        </label>
+        <label class="campo campo--doble">
+          Empresa<br>
+          <input id="cpEmpresa" type="text" readonly>
+        </label>
+      </div>
+      <div class="fila fila--ancha">
+        <label class="campo">
+          Cantidad<br>
+          <input id="cpCantidad" type="number" step="0.0001" min="0.0001">
+        </label>
+        <label class="campo">
+          Precio venta<br>
+          <input id="cpPrecio" type="number" step="0.0001" min="0.0001">
+        </label>
+      </div>
+      <div class="fila fila--ancha">
+        <label class="campo">
+          Fecha<br>
+          <input id="cpFecha" type="date">
+        </label>
+        <label class="campo">
+          Comisión<br>
+          <input id="cpComision" type="number" step="0.01" min="0" value="0">
+        </label>
+      </div>
+      <label class="campo">
+        Notas<br>
+        <input id="cpNotas" type="text" data-i18n-placeholder="formularios.placeholderOpcional" placeholder="Opcional">
+      </label>
+    </div>
+    <div class="pie-acciones">
+      <button id="invClosePositionCancel" class="btn-modal-cancel" data-cerrar-modal data-i18n="formularios.cancelar">Cancelar</button>
+      <button id="invClosePositionConfirm" class="btn-eliminar"><i class="fas fa-sign-out-alt"></i> <span data-i18n="inversiones.confirmarVenta">Confirmar venta</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: Importar operaciones desde CSV ===== -->
+<div id="invImportModal" class="modal-overlay" hidden>
+  <div class="modal-content modal-content--ancho">
+    <div class="cabecera-seccion">
+      <h3 class="modal-title" data-i18n="inversiones.importarOperaciones">Importar operaciones</h3>
+      <button id="invImportModalClose" class="btn-secondary btn-cerrar" aria-label="Cerrar" data-cerrar-modal>
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <p id="invImportSummary" class="nota"></p>
+    <div class="marco-tabla">
+      <table id="invImportPreviewTable" class="tabla-compacta">
+        <thead class="fija">
+          <tr>
+            <th class="nowrap">✓</th>
+            <th class="nowrap" data-i18n="tablas.tipo">Tipo</th>
+            <th class="nowrap" data-i18n="tablas.fecha">Fecha</th>
+            <th class="nowrap" data-i18n="tablas.empresa">Empresa</th>
+            <th class="nowrap" data-i18n="tablas.ticker">Ticker <small class="text-muted">(editable)</small></th>
+            <th class="num nowrap" data-i18n="tablas.cantidad">Cantidad</th>
+            <th class="num nowrap">Precio</th>
+            <th class="num nowrap" data-i18n="tablas.comision">Comisión</th>
+            <th class="nowrap">Estado</th>
+          </tr>
+        </thead>
+        <tbody id="invImportPreviewBody"></tbody>
+      </table>
+    </div>
+    <div class="pie-acciones">
+      <button id="invImportModalCancel" class="btn-modal-cancel" data-cerrar-modal data-i18n="formularios.cancelar">Cancelar</button>
+      <button id="invImportModalConfirm"><i class="fas fa-check"></i> <span id="invImportBtnLabel" data-i18n="formularios.importar">Importar</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CUENTA REMUNERADA vinculada a bolsa ===== -->
+<div id="tabInvCuentaRemunerada" class="subtab" hidden>
+
+    <!-- KPI cards -->
+    <div class="kpis kpis--repartidas kpis--grandes">
+      <div class="kpi-card">
+        <div class="kpi-label">Saldo disponible</div>
+        <div id="invCRSaldo" class="kpi-value">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Invertido en bolsa</div>
+        <div id="invCRInvertido" class="kpi-value kpi-value--acento">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Interés bruto acum.</div>
+        <div id="invCRInteresBruto" class="kpi-value text-green">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Interés neto acum.</div>
+        <div id="invCRInteresNeto" class="kpi-value text-green">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Tasa anual</div>
+        <div id="invCRPct" class="kpi-value">—</div>
+      </div>
+    </div>
+
+    <!-- Gráfica de saldo diario -->
+    <div class="inv-chart-card">
+      <h4>Saldo diario de la cuenta remunerada</h4>
+      <div class="grafico">
+        <canvas id="invChartCRBalance"></canvas>
+        <div id="invChartCREmpty" class="grafico__estado" data-estado="vacio" hidden>
+          <i class="fas fa-chart-line"></i>
+          <span>Sin datos — vincula una cuenta y añade operaciones</span>
+        </div>
+      </div>
+      <div id="invChartCRLegend" class="leyenda"></div>
+      <p class="nota nota--suelta mt-5">
+        <i class="fas fa-info-circle"></i>
+        Las compras de bolsa reducen el saldo disponible; las ventas lo incrementan.
+        El interés se calcula diariamente sobre el saldo resultante.
+      </p>
+    </div>
+
+  </div>
+
+</div>

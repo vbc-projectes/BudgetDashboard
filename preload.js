@@ -7,6 +7,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 // Exponer API al renderer de forma segura
 contextBridge.exposeInMainWorld('electronAPI', {
+    // ============= APP =============
+    getAppVersion: () => ipcRenderer.invoke('get-app-version'),
+
     // ============= VENTANA =============
     platform: process.platform,
     windowMinimize: () => ipcRenderer.invoke('window-minimize'),
@@ -34,6 +37,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // ============= CATEGORIAS =============
     addCategoria: (data) => ipcRenderer.invoke('add-categoria', data),
     getCategorias: () => ipcRenderer.invoke('get-categorias'),
+    getMovimientosRecientes: (params) => ipcRenderer.invoke('get-movimientos-recientes', params),
     updateCategoria: (data) => ipcRenderer.invoke('update-categoria', data),
     deleteCategoria: (data) => ipcRenderer.invoke('delete-categoria', data),
 
@@ -79,19 +83,20 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
     // ============= HUCHA =============
     getHucha: () => ipcRenderer.invoke('get-hucha'),
+    getHuchaResumen: (params) => ipcRenderer.invoke('get-hucha-resumen', params),
     addHucha: (data) => ipcRenderer.invoke('add-hucha', data),
     updateHucha: (data) => ipcRenderer.invoke('update-hucha', data),
     deleteHucha: (data) => ipcRenderer.invoke('delete-hucha', data),
 
     // ============= SUB-HUCHAS =============
-    getSubHuchas: () => ipcRenderer.invoke('get-sub-huchas'),
+    getSubHuchas: (params) => ipcRenderer.invoke('get-sub-huchas', params),
     addSubHucha: (data) => ipcRenderer.invoke('add-sub-hucha', data),
     updateSubHucha: (data) => ipcRenderer.invoke('update-sub-hucha', data),
     deleteSubHucha: (data) => ipcRenderer.invoke('delete-sub-hucha', data),
     getSubHuchaPuntuales: (id) => ipcRenderer.invoke('get-sub-hucha-puntuales', id),
+    getSubHuchasPuntuales: () => ipcRenderer.invoke('get-sub-huchas-puntuales'),
     addSubHuchaPuntual: (data) => ipcRenderer.invoke('add-sub-hucha-puntual', data),
     deleteSubHuchaPuntual: (data) => ipcRenderer.invoke('delete-sub-hucha-puntual', data),
-    getSubHuchasTotal: (mes) => ipcRenderer.invoke('get-sub-huchas-total', mes),
 
     // ============= CUENTA REMUNERADA =============
     getCuentaRemunerada: () => ipcRenderer.invoke('get-cuenta-remunerada'),
@@ -115,12 +120,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     crDeleteTipoInteres:(data) => ipcRenderer.invoke('cr-delete-tipo-interes',data),
     crInformeFiscal:    (data) => ipcRenderer.invoke('cr-informe-fiscal',     data),
 
-    // ============= ASSETS =============
-    getAssets: () => ipcRenderer.invoke('get-assets'),
-    addAsset: (data) => ipcRenderer.invoke('add-asset', data),
-    updateAsset: (data) => ipcRenderer.invoke('update-asset', data),
-    deleteAsset: (data) => ipcRenderer.invoke('delete-asset', data),
-    sellAsset: (data) => ipcRenderer.invoke('sell-asset', data),
+    // ============= PRECIOS DE MERCADO =============
     getAssetPrice: (ticker) => ipcRenderer.invoke('get-asset-price', ticker),
     getAssetHistory: (ticker, period) => ipcRenderer.invoke('get-asset-history', ticker, period),
 
@@ -128,15 +128,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getDashboard: () => ipcRenderer.invoke('get-dashboard-data'),
     getDashboardReal: () => ipcRenderer.invoke('get-dashboard-real-data'),
     getDashboardRangoFechas: () => ipcRenderer.invoke('get-dashboard-rango-fechas'),
-    getImpuestosMes: (params) => ipcRenderer.invoke('get-impuestos-mes', params),
-    getImpuestosMesReal: (params) => ipcRenderer.invoke('get-impuestos-mes-real', params),
     getAhorrosMes: (params) => ipcRenderer.invoke('get-ahorros-mes', params),
     getAhorrosMesReal: (params) => ipcRenderer.invoke('get-ahorros-mes-real', params),
     getCategoriasPeriodo: (params) => ipcRenderer.invoke('get-categorias-periodo', params),
     getCategoriasPeriodoReal: (params) => ipcRenderer.invoke('get-categorias-periodo-real', params),
     getGastosCategoriaMes: (params) => ipcRenderer.invoke('get-gastos-categoria-mes', params),
     getGastosCategoriaMesReal: (params) => ipcRenderer.invoke('get-gastos-categoria-mes-real', params),
-    getResumenPeriodos: () => ipcRenderer.invoke('get-resumen-periodos'),
 
     // ============= IMPORTACION BANCARIA =============
     importList: () => ipcRenderer.invoke('import-list'),
@@ -155,15 +152,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     bolsaGetEstadisticas: () => ipcRenderer.invoke('bolsa-get-estadisticas'),
     bolsaGetTickerHistory: (ticker) => ipcRenderer.invoke('bolsa-get-ticker-history', ticker),
     bolsaSyncDividendos: () => ipcRenderer.invoke('bolsa-sync-dividendos'),
-    bolsaGetCRSaldoDiario: () => ipcRenderer.invoke('bolsa-get-cr-saldo-diario'),
-    bolsaGetDesgloseSector: () => ipcRenderer.invoke('bolsa-get-desglose-sector'),
-    bolsaGetEstadisticasFiscales: () => ipcRenderer.invoke('bolsa-get-estadisticas-fiscales'),
-
-    // ============= ASSET METADATA =============
-    getAssetMetadata: (ticker) => ipcRenderer.invoke('asset-get-metadata', ticker),
+    bolsaGetCRSaldoDiario: (params) => ipcRenderer.invoke('bolsa-get-cr-saldo-diario', params),
 
     // ============= DASHBOARD EXTENSIONES =============
-    getDashboardNetWorth: () => ipcRenderer.invoke('dashboard-get-net-worth'),
     getDashboardPresupuestos: (mes) => ipcRenderer.invoke('dashboard-get-presupuestos', mes),
     getDashboardAnomalias: (meses) => ipcRenderer.invoke('dashboard-get-anomalias', meses),
 

@@ -6,19 +6,15 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    z-index: 1000;
+    z-index: var(--z-cargando);
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 15px;
-    background: rgba(255, 255, 255, 0.95);
+    background: rgba(var(--white-rgb), 0.95);
     padding: 30px 50px;
     border-radius: 12px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-}
-
-.dashboard-loader.hidden {
-    display: none;
+    box-shadow: 0 4px 20px rgba(var(--gray-900-rgb), 0.15);
 }
 
 .loader-spinner {
@@ -38,7 +34,7 @@
 
 .dashboard-loader p {
     margin: 0;
-    color: #666;
+    color: var(--text-muted);
     font-weight: 500;
     font-size: var(--text-sm);
 }
@@ -57,7 +53,7 @@
 .dashboard-container.is-loading .dashboard-kpi-delta {
     color: transparent;
     border-radius: 8px;
-    background: linear-gradient(90deg, rgba(148, 163, 184, 0.25) 20%, rgba(226, 232, 240, 0.7) 50%, rgba(148, 163, 184, 0.25) 80%);
+    background: linear-gradient(90deg, rgba(var(--gray-400-rgb), 0.25) 20%, rgba(var(--gray-200-rgb), 0.7) 50%, rgba(var(--gray-400-rgb), 0.25) 80%);
     background-size: 220% 100%;
     animation: dashboardPulseShimmer 1.2s linear infinite;
 }
@@ -82,9 +78,9 @@
 
 .dashboard-header h2 {
     font-size: var(--text-2xl);
-    color: #2d3b56;
+    color: var(--text-primary);
     margin-bottom: var(--spacing-xl);
-    border-bottom: 3px solid #2d4fb4;
+    border-bottom: 3px solid var(--primary);
     padding-bottom: var(--spacing-sm);
 }
 
@@ -93,12 +89,9 @@
     gap: var(--spacing-2xl);
     flex-wrap: wrap;
     align-items: flex-end;
-    background: var(--bg-white);
     padding: 0.6rem 0.72rem;
-    border-radius: var(--border-radius-lg);
     box-shadow: var(--shadow-sm);
-    border: 1px solid #d8deef;
-    border-top: 3px solid #2d4fb4;
+    border-top: 3px solid var(--primary);
 }
 
 .filtros-dashboard .filtro-group {
@@ -115,10 +108,27 @@
 .dashboard-kpi {
     border-radius: 16px;
     padding: 0.62rem 0.72rem;
-    color: #fff;
-    box-shadow: 0 10px 20px rgba(15, 23, 42, 0.16);
+    color: var(--text-inverse);
+    box-shadow: 0 10px 20px rgba(var(--gray-900-rgb), 0.16);
     position: relative;
     overflow: hidden;
+}
+
+.dashboard-kpi.kpi-1 {
+    background: var(--gradient-primary);
+}
+
+.dashboard-kpi.kpi-2 {
+    background: var(--gradient-danger);
+}
+
+.dashboard-kpi.kpi-3 {
+    background: var(--gradient-warning);
+    color: var(--text-on-warning);
+}
+
+.dashboard-kpi.kpi-4 {
+    background: var(--gradient-info);
 }
 
 .dashboard-kpi::after {
@@ -129,28 +139,7 @@
     width: 110px;
     height: 110px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.14);
-}
-
-.dashboard-kpi.kpi-1 {
-    background: linear-gradient(135deg, #2d4fb4, #1f3f97);
-}
-
-.dashboard-kpi.kpi-2 {
-    background: linear-gradient(135deg, #d45344, #b73d2f);
-}
-
-.dashboard-kpi.kpi-3 {
-    background: linear-gradient(135deg, #efb11d, #d79110);
-    color: #1f1f1f;
-}
-
-.dashboard-kpi.kpi-4 {
-    background: linear-gradient(135deg, #4caa76, #3b8d62);
-}
-
-.dashboard-kpi.kpi-nw {
-    background: linear-gradient(135deg, #7c3aed, #5b21b6);
+    background: rgba(var(--white-rgb), 0.14);
 }
 
 .dashboard-kpi-label {
@@ -179,10 +168,13 @@
     height: 24px;
 }
 
+/* Los !important de los <canvas> son los únicos de las hojas: Chart.js les
+   pone width/height en línea al redimensionar y solo así gana la hoja. */
 .dashboard-kpi-sparkline canvas {
     width: 100% !important;
     height: 24px !important;
     display: block;
+    filter: drop-shadow(0 1px 1px rgba(var(--gray-900-rgb), 0.2));
 }
 
 .dashboard-kpi-meta {
@@ -205,15 +197,15 @@
 }
 
 .dashboard-kpi-delta.is-positive {
-    color: rgba(236, 253, 245, 0.95);
+    color: rgba(var(--white-rgb), 0.95);
 }
 
 .dashboard-kpi-delta.is-negative {
-    color: rgba(254, 226, 226, 0.95);
+    color: rgba(var(--white-rgb), 0.95);
 }
 
 .dashboard-kpi-delta.is-neutral {
-    color: rgba(226, 232, 240, 0.95);
+    color: rgba(var(--gray-200-rgb), 0.95);
 }
 
 .filtro-group {
@@ -379,14 +371,14 @@
     color: var(--primary);
     background: var(--gradient-light-hover);
     transform: var(--lift-sm);
-    box-shadow: 0 4px 8px rgba(22, 163, 74, 0.15);
+    box-shadow: 0 4px 8px rgba(var(--bg-primary-rgb), 0.15);
 }
 
 .quick-period-btn.active {
     background: var(--gradient-primary);
-    color: white;
+    color: var(--text-inverse);
     border-color: var(--primary);
-    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
+    box-shadow: 0 4px 12px rgba(var(--bg-primary-rgb), 0.3);
 }
 
 .quick-period-btn i {
@@ -414,15 +406,13 @@
 
 .chart-card.chart-internal-header {
     min-height: 390px;
+    padding-top: 0.48rem;
 }
 
 .chart-card {
-    background: linear-gradient(180deg, #ffffff 0%, #f7f9ff 100%);
     padding: 0.72rem;
-    border-radius: 16px;
     box-shadow: var(--shadow-sm);
     transition: var(--transition);
-    border: 1px solid #d8deef;
     min-width: 0;
     overflow: hidden;
 }
@@ -444,12 +434,12 @@
     align-items: center;
     gap: 0.55rem;
     width: 100%;
-    background: transparent !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    padding: 0.2rem 0 !important;
-    color: var(--text-primary) !important;
-    font-size: var(--text-md) !important;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0.2rem 0;
+    color: var(--text-primary);
+    font-size: var(--text-md);
     font-weight: 700;
     cursor: pointer;
     text-align: left;
@@ -480,10 +470,6 @@
     display: flex;
     align-items: center;
     gap: var(--spacing-sm);
-}
-
-.chart-card.chart-internal-header {
-    padding-top: 0.48rem;
 }
 
 .chart-header {
@@ -526,6 +512,10 @@
 
 #chartPorcentajes {
     min-height: 340px;
+    border: 1px solid rgba(var(--bg-primary-rgb), 0.12);
+    padding: 0.4rem;
+    border-radius: 12px;
+    background: linear-gradient(170deg, rgba(var(--white-rgb), 0.98) 0%, var(--surface-tint) 100%);
 }
 
 .porcentajes-3d {
@@ -539,7 +529,7 @@
 .porcentajes-3d-title {
     font-size: var(--text-sm);
     font-weight: 700;
-    color: #334155;
+    color: var(--text-secondary);
 }
 
 .porcentajes-3d-grid {
@@ -563,9 +553,9 @@
     border-radius: 999px;
     position: relative;
     overflow: hidden;
-    border: 2px solid rgba(148, 163, 184, 0.55);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(226, 232, 240, 0.55));
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+    border: 2px solid rgba(var(--gray-400-rgb), 0.55);
+    background: linear-gradient(180deg, rgba(var(--white-rgb), 0.85), rgba(var(--gray-200-rgb), 0.55));
+    box-shadow: inset 0 0 0 1px rgba(var(--white-rgb), 0.45);
 }
 
 .cylinder-wrap::before {
@@ -576,7 +566,7 @@
     width: 8px;
     height: 80%;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.45);
+    background: rgba(var(--white-rgb), 0.45);
     pointer-events: none;
 }
 
@@ -594,6 +584,7 @@
     width: 100%;
     position: relative;
     min-height: 0;
+    background: var(--color, var(--serie-resto));
 }
 
 .cylinder-seg:first-child {
@@ -613,15 +604,15 @@
     transform: translate(-50%, -50%);
     font-size: var(--text-xs);
     font-weight: 800;
-    color: #ffffff;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    color: var(--text-inverse);
+    text-shadow: 0 1px 2px rgba(var(--gray-900-rgb), 0.35);
     white-space: nowrap;
 }
 
 .cylinder-name {
     font-size: var(--text-xs);
     font-weight: 700;
-    color: #334155;
+    color: var(--text-secondary);
 }
 
 .porcentajes-3d-legend {
@@ -635,15 +626,16 @@
     align-items: center;
     gap: 0.28rem;
     font-size: var(--text-xs);
-    color: #475569;
+    color: var(--text-tertiary);
     font-weight: 600;
 }
 
 .porcentajes-3d-legend-dot {
+    background: var(--color, var(--serie-resto));
     width: 8px;
     height: 8px;
     border-radius: 999px;
-    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12);
+    box-shadow: 0 0 0 1px rgba(var(--gray-900-rgb), 0.12);
 }
 
 #chartIngresosCategoria,
@@ -663,10 +655,6 @@
     box-shadow: var(--focus-ring-primary);
 }
 
-.filtro-categoria.filtro-small {
-    min-width: 150px;
-}
-
 /* ==================== SCROLLBAR ==================== */
 ::-webkit-scrollbar {
     width: 8px;
@@ -674,14 +662,14 @@
 }
 
 ::-webkit-scrollbar-track {
-    background: #f1f1f1;
+    background: var(--gray-100);
     border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    background: var(--gradient-primary);
     border-radius: 10px;
-    border: 2px solid #f1f1f1;
+    border: 2px solid var(--gray-100);
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -703,11 +691,6 @@
 @media (max-width: 1200px) {
     .dashboard-kpis {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .header-container h1 {
-        font-size: var(--text-2xl);
-        min-width: 250px;
     }
 
     .theme-dropdown,
@@ -745,10 +728,6 @@
         min-width: 140px;
     }
 
-    .btn-actualizar {
-        width: 100%;
-    }
-
     .quick-period-btn {
         flex: 1;
         min-width: 110px;
@@ -779,16 +758,6 @@
         font-size: var(--text-xl);
     }
 
-    .header-controls {
-        gap: 1.5rem;
-    }
-
-    .theme-selector,
-    .language-selector {
-        flex: 1;
-        min-width: 200px;
-    }
-
     .theme-dropdown,
     .language-dropdown {
         width: 100%;
@@ -799,49 +768,24 @@
 /* ==================== RESPONSIVE TABLET ==================== */
 @media (max-width: 768px) {
     .dashboard-kpis {
-        grid-template-columns: 1fr;
         gap: var(--spacing-md);
+        grid-template-columns: 1fr;
     }
 
     .dashboard-kpi-value {
         font-size: var(--text-xl);
     }
 
-    .dashboard-kpi-sparkline,
+    .dashboard-kpi-sparkline {
+        height: 30px;
+    }
+
     .dashboard-kpi-sparkline canvas {
         height: 30px !important;
     }
 
     header {
         padding: var(--spacing-2xl);
-    }
-
-    .header-container {
-        flex-direction: column;
-        gap: var(--spacing-lg);
-        margin-bottom: var(--spacing-lg);
-    }
-
-    .header-container h1 {
-        font-size: var(--text-xl);
-        min-width: unset;
-    }
-
-    .header-controls {
-        width: 100%;
-        gap: var(--spacing-lg);
-        justify-content: space-between;
-    }
-
-    .theme-selector,
-    .language-selector {
-        flex: 1;
-        min-width: 150px;
-    }
-
-    .theme-selector label,
-    .language-selector label {
-        font-size: var(--text-sm);
     }
 
     .theme-dropdown,
@@ -851,23 +795,12 @@
         font-size: var(--text-base);
     }
 
-    .navbar {
-        flex-direction: row;
-        gap: var(--spacing-xs);
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-    }
-
     .tablink {
         padding: var(--spacing-lg) var(--spacing-xl);
         font-size: var(--text-sm);
         flex-shrink: 0;
         border-radius: var(--border-radius);
         margin-bottom: 0;
-    }
-
-    main {
-        padding: var(--spacing-lg);
     }
 
     main>h2,
@@ -886,31 +819,16 @@
         grid-template-columns: 1fr;
     }
 
-    .card-stat {
-        padding: var(--spacing-xl);
-    }
-
-    .card-stat div span {
-        font-size: var(--text-xl);
-    }
-
     table {
         font-size: var(--text-sm);
-        box-shadow: var(--shadow-sm);
-    }
-
-    table th,
-    table td {
-        padding: var(--spacing-md) var(--spacing-sm);
     }
 
     table th {
         font-size: var(--text-sm);
-        letter-spacing: 0.3px;
     }
 
     table button {
-        padding: var(--spacing-xs) var(--spacing-md) !important;
+        padding: var(--spacing-xs) var(--spacing-md);
         font-size: var(--text-xs);
         margin-right: var(--spacing-xs);
     }
@@ -937,11 +855,6 @@
     .filtro-group {
         width: auto;
         flex: 0 1 auto;
-    }
-
-    .date-slider-group {
-        width: auto;
-        flex: 1 1 100%;
     }
 
     .quick-periods {
@@ -981,13 +894,6 @@
 
     .date-range-slider {
         width: 100%;
-    }
-
-    .btn-actualizar {
-        width: 100%;
-        height: 40px;
-        padding: var(--spacing-sm) var(--spacing-xl);
-        font-size: var(--text-base);
     }
 
     .dashboard-grid {
@@ -1038,35 +944,16 @@
         font-size: var(--text-lg);
     }
 
-    .dashboard-kpi-sparkline,
+    .dashboard-kpi-sparkline {
+        height: 26px;
+    }
+
     .dashboard-kpi-sparkline canvas {
         height: 26px !important;
     }
 
     header {
         padding: var(--spacing-lg);
-    }
-
-    .header-container h1 {
-        font-size: var(--text-lg);
-    }
-
-    .header-controls {
-        flex-direction: column;
-        gap: var(--spacing-md);
-    }
-
-    .theme-selector,
-    .language-selector {
-        width: 100%;
-        flex-direction: column;
-    }
-
-    .theme-selector label,
-    .language-selector label {
-        width: 100%;
-        font-size: var(--text-sm);
-        margin-bottom: var(--spacing-xs);
     }
 
     .theme-dropdown,
@@ -1092,30 +979,12 @@
         gap: var(--spacing-lg);
     }
 
-    .card-stat {
-        padding: var(--spacing-xl);
-        gap: var(--spacing-lg);
-    }
-
-    .card-stat i {
-        font-size: var(--text-2xl);
-    }
-
-    .card-stat div span {
-        font-size: var(--text-xl);
-    }
-
     table th {
         font-size: var(--text-xs);
     }
 
-    table th,
-    table td {
-        padding: var(--spacing-sm) var(--spacing-xs);
-    }
-
     table button {
-        padding: var(--spacing-xs) var(--spacing-sm) !important;
+        padding: var(--spacing-xs) var(--spacing-sm);
         font-size: var(--text-xs);
     }
 
@@ -1139,11 +1008,8 @@
 
     .quick-periods {
         gap: var(--spacing-xs);
-    }
-
-    .quick-period-btn {
-        font-size: var(--text-sm);
-        padding: var(--spacing-sm);
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
     }
 
     .date-input {
@@ -1179,12 +1045,6 @@
         right: -10px;
     }
 
-    .btn-actualizar {
-        height: 36px;
-        font-size: var(--text-sm);
-        padding: var(--spacing-sm) var(--spacing-lg);
-    }
-
     .chart-card {
         padding: var(--spacing-lg);
     }
@@ -1215,13 +1075,13 @@
        se comprimen y se limita su altura con scroll interno, igual que ya
        hacemos con las tablas anchas. */
     #dashTablaFiltros > div {
-        gap: 3px !important;
-        margin-bottom: 3px !important;
+        gap: 3px;
+        margin-bottom: 3px;
     }
 
     #dashTablaFiltros button {
-        padding: 1px 7px !important;
-        font-size: var(--text-xs) !important;
+        padding: 1px 7px;
+        font-size: var(--text-xs);
     }
 
     #dashTablaFiltros {
@@ -1245,13 +1105,6 @@
         margin-top: var(--spacing-lg);
     }
 
-    .navbar {
-        overflow-x: auto;
-        gap: var(--spacing-xs);
-        padding: var(--spacing-md) var(--spacing-lg);
-        -webkit-overflow-scrolling: touch;
-    }
-
     .tablink {
         padding: var(--spacing-md) var(--spacing-lg);
         font-size: var(--text-sm);
@@ -1263,11 +1116,6 @@
         margin-top: var(--spacing-lg);
     }
 
-    .quick-periods {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-    }
-
     .quick-period-btn {
         flex-shrink: 0;
         min-width: 85px;
@@ -1276,19 +1124,54 @@
     }
 }
 
-/* ==================== NOTIFICACIONES ==================== */
-.notif-tema {
-    position: fixed;
-    top: 20px;
-    right: 20px;
-    padding: 1rem 1.5rem;
-    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-    color: white;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-    animation: slideIn 0.3s ease;
-    z-index: 9999;
-    font-weight: 600;
-    font-size: var(--text-base);
+
+
+/* ==================== EXTENSIONES DEL DASHBOARD ====================
+   Piezas que pinta tabs/dashboard/dashboard.extensions.js */
+.dash-media-movil {
+    margin-left: auto;
+    white-space: nowrap;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
 }
 
+.dash-media-movil input {
+    width: auto;
+    min-height: 0;
+}
+
+.dash-media-movil span {
+    margin-left: 4px;
+}
+
+.dash-comp {
+    margin-top: 4px;
+}
+
+.dash-comp-metricas {
+    margin-bottom: 10px;
+}
+
+.dash-comp-filtros {
+    margin: 0 0 14px;
+}
+
+.dash-comp-filtro + .dash-comp-filtro {
+    margin-top: 5px;
+}
+
+.dash-comp-filtro__etiqueta {
+    min-width: 42px;
+    margin: 0;
+}
+
+.dash-anomalias {
+    color: var(--danger);
+    border-color: var(--danger);
+}
+
+.presup-marca {
+    --color: var(--success);
+    margin-right: 4px;
+    vertical-align: middle;
+}

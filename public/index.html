@@ -3,9 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- CSP is set dynamically via HTTP header in server.js (web mode) -->
-    <!-- Electron mode uses its own CSP via webPreferences -->
+    <!-- CSP (src/config/csp.js): la web la envía también como cabecera; Electron
+         carga el fichero con loadFile, sin cabeceras, y usa esta. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <title data-i18n="app.tituloPagina">Dashboard Económico</title>
+    <!-- Lo primero: en un móvil salta a la versión móvil (movil/) antes de pintar nada -->
+    <script src="js/versionMovil.js" data-saltar></script>
 
     <!-- Favicon — pestaña del navegador y Electron -->
     <link rel="icon"             type="image/svg+xml" href="favicon.svg">
@@ -22,14 +25,19 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Dashboard">
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+    <script src="libs/chart.umd.min.js"></script>
+    <script src="libs/chartjs-plugin-annotation.min.js"></script>
+    <script src="libs/chartjs-plugin-datalabels.min.js"></script>
     <script src="libs/nouislider.min.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="libs/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="libs/nouislider.min.css">
     
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="styles/00-tokens.css">
+    <link rel="stylesheet" href="styles/01-base.css">
+    <link rel="stylesheet" href="styles/02-dashboard.css">
+    <link rel="stylesheet" href="styles/03-modals-import.css">
+    <link rel="stylesheet" href="styles/04-layout-refinements.css">
+    <link rel="stylesheet" href="styles/05-componentes.css">
 </head>
 <body>
 
@@ -60,7 +68,7 @@
     </aside>
 
     <div class="app-body">
-        <div id="windowTitlebar" class="window-titlebar" aria-label="Controles de ventana" style="display:none">
+        <div id="windowTitlebar" class="window-titlebar" aria-label="Controles de ventana" hidden>
             <div class="window-controls" role="group" aria-label="Controles de ventana">
                 <button id="windowMinimizeBtn" class="window-control-btn" type="button" title="Minimizar" aria-label="Minimizar">
                     <i class="fas fa-minus"></i>
@@ -79,7 +87,7 @@
 </div>
 
 <!-- Selector de usuarios (Netflix style) -->
-<div id="userOverlay" class="user-overlay hidden">
+<div id="userOverlay" class="user-overlay" hidden>
 
     <!-- Pantalla 1: Picker de perfiles -->
     <div id="nfPickerScreen" class="nf-screen">
@@ -93,7 +101,7 @@
     </div>
 
     <!-- Pantalla 2: Introducir PIN -->
-    <div id="nfPinScreen" class="nf-screen hidden">
+    <div id="nfPinScreen" class="nf-screen" hidden>
         <div class="nf-pin-avatar" id="nfPinAvatar"><i class="fas fa-user"></i></div>
         <p class="nf-pin-name" id="nfPinName"></p>
         <p class="nf-pin-label" data-i18n="usuarios.introducePIN">Introduce tu PIN</p>
@@ -103,7 +111,7 @@
             <span class="nf-pin-dot"></span>
             <span class="nf-pin-dot"></span>
         </div>
-        <p class="nf-pin-error hidden" id="nfPinError" data-i18n="usuarios.pinIncorrecto">PIN incorrecto. Inténtalo de nuevo.</p>
+        <p class="nf-pin-error" hidden id="nfPinError" data-i18n="usuarios.pinIncorrecto">PIN incorrecto. Inténtalo de nuevo.</p>
         <div class="nf-numpad">
             <button class="nf-numkey" data-num="1" type="button">1</button>
             <button class="nf-numkey" data-num="2" type="button">2</button>
@@ -122,8 +130,8 @@
     </div>
 
     <!-- Pantalla 3: Gestionar perfiles -->
-    <div id="nfManageScreen" class="nf-screen hidden">
-        <h2 class="nf-title" style="font-size:1.6rem;" data-i18n="usuarios.gestionarPerfiles">Gestionar perfiles</h2>
+    <div id="nfManageScreen" class="nf-screen" hidden>
+        <h2 class="nf-title nf-title--seccion" data-i18n="usuarios.gestionarPerfiles">Gestionar perfiles</h2>
         <div id="nfManageList" class="nf-manage-list"></div>
         <div class="nf-manage-new">
             <h3 data-i18n="usuarios.nuevoUsuario">Nuevo usuario</h3>
@@ -138,7 +146,7 @@
 </div>
 
 <!-- Panel explicativo de métricas -->
-<div id="metricsInfoOverlay" class="metrics-overlay hidden" aria-hidden="true">
+<div id="metricsInfoOverlay" class="metrics-overlay" hidden aria-hidden="true">
     <div class="metrics-card" role="dialog" aria-modal="true" aria-labelledby="metricsInfoTitle">
         <div class="metrics-card-header">
             <h2 id="metricsInfoTitle">Definición de métricas y gráficos</h2>
@@ -189,10 +197,11 @@
         </div>
         <div class="custom-modal-body">
             <p id="customModalMessage"></p>
+            <input id="customModalInput" type="text" class="custom-modal-input" hidden>
         </div>
         <div class="custom-modal-footer">
             <button id="customModalConfirm" class="modal-btn modal-btn-confirm">Aceptar</button>
-            <button id="customModalCancel" class="modal-btn modal-btn-cancel" style="display:none;">Cancelar</button>
+            <button id="customModalCancel" class="modal-btn modal-btn-cancel" hidden>Cancelar</button>
         </div>
     </div>
 </div>
@@ -214,50 +223,64 @@
 
 <!-- 4. API Adapter - Debe cargarse ANTES de cualquier código que use fetch -->
 <script src="js/apiConfig.js"></script>
+<script src="js/datosCompartidos.js"></script>
 
 <!-- 5. Sistema de modales personalizados -->
 <script src="js/customModal.js"></script>
+
+<!-- 5.0 Componentes de interfaz (styles/05-componentes.css, libro en /libro/) -->
+<script src="js/ui/componentes.js"></script>
+
+<!-- 5.1 localStorage por usuario -->
+<script src="js/userStorage.js"></script>
 
 <!-- 6. Cuarto: Clases base y utilidades -->
 <script src="js/TransactionManager.js"></script>
 
 <!-- 6.1 Utilidades compartidas entre pestañas -->
-<script src="js/tabModules/utils/textUtils.js"></script>
-<script src="js/tabModules/utils/categoryService.js"></script>
-<script src="js/tabModules/utils/importacionCategoriaUtils.js"></script>
-<script src="js/tabModules/utils/dashboardCoreUtils.js"></script>
-<script src="js/tabModules/utils/importacionCoreUtils.js"></script>
-<script src="js/tabModules/utils/uiCommonUtils.js"></script>
+<script src="js/shared/fechas.js"></script>
+<script src="js/shared/recurrentes.js"></script>
+<script src="js/shared/csv.js"></script>
+<script src="js/shared/importes.js"></script>
+<script src="tabs/comun/textUtils.js"></script>
+<script src="tabs/comun/categoryService.js"></script>
+<script src="tabs/importacionBancaria/importacionCategoriaUtils.js"></script>
+<script src="tabs/comun/dashboardCoreUtils.js"></script>
+<script src="tabs/importacionBancaria/importacionCoreUtils.js"></script>
+<script src="tabs/comun/uiCommonUtils.js"></script>
 
-<!-- 7. Quinto: Páginas/Pestañas -->
-<script src="Pestañas/categorias/categorias.js"></script>
-<script src="Pestañas/gastos/gastos.js"></script>
-<script src="js/tabModules/gastos/gastos.calendar.js"></script>
-<script src="js/tabModules/ingresos/ingresos.assets.js"></script>
-<script src="js/tabModules/ingresos/ingresos.core.js"></script>
-<script src="Pestañas/ingresos/ingresos.js"></script>
-<script src="js/tabModules/dashboard/dashboard.dateRangeController.js"></script>
-<script src="js/tabModules/dashboard/dashboard.chartHelpers.js"></script>
-<script src="js/tabModules/dashboard/dashboard.core.js"></script>
-<script src="js/tabModules/dashboard/dashboard.extensions.js"></script>
-<script src="Pestañas/dashboard/dashboard.js"></script>
-<script src="Pestañas/impuestos/impuestos.js"></script>
-<script src="js/tabModules/hucha/hucha.subhuchas.js"></script>
-<script src="js/tabModules/hucha/hucha.core.js"></script>
-<script src="Pestañas/hucha/hucha.js"></script>
-<script src="Pestañas/inversiones/inversiones.js"></script>
-<script src="js/tabModules/importacion/importacion.mapping.js"></script>
-<script src="js/tabModules/importacion/importacion.charts.js"></script>
-<script src="js/tabModules/importacion/importacion.savedFiles.js"></script>
-<script src="js/tabModules/importacion/importacion.core.js"></script>
-<script src="Pestañas/importacionBancaria/importacionBancaria.js"></script>
-
-<!-- Librería para leer Excel (local) -->
-<script src="libs/xlsx.full.min.js"></script>
+<!-- 7. Quinto: pestañas (tabs/) -->
+<script src="tabs/categorias/categorias.js"></script>
+<script src="tabs/gastos/gastos.js"></script>
+<script src="tabs/gastos/gastos.calendar.js"></script>
+<script src="tabs/ingresos/ingresos.core.js"></script>
+<script src="tabs/dashboard/dashboard.dateRangeController.js"></script>
+<script src="tabs/dashboard/dashboard.chartHelpers.js"></script>
+<script src="tabs/dashboard/dashboard.data.js"></script>
+<script src="tabs/dashboard/dashboard.kpis.js"></script>
+<script src="tabs/dashboard/dashboard.core.js"></script>
+<script src="tabs/dashboard/dashboard.extensions.js"></script>
+<script src="tabs/impuestos/impuestos.js"></script>
+<script src="tabs/hucha/hucha.subhuchas.js"></script>
+<script src="tabs/hucha/hucha.core.js"></script>
+<script src="tabs/inversiones/inversiones.js"></script>
+<script src="tabs/inversiones/inversiones.charts.js"></script>
+<script src="tabs/inversiones/inversiones.import.js"></script>
+<script src="tabs/inversiones/inversiones.cr.js"></script>
+<script src="tabs/importacionBancaria/importacion.mapping.js"></script>
+<script src="tabs/importacionBancaria/importacion.charts.js"></script>
+<script src="tabs/importacionBancaria/importacion.savedFiles.js"></script>
+<script src="tabs/importacionBancaria/importacion.persistencia.js"></script>
+<script src="tabs/importacionBancaria/importacion.categorias.js"></script>
+<script src="tabs/importacionBancaria/importacion.wizard.js"></script>
+<script src="tabs/importacionBancaria/importacion.core.js"></script>
 
 <!-- 8. Main dividido por modulos -->
 <script src="js/main/users-window.js"></script>
-<script src="js/main/finance-home.js"></script>
+<script src="js/main/moneda.js"></script>
+<script src="js/main/inicio.js"></script>
+<script src="js/main/ajustes.js"></script>
+<script src="js/main/pwa-ui.js"></script>
 <script src="js/main/table-filters.js"></script>
 <script src="js/main/periodos-resumen.js"></script>
 <script src="js/main/utilidades-globales.js"></script>

@@ -1,12 +1,19 @@
 /**
  * Helpers para trabajar con la base de datos de forma asíncrona
  */
+const { datosCambiados } = require('./ttlCache');
 
+// Sentencias de dbRun que no cambian datos. COMMIT sí cuenta: lo escrito dentro
+// de una transacción no lo ven otras conexiones hasta entonces (ARQ-14).
+const NO_ESCRIBE = /^\s*(BEGIN|ROLLBACK)\b/i;
+
+/** Única vía de escritura: cada escritura invalida las cachés que siguen los datos. */
 function dbRun(db, sql, params = []) {
     return new Promise((resolve, reject) => {
         db.run(sql, params, function (err) {
-            if (err) reject(err);
-            else resolve(this);
+            if (err) return reject(err);
+            if (!NO_ESCRIBE.test(sql)) datosCambiados();
+            resolve(this);
         });
     });
 }

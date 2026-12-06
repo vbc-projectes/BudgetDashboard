@@ -68,11 +68,8 @@ TRADUCCIONES.eu = {
         resumen: {
             totalIngresos: 'Diru-sarrera Osoa',
             totalGastos: 'Gastu Osoa',
-            saldo: 'Saldoa',
             saldoDisponible: 'Saldo erabilgarria',
             totalImpuestos: 'Errenta Zerga + Beste Zergak',
-            impuestosPre: 'Aurre',
-            impuestosPost: 'Ondo',
             totalHucha: 'Kutxa Osoa',
             portfolioRendimiento: 'Portafolio Errendimendua',
             portfolioValorTotal: 'Balio osoa'
@@ -90,10 +87,7 @@ TRADUCCIONES.eu = {
         // ===== TEMA =====
         tema: {
             cambiarTema: 'Gaia:',
-            seleccionar: 'Gaia hautatu',
-            claro: 'Argia',
-            oscuro: 'Iluna',
-            automático: 'Auto'
+            cambiado: 'Gaia aldatuta: {nombre}'
         },
 
         // ===== IDIOMA =====
@@ -110,7 +104,6 @@ TRADUCCIONES.eu = {
             concepto: 'Kontzeptua',
             cantidad: 'Kopurua',
             placeholderConcepto: 'Kontzeptua...',
-            placeholderCantidad: '0,00',
             principal: 'Aurrezki Nagusia'
         },
         subHucha: {
@@ -133,10 +126,8 @@ TRADUCCIONES.eu = {
             gastos: 'Gastuak',
             ingresos: 'Diru-sarrerak',
             impuestos: 'Zergak',
-            importacionBancaria: 'Bankua Inportatu',
             importarBanco: 'Bankua Inportatu',
             dashboard: 'Panela',
-            dashboardReal: 'Benetako Panela',
             hucha: 'Benetako Kutxa',
             ajustes: 'Ezarpenak',
             usuario: 'Erabiltzailea',
@@ -144,9 +135,6 @@ TRADUCCIONES.eu = {
         },
 
         // ===== DASHBOARD REAL =====
-        dashboardReal: {
-                titulo: 'Benetako Panela'
-            },
 
             // ===== EZARPENAK =====
             ajustes: {
@@ -161,15 +149,9 @@ TRADUCCIONES.eu = {
             },
 
         usuarios: {
-            seleccionaUsuario: 'Hautatu erabiltzailea',
-            usuarios: 'Erabiltzaileak',
-            entrar: 'Sartu',
-            icono: 'Ikonoa',
-            o: 'edo',
             nuevoUsuario: 'Erabiltzaile berria',
             placeholderNombre: 'Izena',
             crear: 'Sortu',
-            refrescar: 'Freskatu',
             sinUsuario: 'Erabiltzailerik ez',
             quienEres: 'Nor zara?',
             gestionarPerfiles: 'Profilak kudeatu',
@@ -193,13 +175,10 @@ TRADUCCIONES.eu = {
             gestionarLimites: 'Mugak kudeatu',
             categoria: 'Kategoria',
             limite: 'Muga',
-            limitePeriodo: 'Aldiaren muga',
             gastado: 'Gastatu',
             restante: 'Geratzen',
             progreso: 'Aurrerabidea',
             estado: 'Egoera',
-            superado: '⚠️ Gaindituta',
-            ok: '✓ OK',
             sinPresupuestos: 'Ez dago aurrekonturik. Egin klik "Mugak kudeatu" gehitzeko.',
             errorCargando: 'Errorea aurrekontuak kargatzean.',
             sinRango: 'Ez dago data-tarterik.'
@@ -235,18 +214,12 @@ TRADUCCIONES.eu = {
             filtradas: 'iragazita',
             confirmarMapeo: 'Mapa Berretsi',
             cancelar: 'Ezeztatu',
-            categorizacionDatos: 'Datuen Kategoriazioa',
-            asignarCategorias: 'Esleitu kategoriak transakszioak inportatu baino lehen:',
-            autoCategorizar: 'Auto-kategoritu',
-            marcarTodosCompleta: 'Markatu Denak Osoa Gisa',
-            fecha: 'Data',
             concepto: 'Kontzeptua',
             importe: 'Zenbatekoa',
             error: 'Errorea',
             tipo: 'Mota',
             cantidad: 'Kopurua',
             categoria: 'Kategoria',
-            importar: 'Inportatu Transakszioak',
             guardarEnBD: 'Gorde BDan',
             seleccionCategorias: 'Kategoriak Hautatu',
             descripcionCategorias: 'Esleitu kategoria kontzeptu/transakzio bakoitzari',
@@ -267,12 +240,6 @@ TRADUCCIONES.eu = {
             invalidas: 'Baliogabeak',
             continuar: 'Jarraitu',
             volver: 'Atzera',
-            resumenImportacion: 'Inportazioaren Laburpena',
-            totalMovimientos: 'Guztirako Transakszioak',
-            ingresos: 'Diru-sarrerak',
-            gastos: 'Gastuak',
-            saldo: 'Guztirako Saldoa',
-            detallesImportacion: 'Inportazioaren Xehetasunak',
             nueva: 'Inportazio Berria',
             analisisMovimientos: 'Inportatutako Transakszioen Analisia',
             filtrarDesde: 'Hemendik:',
@@ -304,25 +271,20 @@ TRADUCCIONES.eu = {
             errorRangoFechas: 'Mesedez, hautatu data-tarte bat',
             errorSinDatosRango: 'Ez dago daturik aukeratutako data-tartean',
             fechasDisponibles: 'Data erabilgarriak',
-            exitoGraficos: 'Grafikoak arrakastaz eguneratu dira',
             errorGraficoCategoria: 'Akatsa kategoria grafikoa sortzean',
             errorGraficoIngresoVsGasto: 'Akatsa Diru-sarrerak vs Gastuak grafikoa sortzean',
             errorGraficoEvolucionSaldo: 'Akatsa Saldoaren Eboluzioa grafikoa sortzean',
             errorGraficoMovimientosPorMes: 'Akatsa Transakszioak Hilabetearen Arabera grafikoa sortzean',
-            exitoDatosExportados: 'Datuak arrakastaz esportatu dira',
             errorCargandoArchivos: 'Akatsa fitxategiak kargatzerakoan',
             cargandoArchivo: 'Fitxategia kargatzen...',
             errorCargandoArchivo: 'Akatsa fitxategia kargatzerakoan',
-            exitoArchivoCargado: 'Fitxategia arrakastaz kargatu da',
             errorDescargandoArchivo: 'Akatsa fitxategia deskargatzerakoan',
             eliminandoArchivo: 'Fitxategia ezabatzen...',
             errorEliminandoArchivo: 'Akatsa fitxategia ezabatzerakoan',
             archivoEliminado: 'Fitxategia ezabatu da',
-            exitoArchivoEliminado: 'Fitxategia arrakastaz ezabatu da',
             errorSinDatos: 'Ez dago daturik gordetzeko',
             guardandoArchivo: 'Fitxategia gordetzen...',
             errorGuardandoArchivo: 'Akatsa fitxategia gordetzerakoan',
-            exitoArchivoGuardado: 'Fitxategia arrakastaz gorde da',
             errorPresetMapeoVacio: 'Birkarga baliodun bat osatu behar duzu aurre-konfigurazioa gordetzeko',
             nombrePresetMapeo: 'Mapatze aurre-konfigurazioaren izena:',
             presetBancoDefault: 'Bankuaren aurre-konfigurazioa',
@@ -333,16 +295,11 @@ TRADUCCIONES.eu = {
 
         // ===== DASHBOARD =====
         dashboard: {
-            titulo: 'Finantza Laburpena',
             cargando: 'Grafikoak kargatzen...',
-            periodoRapido: 'Aldia Azkarra',
             desde: 'Noiztik',
             hasta: 'Noizera',
             desdeDate: 'Hasiera data hautatu',
             hastaDate: 'Amaiera data hautatu',
-            actualizar: 'Eguneratu',
-            totalPeriodo: 'Aldiaren Guztira',
-            gastosPorMes: 'Hilabeteko Gastuak',
             todasCategorias: 'Kategoria guztiak',
             ingresos: 'Diru-sarrerak',
             gastos: 'Gastuak',
@@ -359,18 +316,13 @@ TRADUCCIONES.eu = {
             retencionCR: 'Atxikipena CR',
             impuestosIngresos: 'Errenta Zerga',
             impuestosOtros: 'Beste Zergak',
-            impuestosRetenciones: 'Zerga Atxikipenak (diru-sarrerak)',
-            impuestosOtrosCorto: 'Beste Zergak',
-            incomeBruto: 'Diru-sarrera Gordina',
             ingresoNeto: 'Diru-sarrera Garbiak',
             ingresoBruto: 'Diru-sarrera Gordina',
             gastosImpuestosOtros: 'Gastuak + Zergak (beste)',
             porcentajes: 'Ehunekoen Analisia',
             gastosMesCategoria: 'Hilabeteko Gastuak',
             mediaMensualTotal: 'Hileroko batezbesteko guztira',
-            total: 'Guztira',
             totalIngresos: 'Diru-sarrera Guztira',
-            cuentasRemuneradasAbrev: 'Aur. Kont.',
             impuestosCategoria: 'Zergak',
             errorHastaMenorDesde: '"Noizera" data ezin da "noiztik" baino lehenagokoa izan',
             seleccionaRango: 'Mesedez hautatu data tartea',
@@ -387,17 +339,11 @@ TRADUCCIONES.eu = {
 
         // ===== CATEGORÍAS =====
         categorias: {
-            titulo: 'Kategoriak Kudeatu',
             gastos: 'Gastuak',
             ingresos: 'Diru-sarrerak',
             categoriasGasto: 'Gastu Kategoriak',
             categoriasIngreso: 'Diru-sarrera Kategoriak',
             nuevaCategoria: 'Kategoria berria...',
-            noHayCategoriasGasto: 'Ez dago gastu kategoriarik',
-            noHayCategoriasIngreso: 'Ez dago diru-sarrera kategoriarik',
-            categoriaAgregada: 'Kategoria gehitu da',
-            categoriaEliminada: 'Kategoria ezabatu da',
-            categoriaActualizada: 'Kategoria eguneratu da',
             confirmarEliminar: '"{nombre}" kategoria ezabatu?',
             errorActualizar: 'Errorea kategoria eguneratzean',
             errorEliminar: 'Errorea kategoria ezabatzean',
@@ -408,7 +354,6 @@ TRADUCCIONES.eu = {
 
         // ===== GASTOS =====
         gastos: {
-            titulo: 'Gastuak Kudeatu',
             puntuales: 'Gastu Puntuala',
             mensuales: 'Hileroko Gastuak',
             descripcion: 'Deskribapena...',
@@ -419,45 +364,29 @@ TRADUCCIONES.eu = {
             frecTrimestral: 'Hiruhilero',
             frecSemestral: 'Seihilero',
             frecAnual: 'Urtero',
-            monto: 'Zenbatekoa',
             ipc: 'IPC %',
             montoAjustado: 'Zenbateko egokitua',
             ipcPlaceholder: '0.00',
             mostrarAntiguos: 'Zaharrak erakutsi',
             ocultarAntiguos: 'Zaharrak ezkutatu',
             fraccionar: 'Zatitu',
-            noHayGastos: 'Ez dago gasturik erregistraturik',
-            gastoAgregado: 'Gastua gehitu da',
-            gastoEliminado: 'Gastua ezabatu da',
-            gastoActualizado: 'Gastua eguneratu da',
-            validarFecha: 'Mesedez hautatu baliozko data',
-            validarMonto: 'Mesedez sartu baliozko zenbatekoa',
-            validarCategoria: 'Mesedez hautatu kategoria',
-            noHayCambios: 'Ez dago aldaketarik',
             descripcionRequerida: 'Deskribapena beharrezkoa',
-            categoriaRequerida: 'Kategoria beharrezkoa',
             montoInvalido: 'Zenbateko baliogabea',
-            fechaRequerida: 'Data beharrezkoa',
             formatoDesde: "'Noiztik' eremuak UUUU-HH formatua izan behar du",
             formatoHasta: "'Noizera' eremuak UUUU-HH formatua izan behar du",
             seleccionaFecha: 'Data hautatu',
             ingresaDescripcion: 'Deskribapena sartu',
             seleccionaCategoria: 'Kategoria hautatu',
-            confirmarEliminarPuntual: 'Gastu hau ezabatu?',
-            confirmarEliminarMensual: 'Hileroko gastu hau ezabatu?',
             parteFraccion: ' (zatia {parte}/{total})'
         },
 
         // ===== INGRESOS =====
         ingresos: {
-            titulo: 'Diru-sarrerak Kudeatu',
             puntuales: 'Diru-sarrera Puntuala',
             mensuales: 'Hileroko Diru-sarrerak',
             cuenta_remunerada: 'Kontu Ordaindua',
-            descripcion: 'Deskribapena...',
             desde: 'Noiztik',
             hasta: 'Noizera',
-            bruto: 'Gordina',
             aportacionInicial: 'Hasierako Ekarpena',
             aportacionMensual: 'Hileroko Ekarpena',
             interes: 'Interesa (%)',
@@ -466,23 +395,10 @@ TRADUCCIONES.eu = {
             interesNeto: 'Interes Garbia',
             mostrarAntiguos: 'Zaharrak erakutsi',
             ocultarAntiguos: 'Zaharrak ezkutatu',
-            noHayIngresos: 'Ez dago diru-sarrerarik erregistraturik',
-            ingresoAgregado: 'Diru-sarrera gehitu da',
-            ingresoEliminado: 'Diru-sarrera ezabatu da',
-            ingresoActualizado: 'Diru-sarrera eguneratu da',
-            validarFecha: 'Mesedez hautatu baliozko data',
-            validarMonto: 'Mesedez sartu baliozko zenbatekoa',
-            validarCategoria: 'Mesedez hautatu kategoria',
             assets: 'Aktiboak',
-            noHayCambios: 'Ez dago aldaketarik',
-            descripcionRequerida: 'Deskribapena beharrezkoa',
-            categoriaRequerida: 'Kategoria beharrezkoa',
             montoInvalido: 'Zenbateko baliogabea',
-            fechaRequerida: 'Data beharrezkoa',
             formatoDesde: "'Noiztik' eremuak UUUU-HH formatua izan behar du",
             formatoHasta: "'Noizera' eremuak UUUU-HH formatua izan behar du",
-            aportacionInvalida: 'Hileroko ekarpen baliogabea',
-            interesInvalido: 'Interes baliogabea',
             seleccionaFecha: 'Data hautatu',
             ingresaDescripcion: 'Deskribapena sartu',
             seleccionaCategoria: 'Kategoria hautatu',
@@ -490,68 +406,26 @@ TRADUCCIONES.eu = {
             ingresaHasta: "Sartu 'noizera' hilabetea UUUU-HH formatuan",
             montoInicialInvalido: 'Hasierako zenbateko baliogabea',
             desdeNoMayorHasta: "'Noiztik' hilabetea ezin da 'noizera' baino beranduagokoa izan",
-            ingresaNombreCompania: 'Enpresaren izena sartu',
-            ingresaTicker: 'Ticker-a sartu',
-            accionesInvalidas: 'Akzio kopuru baliogabea',
-            precioCompraInvalido: 'Erosketa prezioa baliogabea',
-            precioVentaInvalido: 'Mesedez sartu baliozko salmenta prezioa',
-            confirmarVenta: '{company}-(e)ko {shares} akzio saldu {price} prezioaren akzioko?',
-            ventaExitosa: 'Salmenta arrakastatsua. Irabazia erregistratu da: {profit}',
-            errorVenta: 'Errorea: {error}',
-            errorProcesarVenta: 'Errorea salmenta prozesatzean',
-            eliminarAsset: 'Aktibo hau ezabatu?',
-            company: 'Enpresa',
-            ticker: 'Ticker',
-            shares: 'Akzioak',
-            purchasePrice: 'Erosketa Prezioa',
-            totalInvestment: 'Guztira Inbertitua',
-            currentPrice: 'Uneko Prezioa',
-            currentValue: 'Uneko Balioa',
-            diffPercent: 'Dif. %',
-            diffAmount: 'Dif. €',
-            sellAsset: 'Aktiboak Saldu',
-            salePrice: 'Salmenta Prezioa',
-            saleValue: 'Salmenta Balioa',
-            profit: 'Irabazia/Galera',
-            confirmSale: 'Salmenta Berretsi',
             placeholderDescripcion: 'Deskribapena...',
             placeholderMonto: '0,00',
             placeholderYYYYMM: 'UUUU-HH',
-            placeholderCompany: 'Apple Inc.',
-            placeholderTicker: 'AAPL',
-            placeholderShares: '10',
-            placeholderPrice: '150,00',
             placeholderInteres: '0,00',
             placeholderRetencion: '0,00',
             placeholderAportacion: '0,00',
-            confirmarEliminarPuntual: 'Diru-sarrera hau ezabatu?',
-            confirmarEliminarMensual: 'Hileroko diru-sarrera hau ezabatu?',
-            confirmarEliminarAportacion: 'Ekarpen hau ezabatu?',
-            companyRequerido: 'Enpresa beharrezkoa',
-            tickerRequerido: 'Ticker beharrezkoa',
-            numeroAccionesInvalido: 'Akzio kopuru baliogabea',
-            precioCompraInvalidoAlt: 'Erosketa prezioa baliogabea',
-            verHistorico: 'Ikusi historia',
-            historicalChart: 'Historia',
-            precioEur: 'Prezioa (€)',
-            fechaEje: 'Data',
-            cargandoPrecio: 'Kargatzen...',
-            errorCargarDatos: 'Errorea datuak kargatzean',
             errorGuardar: 'Errorea gordetzean'
         },
 
         // ===== IMPUESTOS =====
-        taxes: {
+        impuestos: {
             puntualesTitulo: 'Zerga Puntualak',
             mensualesTitulo: 'Hileroko Zergak',
-            agregarPuntual: 'Zerga Puntuala Gehitu',
-            agregarMensual: 'Hileroko Zerga Gehitu',
-            impuestoAgregado: 'Zerga gehitu da',
-            impuestoEliminado: 'Zerga ezabatu da',
-            impuestoActualizado: 'Zerga eguneratu da',
-            desde: 'Noiztik',
-            hasta: 'Noizera',
-            completaCampos: 'Eremu guztiak bete'
+            mostrarAntiguos: 'Zaharrak erakutsi',
+            descripcionRequerida: 'Deskribapena beharrezkoa',
+            montoInvalido: 'Zenbateko baliogabea',
+            formatoDesde: "'Noiztik' eremuak UUUU-HH formatua izan behar du",
+            formatoHasta: "'Noizera' eremuak UUUU-HH formatua izan behar du",
+            fechaRequerida: 'Data beharrezkoa',
+            categoriaRequerida: 'Kategoria beharrezkoa'
         },
 
         // ===== FORMULARIOS =====
@@ -561,26 +435,18 @@ TRADUCCIONES.eu = {
             editar: 'Editatu',
             eliminar: 'Ezabatu',
             agregar: 'Gehitu',
-            buscar: 'Bilatu',
             nombre: 'Izena',
             descripcion: 'Deskribapena',
-            cantidad: 'Kopurua',
             monto: 'Zenbatekoa',
             categoria: 'Kategoria',
             fecha: 'Data',
             desde: 'Noiztik',
             hasta: 'Noizera',
             bruto: 'Gordina',
-            interes: 'Interesa',
-            accion: 'Ekintza',
-            acciones: 'Ekintzak',
-            obligatorio: 'Derrigorrezko eremua',
             confirmarEliminar: 'Ziur hau ezabatu nahi duzula?',
             si: 'Bai',
             no: 'Ez',
-            cerrar: 'Itxi',
             aceptar: 'Onartu',
-            rechazar: 'Baztertu',
             placeholderDescripcion: 'Deskribapena...',
             placeholderMonto: '0,00',
             placeholderYYYYMM: 'UUUU-HH',
@@ -590,73 +456,32 @@ TRADUCCIONES.eu = {
         },
 
         // ===== BOTONES =====
-        botones: {
-            agregar: 'Gehitu',
-            actualizar: 'Eguneratu',
-            editar: 'Editatu',
-            eliminar: 'Ezabatu',
-            guardar: 'Gorde',
-            cancelar: 'Ezeztatu'
-        },
 
         // ===== TABS =====
-        tabs: {
-            puntuales: 'Puntuala',
-            mensuales: 'Hilerokoa'
-        },
 
         // ===== MENSAJES =====
         mensajes: {
-            exito: 'Eragiketa arrakastatsua',
-            error: 'Errore bat gertatu da',
-            cargando: 'Kargatzen...',
             noHayDatos: 'Ez dago daturik eskuragarri',
-            seleccionaRango: 'Data tartea hautatu',
-            categoriasCargadas: 'Kategoriak kargatuta',
-            dashboardActualizado: 'Panela eguneratuta',
-            errorCargando: 'Errorea datuak kargatzean',
             errorGuardando: 'Errorea datuak gordetzean',
             errorEliminando: 'Errorea datuak ezabatzean',
-            validacionError: 'Mesedez bete derrigorrezko eremu guztiak',
-            confirmacion: 'Berrespena beharrezkoa'
+            errorCargando: 'Errorea datuak kargatzean'
         },
 
         // ===== TABLAS =====
         tablas: {
             sinResultados: 'Emaitzarik ez',
+            truncada: 'Taula honetako azken {n} erregistroak bakarrik erakusten dira.',
             fecha: 'Data',
             descripcion: 'Deskribapena',
             monto: 'Zenbatekoa',
             categoria: 'Kategoria',
             acciones: 'Ekintzak',
-            cargando: 'Kargatzen...',
-            mostrandoRegistros: '{0} erakusten {1}-(e)tik',
-            siguiente: 'Hurrengoa',
-            anterior: 'Aurrekoa',
-            primera: 'Lehenengoa',
-            ultima: 'Azkena',
-            porPagina: 'Erregistroak orriko'
+            mostrandoRegistros: '{0} erakusten {1}-(e)tik'
         },
 
         // ===== ERRORES =====
-        errores: {
-            campoObligatorio: 'Eremu hau derrigorrezkoa da',
-            formatoInvalido: 'Formatu baliogabea',
-            montoNegativo: 'Zenbatekoa ezin da negatiboa izan',
-            fechaInvalida: 'Data baliogabea',
-            seleccionaCategoria: 'Kategoria bat hautatu behar duzu',
-            seleccionaFecha: 'Data bat hautatu behar duzu',
-            sinConexion: 'Konexio errorea',
-            tiempoAgotado: 'Konexio denbora agortu da'
-        },
 
         // ===== CONFIRMACIONES =====
-        confirmaciones: {
-            guardar: 'Aldaketak gorde nahi dituzu?',
-            eliminar: 'Ziur elementu hau ezabatu nahi duzula?',
-            cancelar: 'Eragiketa hau ezeztatu nahi duzu?',
-            salirSinGuardar: 'Aldaketak gorde gabe irten nahi duzu?'
-        },
 
         // ===== INVERSIONES =====
         inversiones: {
@@ -693,8 +518,6 @@ TRADUCCIONES.eu = {
             rendimientoHistorico: 'P&L Bilakaera (errealizatua + latentea)',
             rendimientoEnPeriodo: 'Metatutako P&L aldiaren amaieran',
             cargandoHistorico: 'Datu historikoak kargatzen...',
-            sinDatosHistoricos: 'Datu historikorik ez. Gehitu eragiketak errendimendua ikusteko.',
-            operaciones: 'Eragiketak',
             importarCSV: 'CSV inportatu',
             compra: 'Erosketa',
             venta: 'Salmenta',
@@ -716,37 +539,58 @@ TRADUCCIONES.eu = {
             sinDividendos: 'Ez dago dibidendurik. Sakatu "Sinkronizatu" Yahoo Finance-tik lortzeko.',
             sincronizando: 'Sinkronizatzen…',
             sinDividendosEncontrados: 'Ez da dibidendurik aurkitu',
-            posicionCerrada: '{ticker} posizioa itxita',
             camposObligatorios: 'Tickerra, data, kopurua eta prezioa derrigorrezkoak dira.',
             confirmarEliminarOp: 'Eragiketa hau ezabatu?',
             sinOperacionesSeleccionadas: 'Ez dago eragiketarik hautatuta.',
-            operacionesImportadas: '{n} eragiketa inportatua ongi',
-            operacionesFallaron: '{n} eragiketak huts egin du inportatzean',
-            sinOperacionesEnArchivo: 'Ez da erosketa/salmenta eragiketarik aurkitu fitxategian.',
-            sinDatos: 'Daturik ez',
             cargando: 'Kargatzen…'
         },
 
         // ===== BOLSA =====
-        bolsa: {
-            titulo: 'Burtsa',
-            tabs: {
-                cartera: 'Zorroa',
-                operaciones: 'Eragiketak',
-                dividendos: 'Dibidenduak'
-            },
-            resumenCartera: 'Zorroaren laburpena',
-            operaciones: 'Eragiketak',
-            dividendos: 'Dibidenduak',
-            obteniendoPrecios: 'Prezioak eskuratzen...',
-            sinPosiciones: 'Posizio irekiak ez',
-            sinOperaciones: 'Eragiketa erregistraturik ez',
-            sinDividendos: 'Dibidendorik erregistratu gabe',
-            camposObligatorios: 'Tickerra, data, kopurua eta prezioa derrigorrezkoak dira.',
-            camposDividendoObligatorios: 'Tickerra, data eta zenbateko gordina derrigorrezkoak dira.',
-            confirmarEliminarOp: 'Eragiketa hau ezabatu?',
-            confirmarEliminarDiv: 'Dibidendoa ezabatu?'
-        }
     };
 
-console.log(' Traducciones en euskera cargadas');
+console.debug(' Traducciones en euskera cargadas');
+
+// ===== VERSIÓN MÓVIL (public/movil/) =====
+TRADUCCIONES.eu.movil = {
+    tituloPagina: 'Dashboard · Mugikorra',
+    titulo: 'Mugikorreko bertsioa',
+    explicacionAjustes: 'Pantaila sinple bat gastuak eta sarrerak mugikorretik idazteko.',
+    abrir: 'Ireki mugikorreko bertsioa',
+    sinRed: 'Konexiorik gabe',
+    cambiarUsuario: 'Aldatu erabiltzailea',
+    queVer: 'Zer ikusi',
+    previsto: 'Aurreikusia',
+    real: 'Erreala',
+    ingresado: 'Sartutakoa',
+    gastado: 'Gastatutakoa',
+    ahorro: 'Aurrezkia',
+    gasto: 'Gastua',
+    ingreso: 'Sarrera',
+    ultimos: 'Azken mugimenduak',
+    pistaDeslizar: 'Irristatu ezkerrera ezabatzeko',
+    sinMovimientos: 'Oraindik ez dago mugimendurik.',
+    versionCompleta: 'Bertsio osoa →',
+    tipo: 'Mota',
+    importe: 'Zenbatekoa',
+    categoria: 'Kategoria',
+    fecha: 'Data',
+    hoy: 'Gaur',
+    ayer: 'Atzo',
+    otraFecha: 'Beste bat',
+    conceptoOpcional: 'Kontzeptua (aukerakoa)',
+    clase: 'Erreala ala aurreikusia',
+    cancelar: 'Utzi',
+    guardar: 'Gorde',
+    pendiente: 'Bidaltzeko zain',
+    borrado: 'Mugimendua ezabatu da',
+    deshacer: 'Desegin',
+    errorBorrar: 'Ezin izan da ezabatu. Egiaztatu konexioa.',
+    sinCategorias: 'Ez dago mota honetako kategoriarik. Sortu bertsio osoan.',
+    masCategorias: 'Gehiago…',
+    guardadoSinRed: 'Konexiorik gabe: sarea itzultzean bidaliko da',
+    gastoGuardado: 'Gastua gorde da',
+    ingresoGuardado: 'Sarrera gorde da',
+    errorGuardar: 'Ezin izan da gorde',
+    colaEnviada: 'Konexiorik gabe gordetako {n} idazpen bidali dira',
+    errorUsuario: 'Ezin izan da profila ireki'
+};

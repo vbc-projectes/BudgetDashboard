@@ -11,24 +11,18 @@
 'use strict';
 
 const sqlite3 = require('sqlite3').verbose();
-const { dbAll, dbRun } = require('../utils/dbHelpers');
+const { dbAll } = require('../utils/dbHelpers');
 const { listUsers, getUserPaths } = require('../config/userManager');
-const { webpush } = require('../config/vapid');
+const { sendToSubscriptions } = require('./pushService');
+const suscripciones = require('./pushSubscriptions');
 const logger = require('../utils/logger');
 
 const NOTIFY_HOUR = 8;
 const NOTIFY_MINUTE = 0;
 const MAX_PREVIEW_ITEMS = 3;
 
-// Formatea en fecha de calendario LOCAL (no UTC) — gastos.fecha son fechas de
-// calendario sin zona horaria, y toISOString() convierte a UTC, lo que
-// desplazaría el día en cualquier servidor que no esté en UTC+0.
-function toYMD(date) {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-}
+// Fecha de calendario LOCAL (no UTC): gastos.fecha no tiene zona horaria.
+const { fechaLocal: toYMD } = require('../utils/dates');
 
 function addDays(date, days) {
     const d = new Date(date);
@@ -55,18 +49,8 @@ function closeDb(database) {
 async function getSubscriptions(dbPath) {
     const database = await openDb(dbPath);
     try {
-        // Red de seguridad: si este usuario no se ha seleccionado desde que
-        // se añadió la migración de esta tabla, créala igualmente aquí.
-        await dbRun(database, `
-            CREATE TABLE IF NOT EXISTS push_subscriptions (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                endpoint TEXT NOT NULL UNIQUE,
-                p256dh TEXT NOT NULL,
-                auth TEXT NOT NULL,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            )
-        `);
-        return await dbAll(database, 'SELECT * FROM push_subscriptions');
+        await suscripciones.asegurarTabla(database);
+        return await suscripciones.listar(database);
     } finally {
         await closeDb(database);
     }
@@ -75,7 +59,7 @@ async function getSubscriptions(dbPath) {
 async function removeSubscription(dbPath, endpoint) {
     const database = await openDb(dbPath);
     try {
-        await dbRun(database, 'DELETE FROM push_subscriptions WHERE endpoint = ?', [endpoint]);
+        await suscripciones.borrar(database, endpoint);
     } finally {
         await closeDb(database);
     }
@@ -111,20 +95,9 @@ function buildPayload(title, items) {
 }
 
 async function notifyUser(dbPath, subscriptions, payload) {
-    for (const sub of subscriptions) {
-        const pushSubscription = { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } };
-        try {
-            await webpush.sendNotification(pushSubscription, payload);
-        } catch (err) {
-            if (err.statusCode === 404 || err.statusCode === 410) {
-                // El navegador/SO invalidó esta suscripción (desinstalada,
-                // permiso revocado...): dejar de intentarlo.
-                await removeSubscription(dbPath, sub.endpoint).catch(() => {});
-            } else {
-                logger.error(`Push falló (${dbPath}): ${err.message}`);
-            }
-        }
-    }
+    await sendToSubscriptions(subscriptions, payload, {
+        onGone: (endpoint) => removeSubscription(dbPath, endpoint)
+    });
 }
 
 async function runDailyPushNotifications() {

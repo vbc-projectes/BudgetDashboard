@@ -1,5 +1,6 @@
 const db = require('../config/database');
-const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
+const { dbRun, dbAll } = require('../utils/dbHelpers');
+const { badRequest } = require('../utils/validation');
 
 /**
  * Service for Hucha operations
@@ -30,9 +31,9 @@ class HuchaService {
         const { concepto, cantidad } = data;
         
         if (!concepto || cantidad === undefined || cantidad === null || isNaN(cantidad)) {
-            throw new Error('Datos inválidos: concepto y cantidad son requeridos');
+            throw badRequest('Datos inválidos: concepto y cantidad son requeridos');
         }
-        if (parseFloat(cantidad) <= 0) throw new Error('La cantidad debe ser mayor que cero');
+        if (parseFloat(cantidad) <= 0) throw badRequest('La cantidad debe ser mayor que cero');
         
         await dbRun(db, `
             INSERT INTO ${this.tableName} (concepto, cantidad) 
@@ -49,9 +50,9 @@ class HuchaService {
         const { id, concepto, cantidad } = data;
         
         if (!id || !concepto || cantidad === undefined || cantidad === null || isNaN(cantidad)) {
-            throw new Error('Datos inválidos: id, concepto y cantidad son requeridos');
+            throw badRequest('Datos inválidos: id, concepto y cantidad son requeridos');
         }
-        if (parseFloat(cantidad) <= 0) throw new Error('La cantidad debe ser mayor que cero');
+        if (parseFloat(cantidad) <= 0) throw badRequest('La cantidad debe ser mayor que cero');
         
         await dbRun(db, `
             UPDATE ${this.tableName} 
@@ -67,7 +68,7 @@ class HuchaService {
      */
     async delete(id) {
         if (!id) {
-            throw new Error('ID requerido');
+            throw badRequest('ID requerido');
         }
         
         await dbRun(db, `

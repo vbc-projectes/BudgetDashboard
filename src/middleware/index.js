@@ -1,4 +1,5 @@
 const config = require('../config/config');
+const { CSP } = require('../config/csp');
 
 /**
  * Middleware de seguridad y CORS
@@ -8,20 +9,9 @@ function securityMiddleware(req, res, next) {
     res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
-    // Detect whether the request arrived over HTTPS (works behind reverse proxies)
-    const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
-    const wsScheme = isHttps ? 'wss:' : 'ws:';
-    res.header('Content-Security-Policy',
-        `default-src 'self'; ` +
-        `script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; ` +
-        `style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; ` +
-        `font-src 'self' https://cdnjs.cloudflare.com; ` +
-        `img-src 'self' data:; ` +
-        `manifest-src 'self'; ` +
-        `worker-src 'self'; ` +
-        `connect-src 'self' ${wsScheme} https://cdn.jsdelivr.net https://api.exchangerate-api.com https://open.er-api.com https://query1.finance.yahoo.com`
-    );
-    
+    // La misma política va en el <meta> de index.html para Electron (src/config/csp.js)
+    res.header('Content-Security-Policy', CSP);
+
     if (req.method === 'OPTIONS') {
         res.sendStatus(200);
     } else {
@@ -62,8 +52,11 @@ function errorHandler(err, req, res, next) {
         // Delegate to Express's default handler instead of trying to send again.
         return next(err);
     }
-    res.status(500).json({
+    // Los errores de validación llevan err.status (4xx); el resto es un 500.
+    const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+    res.status(status).json({
         error: err.message || 'Internal server error',
+        code: typeof err.code === 'string' && /^[A-Z_]+$/.test(err.code) ? err.code : undefined,
         details: config.NODE_ENV === 'development' ? err.stack : undefined
     });
 }

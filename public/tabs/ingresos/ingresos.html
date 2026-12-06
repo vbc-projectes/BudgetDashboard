@@ -1,0 +1,366 @@
+<section id="ingresos" class="tab">
+  <h2 data-i18n="nav.ingresos">Administrar Ingresos</h2>
+
+  <!-- Subpestañas -->
+  <div class="mb-15">
+    <button class="subtab-btn" data-target="ingresosPuntuales" data-i18n="ingresos.puntuales">Puntuales</button>
+    <button class="subtab-btn" data-target="ingresosMensuales" data-i18n="ingresos.mensuales">Mensuales</button>
+    <button class="subtab-btn" data-target="cuentaRemunerada" data-i18n="ingresos.cuenta_remunerada">Cuenta
+      Remunerada</button>
+    <button class="subtab-btn" data-target="ingresosReales" data-i18n="dashboard.ingresosReales">Ingresos
+      Reales</button>
+  </div>
+
+  <!-- INGRESOS PUNTUALES -->
+  <div id="ingresosPuntuales" class="subtab">
+    <h3 data-i18n="ingresos.puntuales">Ingresos Puntuales</h3>
+    <div class="mb-8">
+      <label class="switch">
+        <input type="checkbox" id="toggleIngresosAntiguos" />
+        <span class="slider"></span>
+        <span class="switch-label" id="labelToggleIngresosAntiguos" data-i18n="ingresos.mostrarAntiguos">Mostrar antiguos</span>
+      </label>
+    </div>
+    <div class="table-container">
+    <table id="tablaIngresosPuntuales">
+      <thead>
+        <tr>
+          <th data-i18n="formularios.fecha">Fecha</th>
+          <th data-i18n="formularios.descripcion">Descripción</th>
+          <th data-i18n="formularios.monto">Monto</th>
+          <th data-i18n="formularios.bruto">Bruto</th>
+          <th data-i18n="formularios.categoria">Categoría</th>
+          <th data-i18n="tablas.notas">Notas</th>
+          <th class="w-120" data-i18n="tablas.acciones">Acciones</th>
+        </tr>
+        <tr class="insert-row">
+          <td><input type="date" id="fechaIngresoPuntual"></td>
+          <td><input type="text" id="descIngresoPuntual" data-i18n-placeholder="ingresos.placeholderDescripcion"></td>
+          <td>
+            <div class="input-euro">
+              <span>€</span>
+              <input type="number" id="montoIngresoPuntual" step="0.01"
+                data-i18n-placeholder="ingresos.placeholderMonto">
+            </div>
+          </td>
+          <td>
+            <div class="input-euro">
+              <span>€</span>
+              <input type="number" id="brutoIngresoPuntual" step="0.01"
+                data-i18n-placeholder="formularios.placeholderMonto">
+            </div>
+          </td>
+          <td><select id="categoriaIngresoPuntual"></select></td>
+          <td><input type="text" id="notasIngresoPuntual" placeholder="Notas (opc.)" class="w-120"></td>
+          <td><button id="btnAgregarIngresoPuntual"><i class="fas fa-plus"></i></button></td>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- INGRESOS MENSUALES -->
+  <div id="ingresosMensuales" class="subtab" hidden>
+    <h3 data-i18n="ingresos.mensuales">Ingresos Mensuales</h3>
+    <div class="mb-8">
+      <label class="switch">
+        <input type="checkbox" id="toggleIngresosMensualesAntiguos" />
+        <span class="slider"></span>
+        <span class="switch-label" id="labelToggleIngresosMensualesAntiguos" data-i18n="ingresos.mostrarAntiguos">Mostrar antiguos</span>
+      </label>
+    </div>
+    <div class="table-container">
+    <table id="tablaIngresosMensuales">
+      <thead>
+        <tr>
+          <th data-i18n="ingresos.desde">Desde</th>
+          <th data-i18n="ingresos.hasta">Hasta</th>
+          <th data-i18n="formularios.descripcion">Descripción</th>
+          <th data-i18n="formularios.monto">Monto</th>
+          <th data-i18n="formularios.bruto">Bruto</th>
+          <th data-i18n="formularios.categoria">Categoría</th>
+          <th data-i18n="tablas.notas">Notas</th>
+          <th class="w-120" data-i18n="tablas.acciones">Acciones</th>
+        </tr>
+        <tr class="insert-row">
+          <td>
+            <input type="text" id="desdeIngresoMensual" data-i18n-placeholder="ingresos.placeholderYYYYMM" maxlength="7"
+              pattern="\\d{4}-\\d{2}" data-i18n-title="formularios.formatoYYYYMM" title="Formato: YYYY-MM">
+          </td>
+          <td>
+            <input type="text" id="hastaIngresoMensual" data-i18n-placeholder="ingresos.placeholderYYYYMM" maxlength="7"
+              pattern="\\d{4}-\\d{2}" data-i18n-title="formularios.formatoYYYYMM" title="Formato: YYYY-MM">
+          </td>
+          <td><input type="text" id="descIngresoMensual" data-i18n-placeholder="ingresos.placeholderDescripcion"></td>
+          <td>
+            <div class="input-euro">
+              <span>€</span>
+              <input type="number" id="montoIngresoMensual" step="0.01"
+                data-i18n-placeholder="ingresos.placeholderMonto">
+            </div>
+          </td>
+          <td>
+            <div class="input-euro">
+              <span>€</span>
+              <input type="number" id="brutoIngresoMensual" step="0.01"
+                data-i18n-placeholder="formularios.placeholderMonto">
+            </div>
+          </td>
+          <td><select id="categoriaIngresoMensual"></select></td>
+          <td><input type="text" id="notasIngresoMensual" placeholder="Notas (opc.)" class="w-120"></td>
+          <td><button id="btnAgregarIngresoMensual"><i class="fas fa-plus"></i></button></td>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- CUENTA REMUNERADA -->
+  <div id="cuentaRemunerada" class="subtab" hidden>
+    <h3 data-i18n="ingresos.cuenta_remunerada">Cuenta Remunerada</h3>
+    <p class="nota">
+      <i class="fas fa-info-circle"></i>
+      Marca una cuenta como <strong>Vinculada a cartera</strong> para que sus fondos se descuenten al comprar acciones y se replenezcan al vender.
+      El análisis detallado de saldo diario e interés dinámico está en <em>Inversiones → Cuenta Remunerada</em>.
+    </p>
+    <div class="mb-8">
+      <label class="switch">
+        <input type="checkbox" id="toggleCuentaRemuneradaAntiguos" />
+        <span class="slider"></span>
+        <span class="switch-label" id="labelToggleCuentaRemuneradaAntiguos" data-i18n="ingresos.mostrarAntiguos">Mostrar antiguos</span>
+      </label>
+    </div>
+    <div class="table-container">
+      <table id="tablaCuentaRemunerada">
+        <thead>
+          <tr>
+            <th data-i18n="ingresos.desde">Desde</th>
+            <th data-i18n="ingresos.hasta">Hasta</th>
+            <th data-i18n="formularios.descripcion">Descripción</th>
+            <th data-i18n="ingresos.aportacionInicial">Aportación Inicial</th>
+            <th data-i18n="ingresos.aportacionMensual">Aportación Mensual</th>
+            <th data-i18n="ingresos.interes">Interés (%)</th>
+            <th data-i18n="ingresos.retencion">Retención (%)</th>
+            <th data-i18n="ingresos.interesGenerado">Interés Generado</th>
+            <th data-i18n="ingresos.interesNeto">Interés Neto</th>
+            <th data-i18n="formularios.categoria">Categoría</th>
+            <th title="Cuenta vinculada a la cartera de bolsa">Vinculada a cartera</th>
+            <th class="w-120" data-i18n="tablas.acciones">Acciones</th>
+          </tr>
+          <tr class="insert-row">
+            <td>
+              <input type="text" id="desdeCuentaRemunerada" data-i18n-placeholder="ingresos.placeholderYYYYMM"
+                maxlength="7" pattern="\\d{4}-\\d{2}" data-i18n-title="formularios.formatoYYYYMM"
+                title="Formato: YYYY-MM">
+            </td>
+            <td>
+              <input type="text" id="hastaCuentaRemunerada" data-i18n-placeholder="ingresos.placeholderYYYYMM"
+                maxlength="7" pattern="\\d{4}-\\d{2}" data-i18n-title="formularios.formatoYYYYMM"
+                title="Formato: YYYY-MM">
+            </td>
+            <td><input type="text" id="descCuentaRemunerada" data-i18n-placeholder="ingresos.placeholderDescripcion">
+            </td>
+            <td>
+              <div class="input-euro">
+                <span>€</span>
+                <input type="number" id="montoCuentaRemunerada" step="0.01"
+                  data-i18n-placeholder="ingresos.placeholderMonto">
+              </div>
+            </td>
+            <td>
+              <div class="input-euro">
+                <span>€</span>
+                <input type="number" id="aportacionMensualCR" step="0.01"
+                  data-i18n-placeholder="ingresos.placeholderAportacion">
+              </div>
+            </td>
+            <td>
+              <input type="number" id="interesCuentaRemunerada" step="0.01"
+                data-i18n-placeholder="ingresos.placeholderInteres">
+            </td>
+            <td>
+              <input type="number" id="retencionCuentaRemunerada" step="0.01" min="0" max="100"
+                data-i18n-placeholder="ingresos.placeholderRetencion" title="Retención fiscal sobre intereses (%)">
+            </td>
+            <td></td>
+            <td></td>
+            <td><select id="categoriaCuentaRemunerada"></select></td>
+            <td class="text-center">
+              <label title="Vincular esta cuenta a la cartera de bolsa" class="cursor-mano">
+                <input type="checkbox" id="linkedBolsaCR">
+              </label>
+            </td>
+            <td><button id="btnAgregarCuentaRemunerada"><i class="fas fa-plus"></i></button></td>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- INGRESOS REALES -->
+  <div id="ingresosReales" class="subtab" hidden>
+    <h3 data-i18n="dashboard.ingresosReales">Ingresos Reales</h3>
+    <div class="mb-8">
+      <label class="switch">
+        <input type="checkbox" id="toggleIngresosRealesAntiguos" />
+        <span class="slider"></span>
+        <span class="switch-label" id="labelToggleIngresosRealesAntiguos" data-i18n="ingresos.mostrarAntiguos">Mostrar antiguos</span>
+      </label>
+    </div>
+    <div class="table-container">
+    <table id="tablaIngresosReales">
+      <thead>
+        <tr>
+          <th data-i18n="formularios.fecha">Fecha</th>
+          <th data-i18n="formularios.descripcion">Descripción</th>
+          <th data-i18n="formularios.monto">Monto</th>
+          <th data-i18n="formularios.categoria">Categoría</th>
+          <th class="w-120" data-i18n="tablas.acciones">Acciones</th>
+        </tr>
+        <tr class="insert-row">
+          <td><input type="date" id="fechaIngresoReal"></td>
+          <td><input type="text" id="descIngresoReal" data-i18n-placeholder="ingresos.placeholderDescripcion"></td>
+          <td>
+            <div class="input-euro">
+              <span>€</span>
+              <input type="number" id="montoIngresoReal" step="0.01" data-i18n-placeholder="ingresos.placeholderMonto">
+            </div>
+          </td>
+          <td><select id="categoriaIngresoReal"></select></td>
+          <td><button id="btnAgregarIngresoReal"><i class="fas fa-plus"></i></button></td>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     MODAL: CONFIGURAR CUENTA REMUNERADA (aportaciones + ajustes)
+════════════════════════════════════════════════════════════════════ -->
+<div id="modalCRConfig" class="modal-overlay" hidden>
+  <div class="modal-content modal-content--medio">
+
+    <!-- Header -->
+    <div class="cabecera-seccion">
+      <h3 class="modal-title titulo-con-icono">
+        <i class="fas fa-cog"></i>Configurar cuenta remunerada
+      </h3>
+      <button id="modalCRConfigClose" class="btn-secondary btn-cerrar" aria-label="Cerrar" data-cerrar-modal>
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div>
+
+    <!-- Sección 1: Cambios de aportación mensual -->
+    <section class="bloque">
+      <h4 class="rotulo-bloque">
+        <i class="fas fa-calendar-alt"></i>Cambios de aportación mensual
+      </h4>
+      <p class="nota">
+        Define a partir de qué fecha cambia la aportación mensual, sin modificar el registro base.
+      </p>
+      <table class="tabla-compacta mb-10">
+        <thead>
+          <tr>
+            <th>Desde</th>
+            <th class="num">Importe mensual</th>
+            <th class="w-40"></th>
+          </tr>
+        </thead>
+        <tbody id="tbodyCRAportaciones">
+          <tr id="crAportacionesEmpty"><td colspan="3" class="vacia">Sin cambios registrados</td></tr>
+        </tbody>
+      </table>
+      <div class="fila fila-alta">
+        <input type="date" id="crAportDesde" title="Fecha desde la que aplica la nueva aportación">
+        <div class="input-euro">
+          <span>€</span>
+          <input type="number" id="crAportCantidad" step="0.01" min="0" placeholder="0.00">
+        </div>
+        <button id="btnAddCRAportacion">
+          <i class="fas fa-plus"></i> Añadir
+        </button>
+      </div>
+    </section>
+
+    <!-- Sección 2: Historial tipos de interés -->
+    <section class="bloque">
+      <h4 class="rotulo-bloque">
+        <i class="fas fa-percentage"></i>Historial tipos de interés
+      </h4>
+      <p class="nota">
+        Registra cambios en el tipo de interés. El tipo vigente en cada fecha se usa para calcular los intereses.
+      </p>
+      <table class="tabla-compacta mb-10">
+        <thead>
+          <tr>
+            <th>Desde</th>
+            <th class="num">Tipo (%)</th>
+            <th class="w-40"></th>
+          </tr>
+        </thead>
+        <tbody id="tbodyCRTipos">
+          <tr id="crTiposEmpty"><td colspan="3" class="vacia">Sin cambios registrados</td></tr>
+        </tbody>
+      </table>
+      <div class="fila fila-alta">
+        <input type="text" id="crTipoDesde" maxlength="7" placeholder="YYYY-MM" title="Mes desde el que aplica este tipo">
+        <input type="number" id="crTipoInteres" step="0.01" min="0" max="100" placeholder="Tipo (%)">
+        <button id="btnAddCRTipo">
+          <i class="fas fa-plus"></i> Añadir
+        </button>
+      </div>
+    </section>
+
+    <!-- Sección 3: Ajustes manuales de saldo -->
+    <section>
+      <h4 class="rotulo-bloque">
+        <i class="fas fa-balance-scale"></i>Ajustes de saldo
+      </h4>
+      <p class="nota">
+        Fija el saldo real en una fecha concreta. El cálculo continúa desde ese valor corregido.
+      </p>
+      <table class="tabla-compacta mb-10">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th class="num">Saldo</th>
+            <th>Descripción</th>
+            <th class="w-40"></th>
+          </tr>
+        </thead>
+        <tbody id="tbodyCRAjustes">
+          <tr id="crAjustesEmpty"><td colspan="4" class="vacia">Sin ajustes registrados</td></tr>
+        </tbody>
+      </table>
+      <div class="fila fila-alta">
+        <input type="date" id="crAjusteFecha">
+        <div class="input-euro">
+          <span>€</span>
+          <input type="number" id="crAjusteSaldo" step="0.01" placeholder="0.00">
+        </div>
+        <input type="text" id="crAjusteDesc" placeholder="Descripción (opcional)" class="crece-2">
+        <button id="btnAddCRAjuste">
+          <i class="fas fa-plus"></i> Añadir
+        </button>
+      </div>
+    </section>
+
+    <!-- Informe fiscal -->
+    <div class="fila pie-separado">
+      <button id="btnExportFiscalCR" class="btn-primary btn-con-icono">
+        <i class="fas fa-file-csv"></i> Exportar informe fiscal
+      </button>
+      <span class="nota nota--suelta">Intereses brutos/netos agrupados por año fiscal</span>
+    </div>
+
+    </div>
+  </div>
+</div>

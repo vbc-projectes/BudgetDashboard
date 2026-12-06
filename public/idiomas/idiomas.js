@@ -6,7 +6,7 @@ class GestorIdiomas {
     }
 
     inicializar() {
-        console.log('🌐 Inicializando gestor de idiomas');
+        console.debug('🌐 Inicializando gestor de idiomas');
         this.aplicarIdioma(this.idiomaActual);
         this.setupSelectores();
     }
@@ -21,7 +21,7 @@ class GestorIdiomas {
         document.documentElement.lang = idioma;
         localStorage.setItem('idioma', idioma);
 
-        console.log(`📝 Aplicando idioma: ${idioma}`);
+        console.debug(`📝 Aplicando idioma: ${idioma}`);
 
         // Actualizar todos los elementos con data-i18n
         this.actualizarTraduccionesHTML();
@@ -78,32 +78,38 @@ class GestorIdiomas {
             elemento.placeholder = this.obtenerTexto(clave);
         });
 
-        console.log('✅ Traducciones aplicadas al HTML');
+        console.debug('✅ Traducciones aplicadas al HTML');
     }
 
+    /** Valor de `clave` (con puntos) en `idioma`, o undefined si no existe. */
+    buscar(idioma, clave) {
+        let valor = TRADUCCIONES[idioma];
+        for (const parte of clave.split('.')) {
+            if (!valor || typeof valor !== 'object') return undefined;
+            valor = valor[parte];
+        }
+        return typeof valor === 'string' && valor ? valor : undefined;
+    }
+
+    /**
+     * Texto de `clave` en el idioma activo; si falta, en español; si tampoco
+     * existe, `fallback` (o la propia clave).
+     */
+    traducir(clave, fallback) {
+        if (typeof TRADUCCIONES === 'undefined') return fallback ?? clave;
+        const valor = this.buscar(this.idiomaActual, clave) ?? this.buscar('es', clave);
+        if (valor !== undefined) return valor;
+        console.warn(`⚠️ Clave no encontrada: ${clave} en idioma ${this.idiomaActual}`);
+        return fallback ?? clave;
+    }
+
+    /** Como traducir() sin respaldo: devuelve la clave si no hay traducción. */
     obtenerTexto(clave) {
-        if (!TRADUCCIONES) {
-            console.error('❌ TRADUCCIONES no está cargado');
-            return clave;
-        }
-
-        const partes = clave.split('.');
-        let valor = TRADUCCIONES[this.idiomaActual];
-
-        for (const parte of partes) {
-            if (valor && typeof valor === 'object') {
-                valor = valor[parte];
-            } else {
-                console.warn(`⚠️ Clave no encontrada: ${clave} en idioma ${this.idiomaActual}`);
-                return clave;
-            }
-        }
-
-        return valor || clave;
+        return this.traducir(clave);
     }
 
     cambiarIdioma(idioma) {
-        console.log(`🔄 Cambiando idioma a: ${idioma}`);
+        console.debug(`🔄 Cambiando idioma a: ${idioma}`);
         this.aplicarIdioma(idioma);
     }
 
@@ -114,9 +120,9 @@ class GestorIdiomas {
             languageSelect.value = this.idiomaActual;
             languageSelect.addEventListener('change', (e) => {
                 this.cambiarIdioma(e.target.value);
-                console.log(`✅ Idioma cambiado a: ${e.target.value}`);
+                console.debug(`✅ Idioma cambiado a: ${e.target.value}`);
             });
-            console.log('✅ Selector de idiomas vinculado');
+            console.debug('✅ Selector de idiomas vinculado');
         }
     }
 
@@ -130,7 +136,16 @@ class GestorIdiomas {
 }
 
 // Instancia global
-let gestorIdiomas;
+// `var` (no `let`): tiene que ser window.gestorIdiomas para los módulos que lo buscan ahí (BUG-28)
+var gestorIdiomas;
+
+/**
+ * Traducción con respaldo, usable desde cualquier módulo aunque el gestor aún
+ * no exista: idioma activo → español → `fallback` → clave.
+ */
+function traducir(clave, fallback) {
+    return gestorIdiomas ? gestorIdiomas.traducir(clave, fallback) : (fallback ?? clave);
+}
 
 // Inicializar cuando esté listo
 document.addEventListener('DOMContentLoaded', () => {

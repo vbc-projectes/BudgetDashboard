@@ -1,53 +1,13 @@
 // ===== MANEJO DE PERÍODOS Y RESUMEN =====
 let periodoActual = '1mes';
-let resumenData = null;
 let cargandoResumen = false;
+// CAL-08: tras un fallo se reintenta con espera creciente (5 s, 10 s, 20 s) y
+// luego se para; el refresco periódico o el botón ⟳ vuelven a empezar.
+const RESUMEN_REINTENTO_BASE_MS = 5000;
+const RESUMEN_REINTENTOS_MAX = 3;
+const RESUMEN_REFRESCO_MS = 5 * 60 * 1000;
+let reintentosResumen = 0;
 let _actualizarResumenController = null; // AbortController for inner detail fetches
-
-function isCuentaRemuneradaActiva(cr, mesActual) {
-    if (!cr || !cr.desde || !cr.hasta) return false;
-    return cr.desde <= mesActual && mesActual <= cr.hasta;
-}
-
-function calcularSaldoCuentaRemunerada(cr, mesActual) {
-    const monto = parseFloat(cr.monto) || 0;
-    const aportacion = parseFloat(cr.aportacion_mensual) || 0;
-    const interes = parseFloat(cr.interes) || 0;
-    const retencion = parseFloat(cr.retencion) || 0;
-    if (!cr.desde || !mesActual) return monto;
-
-    const [desdeY, desdeM] = cr.desde.split('-').map(Number);
-    const [actualY, actualM] = mesActual.split('-').map(Number);
-
-    const desdeDate = new Date(desdeY, desdeM - 1, 1);
-    const actualMonthDate = new Date(actualY, actualM - 1, 1);
-    const mesInteresDate = new Date(actualY, actualM - 2, 1); // interés hasta fin del mes anterior
-
-    const monthsDiff =
-        (actualMonthDate.getFullYear() - desdeDate.getFullYear()) * 12 +
-        (actualMonthDate.getMonth() - desdeDate.getMonth());
-
-    const aportacionesAcumuladas = Math.max(0, monthsDiff) * aportacion;
-
-    let totalInteres = 0;
-    if (interes > 0 && mesInteresDate >= desdeDate) {
-        let saldoInteres = monto;
-        const current = new Date(desdeDate);
-
-        totalInteres += saldoInteres * (interes / 100) / 12;
-        current.setMonth(current.getMonth() + 1);
-
-        while (current <= mesInteresDate) {
-            saldoInteres += aportacion;
-            totalInteres += saldoInteres * (interes / 100) / 12;
-            current.setMonth(current.getMonth() + 1);
-        }
-    }
-
-    // Aplicar retención: solo se recibe el interés neto
-    const interesNeto = totalInteres * (1 - retencion / 100);
-    return monto + aportacionesAcumuladas + interesNeto;
-}
 
 async function cargarResumenPeriodos() {
     if (switchingUser || !activeUser) return;
@@ -55,18 +15,6 @@ async function cargarResumenPeriodos() {
     cargandoResumen = true;
 
     try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 10000); // timeout de 10 segundos
-
-        const res = await fetch('/resumen-periodos', { signal: controller.signal });
-        clearTimeout(timeoutId);
-
-        if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-        }
-
-        resumenData = await res.json();
-        
             async function actualizarResumen(periodo) {
             // Cancel any in-flight detail fetches from a previous period/user
             if (_actualizarResumenController) {
@@ -74,22 +22,12 @@ async function cargarResumenPeriodos() {
             }
             _actualizarResumenController = new AbortController();
             const signal = _actualizarResumenController.signal;
-            const stats = await getStatsForPeriodo(periodo);
-            if (!stats) {
-                console.warn(`⚠️ Datos no disponibles para período: ${periodo}`);
-                return;
-            }
 
-            const ingresos = document.getElementById('total-ingresos');
-            const gastos = document.getElementById('total-gastos');
-            const saldo = document.getElementById('saldo');
-            const taxes = document.getElementById('total-taxes');
+            // BUG-16: ingresos, gastos, ahorro e impuestos los pinta solo
+            // renderInicioInsights (mismos meses naturales que el gráfico y los
+            // deltas). Antes también se pintaban aquí con /resumen-periodos, con
+            // otra definición de periodo, y la cifra cambiaba al terminar la otra.
                 const hucha = document.getElementById('total-hucha');
-
-            if (ingresos) ingresos.textContent = formatearEuro(stats.ingresos);
-            if (gastos) gastos.textContent = formatearEuro(stats.gastos);
-            if (saldo) saldo.textContent = formatearEuro(stats.ahorro);
-            if (taxes) taxes.textContent = formatearEuro(stats.impuestos || 0);
 
             // Etiqueta de período en las notas (los deltas se añaden luego en renderInicioDeltas)
             const periodLabel = getPeriodLabel(periodo);
@@ -101,88 +39,36 @@ async function cargarResumenPeriodos() {
                 // Obtener total hucha
                 if (hucha) {
                     try {
-                        const retencionPct = parseFloat(localStorage.getItem('retencionDividendos') || '0');
+                        const retencionPct = getRetencionDividendosPct();
                         // Solo proyectar CR a fecha futura en períodos futuros.
                         // Para período actual/pasados usar hoy (coherente con pestaña Hucha).
                         const isFuturePeriodo = ['proximo1mes', 'proximos3meses', 'proximos6meses'].includes(periodo);
                         const { hasta: hastaRef } = getInicioDateRange(periodo);
-                        const crFechaParam = (isFuturePeriodo && hastaRef) ? `&fecha=${hastaRef}` : '';
-                        const [resHucha, resCRSaldo, resBolsaPos, resSubHuchas, resSubHuchasPunt] = await Promise.all([
-                            fetch('/hucha', { signal }),
-                            fetch(`/cuenta-remunerada/saldo-hoy?retencionDivPct=${retencionPct}${crFechaParam}`, { signal }),
-                            fetch('/bolsa/posiciones', { signal }),
-                            fetch('/sub_huchas', { signal }),
-                            fetch(`/sub_huchas/total?mes=${getReferenceMonthForPeriod(periodo)}`, { signal })
-                        ]);
+                        // ARQ-06/07: total y saldos de sub-huchas, calculados en el servidor
+                        const params = new URLSearchParams({ mes: getReferenceMonthForPeriod(periodo), retencionDivPct: String(retencionPct) });
+                        if (isFuturePeriodo && hastaRef) params.set('fecha', hastaRef);
+                        const res = await fetch(`/hucha/resumen?${params}`, { signal });
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        const resumen = await res.json();
 
-                        const dataHucha = resHucha.ok ? await resHucha.json() : [];
-                        const crSaldoData = resCRSaldo.ok ? await resCRSaldo.json() : null;
-                        const bolsaPosiciones = resBolsaPos.ok ? await resBolsaPos.json() : [];
-                        const subHuchasList = resSubHuchas.ok ? await resSubHuchas.json() : [];
-                        const subHuchasTotalData = resSubHuchasPunt.ok ? await resSubHuchasPunt.json() : { total: 0 };
+                        hucha.textContent = formatearEuro(resumen.total);
 
-                        const totalHuchaManual = dataHucha.reduce((acc, item) => acc + (parseFloat(item.cantidad) || 0), 0);
-
-                        // Saldo real de CR mediante simulación diaria (igual que la pestaña Hucha)
-                        const totalCR = parseFloat(crSaldoData?.saldo) || 0;
-
-                        // Valor actual de las posiciones abiertas (nuevo sistema bolsa)
-                        let totalAssets = 0;
-                        for (const pos of bolsaPosiciones) {
-                            try {
-                                const currentPrice = await window.getAssetPrice(pos.ticker);
-                                const appliedPrice = Number.isFinite(currentPrice) ? currentPrice : (Number(pos.precio_medio) || 0);
-                                totalAssets += (Number(pos.cantidad) || 0) * appliedPrice;
-                            } catch (e) {
-                                totalAssets += (Number(pos.coste_total) || 0);
-                            }
-                        }
-
-                        hucha.textContent = formatearEuro(totalHuchaManual + totalCR + totalAssets);
-
-                        // Sub-huchas: mostrar cada una con nombre y saldo
+                        // Sub-huchas: cada una con su nombre y su saldo
                         const subHuchasListEl = document.getElementById('sub-huchas-list');
                         if (subHuchasListEl) {
                             subHuchasListEl.innerHTML = '';
-                            if (subHuchasList.length > 0) {
-                                const mesRef = getReferenceMonthForPeriod(periodo);
-                                // Fetch puntuales per sub-hucha to calc individual balances
-                                const puntualsByHucha = {};
-                                await Promise.all(subHuchasList.map(async (sh) => {
-                                    try {
-                                        const r = await fetch(`/sub_huchas/${sh.id}/puntuales`);
-                                        puntualsByHucha[sh.id] = r.ok ? await r.json() : [];
-                                    } catch { puntualsByHucha[sh.id] = []; }
-                                }));
-                                for (const sh of subHuchasList) {
-                                    const inicial = Number(sh.aportacion_inicial) || 0;
-                                    const mensual = Number(sh.aportacion_mensual) || 0;
-                                    const [dY, dM] = sh.desde.split('-').map(Number);
-                                    const [hY, hM] = sh.hasta.split('-').map(Number);
-                                    const [rY, rM] = mesRef.split('-').map(Number);
-                                    const desdeD = new Date(dY, dM - 1);
-                                    const hastaD = new Date(hY, hM - 1);
-                                    const refD = new Date(rY, rM - 1);
-                                    let saldo = 0;
-                                    if (refD >= desdeD) {
-                                        const limD = refD < hastaD ? refD : hastaD;
-                                        const meses = Math.max(0, (limD.getFullYear() - desdeD.getFullYear()) * 12 + (limD.getMonth() - desdeD.getMonth()));
-                                        const punts = (puntualsByHucha[sh.id] || []).filter(p => p.fecha.substring(0, 7) <= mesRef);
-                                        const totalPunt = punts.reduce((a, p) => a + (Number(p.monto) || 0), 0);
-                                        saldo = inicial + meses * mensual + totalPunt;
-                                    }
-                                    const row = document.createElement('div');
-                                    row.className = 'inicio-sub-hucha-row';
-                                    const nameSpan = document.createElement('span');
-                                    nameSpan.className = 'inicio-sub-hucha-name';
-                                    nameSpan.textContent = sh.nombre;
-                                    const amountSpan = document.createElement('span');
-                                    amountSpan.className = 'inicio-sub-hucha-amount';
-                                    amountSpan.textContent = formatearEuro(saldo);
-                                    row.appendChild(nameSpan);
-                                    row.appendChild(amountSpan);
-                                    subHuchasListEl.appendChild(row);
-                                }
+                            for (const sh of resumen.sub_huchas || []) {
+                                const row = document.createElement('div');
+                                row.className = 'inicio-sub-hucha-row';
+                                const nameSpan = document.createElement('span');
+                                nameSpan.className = 'inicio-sub-hucha-name';
+                                nameSpan.textContent = sh.nombre;
+                                const amountSpan = document.createElement('span');
+                                amountSpan.className = 'inicio-sub-hucha-amount';
+                                amountSpan.textContent = formatearEuro(sh.saldo);
+                                row.appendChild(nameSpan);
+                                row.appendChild(amountSpan);
+                                subHuchasListEl.appendChild(row);
                             }
                         }
                     } catch {
@@ -196,13 +82,13 @@ async function cargarResumenPeriodos() {
                 const portfolio = document.getElementById('portfolio-rendimiento');
                 const portfolioTotalValue = document.getElementById('portfolio-valor-total');
                 if (portfolio) {
-                    const portfolioTotalLabel = (typeof gestorIdiomas !== 'undefined')
-                        ? gestorIdiomas.obtenerTexto('resumen.portfolioValorTotal')
-                        : 'Valor total';
+                    const portfolioTotalLabel = traducir('resumen.portfolioValorTotal', 'Valor total');
 
-                    const updatePortfolioCard = (textContent, color = '', totalValue = 0) => {
+                    // signo: el rendimiento (verde si ≥ 0, rojo si < 0) o null si no hay cartera
+                    const updatePortfolioCard = (textContent, signo = null, totalValue = 0) => {
                         portfolio.textContent = textContent;
-                        portfolio.style.color = color;
+                        if (signo === null) portfolio.classList.remove('text-green', 'text-red');
+                        else window.UI.marcarSigno(portfolio, signo);
                         if (portfolioTotalValue) {
                             portfolioTotalValue.textContent = `${portfolioTotalLabel}: ${formatearEuro(totalValue)}`;
                         }
@@ -213,33 +99,23 @@ async function cargarResumenPeriodos() {
                     if (portfolioResultCache && portfolioResultCache.key === portfolioCacheKey && (now - portfolioResultCache.timestamp) < PORTFOLIO_CACHE_TTL) {
                         updatePortfolioCard(
                             portfolioResultCache.textContent,
-                            portfolioResultCache.color,
+                            portfolioResultCache.signo,
                             Number(portfolioResultCache.totalValue) || 0
                         );
                     } else {
                         try {
-                            const [resPosiciones, resResumen] = await Promise.all([
-                                fetch('/bolsa/posiciones'),
+                            const [posiciones, resResumen] = await Promise.all([
+                                window.PosicionesStore.obtener().catch(() => []),
                                 fetch('/bolsa/resumen')
                             ]);
-                            const posiciones = resPosiciones.ok ? await resPosiciones.json() : [];
                             const resumen = resResumen.ok ? await resResumen.json() : {};
 
                             if (!posiciones.length && !resumen.ganancia_realizada && !resumen.total_dividendos) {
-                                portfolioResultCache = { key: portfolioCacheKey, textContent: '€0 (0%)', color: '', totalValue: 0, timestamp: now };
-                                updatePortfolioCard('€0 (0%)', '', 0);
+                                portfolioResultCache = { key: portfolioCacheKey, textContent: '€0 (0%)', signo: null, totalValue: 0, timestamp: now };
+                                updatePortfolioCard('€0 (0%)', null, 0);
                             } else {
                                 // Calcular valor actual de posiciones abiertas
-                                let totalValor = 0;
-                                await Promise.all(posiciones.map(async pos => {
-                                    try {
-                                        const currentPrice = await window.getAssetPrice(pos.ticker);
-                                        const appliedPrice = Number.isFinite(currentPrice) ? currentPrice : (Number(pos.precio_medio) || 0);
-                                        totalValor += (Number(pos.cantidad) || 0) * appliedPrice;
-                                    } catch (_) {
-                                        totalValor += Number(pos.coste_total) || 0;
-                                    }
-                                }));
+                                const totalValor = await valorMercadoPosiciones(posiciones);
 
                                 const invested = Number(resumen.total_invertido) || 0;
 
@@ -250,14 +126,12 @@ async function cargarResumenPeriodos() {
 
                                 const sign = rendTotal >= 0 ? '+' : '';
                                 const textContent = `${sign}${formatearEuro(rendTotal)} (${(rentPct >= 0 ? '+' : '')}${rentPct.toFixed(2)}%)`;
-                                const color = rendTotal >= 0 ? 'var(--success)' : 'var(--danger)';
-
-                                portfolioResultCache = { key: portfolioCacheKey, textContent, color, totalValue: totalValor, timestamp: now };
-                                updatePortfolioCard(textContent, color, totalValor);
+                                portfolioResultCache = { key: portfolioCacheKey, textContent, signo: rendTotal, totalValue: totalValor, timestamp: now };
+                                updatePortfolioCard(textContent, rendTotal, totalValor);
                             }
                         } catch (e) {
                             console.error('Error calculando rendimiento del portfolio:', e);
-                            updatePortfolioCard('€0 (0%)', '', 0);
+                            updatePortfolioCard('€0 (0%)', null, 0);
                         }
                     }
                 }
@@ -273,7 +147,7 @@ async function cargarResumenPeriodos() {
                     periodoActual = btn.dataset.periodo;
                     actualizarResumen(periodoActual);
                     renderInicioInsights();
-                    console.log(`📊 Período actualizado a: ${periodoActual}`);
+                    console.debug(`📊 Período actualizado a: ${periodoActual}`);
                 });
                 btn.dataset.listenerAdded = 'true';
             });
@@ -318,7 +192,8 @@ async function cargarResumenPeriodos() {
         // Cargar con el período sincronizado
         actualizarResumen(periodoActual);
         renderInicioInsights();
-        console.log('✅ Resumen de períodos cargado con período:', periodoActual);
+        console.debug('✅ Resumen de períodos cargado con período:', periodoActual);
+        reintentosResumen = 0;
 
     } catch (error) {
 
@@ -326,15 +201,15 @@ async function cargarResumenPeriodos() {
         console.error('❌ Error cargando resumen de períodos:', error);
 
         // Notify the user that data could not be loaded
-        if (typeof mostrarNotificacion === 'function') {
-            mostrarNotificacion('Error cargando los datos del resumen. Reintentando…', 'error');
-        } else {
-            const banner = document.getElementById('resumen-error-banner');
-            if (banner) {
-                banner.textContent = 'Error cargando datos. Reintentando en 5 s…';
-                banner.style.display = 'block';
-                setTimeout(() => { banner.style.display = 'none'; }, 5000);
-            }
+        const reintentar = reintentosResumen < RESUMEN_REINTENTOS_MAX;
+        const esperaMs = RESUMEN_REINTENTO_BASE_MS * 2 ** reintentosResumen;
+        const banner = document.getElementById('resumen-error-banner');
+        if (banner) {
+            banner.textContent = reintentar
+                ? `Error cargando datos. Reintentando en ${Math.round(esperaMs / 1000)} s…`
+                : 'Error cargando datos.';
+            banner.hidden = false;
+            setTimeout(() => { banner.hidden = true; }, RESUMEN_REINTENTO_BASE_MS);
         }
 
         // Mostrar valores por defecto si hay error
@@ -358,11 +233,15 @@ async function cargarResumenPeriodos() {
         const subHuchasListErr = document.getElementById('sub-huchas-list');
         if (subHuchasListErr) subHuchasListErr.innerHTML = '';
 
-        // Reintentar en 5 segundos
-        setTimeout(() => {
-            cargandoResumen = false;
-            cargarResumenPeriodos();
-        }, 5000);
+        if (reintentar) {
+            reintentosResumen++;
+            setTimeout(() => {
+                cargandoResumen = false;
+                cargarResumenPeriodos();
+            }, esperaMs);
+        } else {
+            reintentosResumen = 0;
+        }
     } finally {
         cargandoResumen = false;
     }
@@ -373,5 +252,5 @@ setInterval(() => {
     if (!cargandoResumen && document.getElementById('total-ingresos')) {
         cargarResumenPeriodos();
     }
-}, 5 * 60 * 1000);
+}, RESUMEN_REFRESCO_MS);
 

@@ -1,0 +1,208 @@
+/* ==================== TOKENS DE DISEÑO ====================
+   La única fuente de colores, tamaños, sombras y capas de la interfaz.
+   Ningún otro fichero escribe un color literal ni un z-index de capa: usa
+   estas variables (tests/estilos.test.js lo comprueba). El catálogo visual
+   está en el libro de estilo: public/libro/index.html (/libro/ en web).
+
+   Los colores de marca (--primary … --bg-primary-dark y sus -rgb) son los
+   valores por defecto: Temas/temas.js los sobrescribe en <html> con los del
+   tema elegido. Todo lo que se deriva de ellos (degradados, fondos suaves,
+   anillos de foco) se declara aquí con var(), así que sigue al tema sin que
+   nadie lo recalcule. */
+
+:root {
+    /* ---------- Marca (los sobrescribe el tema) ---------- */
+    --primary: #0f766e;
+    --primary-dark: #0a4f57;
+    --success: #0e9f6e;
+    --danger: #dc2626;
+    --danger-dark: #dc2626;
+    --warning: #d97706;
+    --info: #0284c7;
+    --light: #f8fafc;
+    /* Componentes r, g, b para transparencias: rgba(var(--x-rgb), 0.3) */
+    --bg-primary-rgb: 15, 118, 110;
+    --bg-primary-dark-rgb: 10, 79, 87;
+    --success-rgb: 14, 159, 110;
+    --danger-rgb: 220, 38, 38;
+    --warning-rgb: 217, 119, 6;
+    --info-rgb: 2, 132, 199;
+    --bg-primary: rgba(var(--bg-primary-rgb), 0.08);
+    --bg-primary-dark: rgba(var(--bg-primary-dark-rgb), 0.12);
+
+    /* Fondos suaves de estado: insignias, avisos, filas marcadas */
+    --success-soft: rgba(var(--success-rgb), 0.12);
+    --warning-soft: rgba(var(--warning-rgb), 0.12);
+    --danger-soft: rgba(var(--danger-rgb), 0.1);
+    --info-soft: rgba(var(--info-rgb), 0.12);
+
+    /* ---------- Neutros: una sola escala (slate) ----------
+       Convivían dos grises (los de Tailwind gray y slate) y una docena de
+       grises sueltos (#666, #888, #ccc…). Ahora todos salen de aquí. */
+    --gray-50: #f8fafc;
+    --gray-100: #f1f5f9;
+    --gray-200: #e2e8f0;
+    --gray-300: #cbd5e1;
+    --gray-400: #94a3b8;
+    --gray-500: #64748b;
+    --gray-600: #475569;
+    --gray-700: #334155;
+    --gray-800: #1e293b;
+    --gray-900: #0f172a;
+    --white-rgb: 255, 255, 255;
+    --gray-50-rgb: 248, 250, 252;
+    --gray-100-rgb: 241, 245, 249;
+    --gray-200-rgb: 226, 232, 240;
+    --gray-300-rgb: 203, 213, 225;
+    --gray-400-rgb: 148, 163, 184;
+    --gray-600-rgb: 71, 85, 105;
+    --gray-900-rgb: 15, 23, 42;
+
+    /* ---------- Texto ---------- */
+    --text-primary: var(--gray-800);
+    --text-secondary: var(--gray-700);
+    --text-tertiary: var(--gray-600);
+    --text-muted: var(--gray-500);
+    /* Sobre un fondo de color (botones, KPI, avisos) */
+    --text-inverse: #ffffff;
+    /* Sobre el amarillo de aviso, que con texto blanco no se lee */
+    --text-on-warning: #2d1a05;
+    /* Texto de estado sobre su fondo suave: fijos, porque el color del tema
+       (p. ej. el amarillo #ffc107) no tiene contraste sobre fondo claro */
+    --text-success: #166534;
+    --text-warning: #a16207;
+    --text-danger: #b91c1c;
+
+    /* ---------- Superficies y bordes ---------- */
+    --bg-white: #ffffff;
+    --surface-tint: #f5f9fc;
+    --surface-tint-strong: #eef5f9;
+    --border-light: var(--gray-200);
+    --border-medium: var(--gray-300);
+    /* Fondo que oscurece la aplicación detrás de un modal */
+    --overlay: rgba(var(--gray-900-rgb), 0.55);
+
+    /* ---------- Degradados ---------- */
+    --gradient-primary: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    --gradient-success: linear-gradient(135deg, var(--success) 0%, rgba(var(--success-rgb), 0.8) 100%);
+    --gradient-danger: linear-gradient(135deg, var(--danger) 0%, rgba(var(--danger-rgb), 0.8) 100%);
+    --gradient-warning: linear-gradient(135deg, var(--warning) 0%, rgba(var(--warning-rgb), 0.8) 100%);
+    --gradient-info: linear-gradient(135deg, var(--info) 0%, var(--info-dark) 100%);
+    --gradient-light-hover: linear-gradient(135deg, var(--light) 0%, var(--bg-white) 100%);
+    /* Tarjetas y barras de herramientas: blanco con un tinte frío abajo */
+    --gradient-surface: linear-gradient(165deg, var(--bg-white) 0%, var(--surface-tint) 100%);
+    /* Fondo de la aplicación: tinte suave del color del tema */
+    --gradient-app: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-primary-dark) 100%);
+    --gradient-sidebar: linear-gradient(180deg, var(--gray-900) 0%, #101f2e 55%, #163047 100%);
+    --info-dark: #0891b2;
+
+    /* ---------- Pantalla de perfiles (oscura, al estilo de una TV) ---------- */
+    --perfiles-fondo: #141414;
+    --perfiles-acento: #e87c03;
+    --perfiles-acento-rgb: 232, 124, 3;
+    /* Color de fondo de cada avatar (se reparte por orden de perfil) */
+    --avatar-1: #16532e;
+    --avatar-2: #1a4e8b;
+    --avatar-3: #6b1b8b;
+    --avatar-4: #8b3a0e;
+    --avatar-5: #0e6b6b;
+    --avatar-6: #8b1a3a;
+    --avatar-7: #3a6b0e;
+    --avatar-8: #6b5a0e;
+    --avatar-9: #1a3a8b;
+    --avatar-10: #5a1a8b;
+    --avatar-11: #8b1a6b;
+    --avatar-12: #0e4e6b;
+
+    /* ---------- Series de gráficos ----------
+       Colores categóricos para series sin significado propio (años,
+       posiciones, categorías). Chart.js pinta en canvas y no entiende var():
+       los lee UI.paleta() (js/ui/componentes.js). */
+    --serie-1: #6366f1;
+    --serie-2: #22c55e;
+    --serie-3: #f59e0b;
+    --serie-4: #ef4444;
+    --serie-5: #06b6d4;
+    --serie-6: #8b5cf6;
+    --serie-7: #f97316;
+    --serie-8: #ec4899;
+    --serie-9: #14b8a6;
+    --serie-10: #a855f7;
+    /* Lo que no es ninguna serie concreta ("Otros", sin categoría) */
+    --serie-resto: var(--gray-400);
+    /* Series con significado fijo en el Dashboard */
+    --serie-retencion-cr: #9b59b6;
+    --serie-impuestos-otros: #e7a33c;
+    /* Minigráficos de las tarjetas KPI (sobre fondo de color: tonos claros) */
+    --sparkline-sube-rgb: 74, 222, 128;
+    --sparkline-baja-rgb: 248, 113, 113;
+    --sparkline-igual-rgb: 125, 211, 252;
+
+    /* ---------- Espaciado ---------- */
+    --spacing-xs: 0.4rem;
+    --spacing-sm: 0.6rem;
+    --spacing-md: 0.8rem;
+    --spacing-lg: 1rem;
+    --spacing-xl: 1.2rem;
+    --spacing-2xl: 1.5rem;
+    --spacing-3xl: 2rem;
+
+    /* ---------- Tipografía ----------
+       Había 230 declaraciones de font-size con 55 valores distintos: 0.85 y
+       0.88 y 0.9rem conviviendo sin que la diferencia significara nada. Estos
+       siete pasos cubren desde una etiqueta hasta la cifra de una tarjeta KPI. */
+    --text-xs: 0.72rem;
+    --text-sm: 0.82rem;
+    --text-base: 0.94rem;
+    --text-md: 1.05rem;
+    --text-lg: 1.3rem;
+    --text-xl: 1.75rem;
+    --text-2xl: 2.2rem;
+
+    /* ---------- Controles ---------- */
+    --control-height-md: 38px;
+
+    /* ---------- Bordes redondeados ----------
+       Tres valores, no seis: antes convivían 6/8/10/12/14/16px y ningún borde
+       parecía intencionado. */
+    --border-radius-sm: 6px;
+    --border-radius: 10px;
+    --border-radius-md: 10px;
+    --border-radius-lg: 12px;
+
+    /* ---------- Sombras ----------
+       Una de reposo y otra de elevación; la escala de cuatro solo servía para
+       que cada componente eligiera una distinta. */
+    --shadow-sm: 0 1px 2px rgba(var(--gray-900-rgb), 0.06);
+    --shadow-md: 0 1px 2px rgba(var(--gray-900-rgb), 0.06);
+    --shadow-lg: 0 4px 12px rgba(var(--gray-900-rgb), 0.10);
+    --shadow-xl: 0 12px 24px rgba(var(--gray-900-rgb), 0.25);
+
+    /* ---------- Foco ---------- */
+    --focus-ring-primary: 0 0 0 4px rgba(var(--bg-primary-rgb), 0.15);
+    --focus-ring-info: 0 0 0 4px rgba(var(--info-rgb), 0.15);
+
+    /* ---------- Movimiento ----------
+       150ms y sobre propiedades concretas: `all 0.3s` animaba también el
+       layout y la interfaz se sentía pastosa al pasar el ratón. */
+    --transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease, opacity 150ms ease;
+    --transition-fast: color 100ms ease, background-color 100ms ease, border-color 100ms ease, box-shadow 100ms ease;
+    /* Elevación al pasar el ratón: con tarjetas grandes, saltar 6px hacía que
+       la pantalla pareciera inquieta. La sombra ya comunica el estado. */
+    --lift-sm: translate3d(0, -1px, 0);
+
+    /* ---------- Capas (z-index) ----------
+       De abajo arriba. Un z-index de 1 a 9 dentro de un componente es un
+       apilado local y puede ir en número; todo lo que se superpone a la
+       aplicación usa una de estas capas. */
+    --z-barra-progreso: 99;
+    --z-barra-lateral: 100;
+    --z-barra-titulo: 130;
+    --z-cargando: 1000;
+    --z-superpuesto: 1200;
+    --z-panel: 9998;
+    --z-modal: 9999;
+    --z-dialogo: 10000;
+    --z-aviso: 10020;
+    --z-busqueda: 99999;
+}

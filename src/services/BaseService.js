@@ -6,6 +6,7 @@
 const db = require('../config/database');
 const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
 const logger = require('../utils/logger');
+const { badRequest } = require('../utils/validation');
 
 class BaseService {
     constructor(tableName, dateField = null) {
@@ -15,6 +16,7 @@ class BaseService {
         this.hasBruto = this.hasIncome && this.tableName !== 'ingresos_reales';
         this.hasIpc = this.tableName === 'gastos_mensuales';
         this.hasNotas = !tableName.includes('_reales') && tableName !== 'cuenta_remunerada';
+        this.hasHashDedup = tableName.includes('_reales');
     }
 
     /**
@@ -50,9 +52,12 @@ class BaseService {
     /**
      * Add new record
      * @param {Object} data - Record data
+     * @param {Object} [conn=db] - Conexión a usar (la de una transacción en curso)
      */
-    async add(data) {
-        const { descripcion, monto, bruto, categoria_id, fecha, desde, hasta, archivo_origen, ipc_porcentaje, frecuencia_meses } = data;
+    async add(data, conn = db) {
+        const { descripcion, monto, bruto, categoria_id, fecha, desde, hasta, archivo_origen, ipc_porcentaje, frecuencia_meses, notas, hash_dedup } = data || {};
+        if (!categoria_id) throw badRequest('categoria_id es requerido');
+        if (monto === undefined || monto === null || monto === '' || !Number.isFinite(Number(monto))) throw badRequest('monto no es un número');
 
         // Build INSERT based on table structure
         const columns = ['descripcion', 'monto', 'categoria_id'];
@@ -102,9 +107,21 @@ class BaseService {
             values.push(archivo_origen);
         }
 
+        if (this.hasNotas && notas !== undefined) {
+            columns.push('notas');
+            placeholders.push('?');
+            values.push(notas || null);
+        }
+
+        if (this.hasHashDedup && hash_dedup) {
+            columns.push('hash_dedup');
+            placeholders.push('?');
+            values.push(hash_dedup);
+        }
+
         const sql = `INSERT INTO ${this.tableName} (${columns.join(', ')}) VALUES (${placeholders.join(', ')})`;
         logger.debug(`add ${this.tableName}: ${descripcion}`);
-        await dbRun(db, sql, values);
+        await dbRun(conn, sql, values);
     }
 
     /**
@@ -112,7 +129,8 @@ class BaseService {
      * @param {Object} data - Update data including ID
      */
     async update(data) {
-        const { id, descripcion, monto, bruto, categoria, categoria_id, fecha, desde, hasta, ipc_porcentaje, frecuencia_meses, notas } = data;
+        const { id, descripcion, monto, bruto, categoria, categoria_id, fecha, desde, hasta, ipc_porcentaje, frecuencia_meses, notas } = data || {};
+        if (!id) throw badRequest('ID es requerido');
 
         // Determine category ID - prefer categoria_id if provided, otherwise look up by name
         let catId = categoria_id;
@@ -126,7 +144,7 @@ class BaseService {
                 "SELECT id FROM categorias WHERE nombre = ? AND tipo = ?", 
                 [categoria, tipoCat]
             );
-            if (!cat) throw new Error("Categoría no encontrada");
+            if (!cat) throw badRequest("Categoría no encontrada");
             catId = cat.id;
         }
 
@@ -179,6 +197,8 @@ class BaseService {
             values.push(notas || null);
         }
 
+        // CAL-03: sin campos el SQL quedaba "SET  WHERE" (error de sintaxis → 500).
+        if (updates.length === 0) throw badRequest('No hay campos que actualizar');
         values.push(id);
 
         const sql = `UPDATE ${this.tableName} SET ${updates.join(', ')} WHERE id = ?`;
@@ -191,25 +211,9 @@ class BaseService {
      * @param {number|string} id - Record ID
      */
     async delete(id) {
+        if (!id) throw badRequest('ID es requerido');
         logger.debug(`delete ${this.tableName} id=${id}`);
         await dbRun(db, `DELETE FROM ${this.tableName} WHERE id = ?`, [id]);
-    }
-
-    /**
-     * Get records filtered by category
-     * @param {number} categoria_id - Category filter
-     * @returns {Promise<Array>} Filtered records
-     */
-    async getByCategory(categoria_id) {
-        let query = `SELECT monto, ${this.dateField || 'id'} FROM ${this.tableName}`;
-        const params = [];
-        
-        if (categoria_id) {
-            query += " WHERE categoria_id = ?";
-            params.push(categoria_id);
-        }
-        
-        return await dbAll(db, query, params);
     }
 }
 

@@ -9,7 +9,23 @@ permissions:
   contents: write
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci --ignore-scripts
+      - run: npm rebuild sqlite3
+      - run: npm run lint
+      - run: npm test
+
   build-windows:
+    needs: test
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +49,7 @@ jobs:
           path: dist/*.exe
 
   build-linux:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,6 +75,7 @@ jobs:
             dist/*.deb
 
   build-mac:
+    needs: test
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -186,5 +204,7 @@ jobs:
           name: ${{ steps.release_notes.outputs.release_name }}
           body_path: release-body.txt
           files: artifacts/**/*
+          # Los tags de develop (vX.Y.Z-snapshot) son prerelease.
+          prerelease: ${{ contains(github.ref_name, '-') }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

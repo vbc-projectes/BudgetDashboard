@@ -1,5 +1,0 @@
-/* CSS entrypoint refactorizado por modulos */
-@import url("styles/01-base.css");
-@import url("styles/02-dashboard.css");
-@import url("styles/03-modals-import.css");
-@import url("styles/04-layout-refinements.css");

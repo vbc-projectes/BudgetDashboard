@@ -1,3 +1,8 @@
+const TABLE_FILTER_STATE_KEY = 'dashboardTableFilterStateV1';
+// tabla → { observer }. Map y no WeakMap (BUG-18): __tableSearchCleanup necesita
+// recorrerlo y vaciarlo, y WeakMap no tiene forEach ni clear.
+const tableSearchRegistry = new Map();
+
 function getTableFilterStore() {
     try {
         const raw = localStorage.getItem(TABLE_FILTER_STATE_KEY);
@@ -71,50 +76,31 @@ function normalizarTextoBusqueda(value) {
 }
 
 function obtenerPlaceholderBuscadorTabla() {
-    if (typeof gestorIdiomas !== 'undefined') {
-        const texto = gestorIdiomas.obtenerTexto('tablas.buscar');
-        if (texto && texto !== 'tablas.buscar') return texto;
-    }
-    return 'Buscar en tabla...';
+    return traducir('tablas.buscar', 'Buscar en tabla...');
 }
 
 function obtenerTextoTodosFiltro() {
-    if (typeof gestorIdiomas !== 'undefined') {
-        const keys = ['dashboard.todasCategorias', 'importacion.seleccionarTodos', 'categorias.todas'];
-        for (const key of keys) {
-            const text = gestorIdiomas.obtenerTexto(key);
-            if (text && text !== key) return text;
-        }
-    }
-    return 'Todos';
-}
-
-function obtenerTextoInterfaz(key, fallback) {
-    if (typeof gestorIdiomas !== 'undefined') {
-        const text = gestorIdiomas.obtenerTexto(key);
-        if (text && text !== key) return text;
-    }
-    return fallback;
+    return traducir('dashboard.todasCategorias', 'Todos');
 }
 
 function obtenerTextoLimpiarFiltros() {
-    return obtenerTextoInterfaz('formularios.limpiar', 'Limpiar filtros');
+    return traducir('formularios.limpiar', 'Limpiar filtros');
 }
 
 function obtenerTextoAjustaFiltros() {
-    return obtenerTextoInterfaz('tablas.ajustaFiltros', 'Ajusta o limpia filtros');
+    return traducir('tablas.ajustaFiltros', 'Ajusta o limpia filtros');
 }
 
 function obtenerTextoSinDatosTabla() {
-    return obtenerTextoInterfaz('mensajes.noHayDatos', 'No hay datos disponibles');
+    return traducir('mensajes.noHayDatos', 'No hay datos disponibles');
 }
 
 function obtenerTextoExportarTabla() {
-    return obtenerTextoInterfaz('tablas.exportar', 'Exportar CSV');
+    return traducir('tablas.exportar', 'Exportar CSV');
 }
 
 function obtenerTextoAnadir() {
-    return obtenerTextoInterfaz('formularios.agregar', 'Añadir');
+    return traducir('formularios.agregar', 'Añadir');
 }
 
 /**
@@ -164,11 +150,11 @@ function configurarFilaDeAlta(table, toolbar) {
 }
 
 function obtenerTextoSinFilasExportables() {
-    return obtenerTextoInterfaz('tablas.sinFilasExportables', 'No hay filas visibles para exportar');
+    return traducir('tablas.sinFilasExportables', 'No hay filas visibles para exportar');
 }
 
 function obtenerTextoExportacionOk() {
-    return obtenerTextoInterfaz('tablas.exportacionOk', 'Archivo CSV exportado');
+    return traducir('tablas.exportacionOk', 'Archivo CSV exportado');
 }
 
 function obtenerOCrearToolbarFiltros(table) {
@@ -215,7 +201,7 @@ function actualizarResumenFiltrosTabla(table, filterControls) {
 
     const rows = Array.from(table?.tBodies?.[0]?.rows || []);
     const totalRows = rows.length;
-    const visibleRows = rows.filter((row) => row.style.display !== 'none').length;
+    const visibleRows = rows.filter((row) => !row.hidden).length;
     const activeFilters = (Array.isArray(filterControls) ? filterControls : [])
         .filter((control) => String(control.value || '').trim() !== '').length;
 
@@ -230,14 +216,14 @@ function actualizarResumenFiltrosTabla(table, filterControls) {
     if (totalRows === 0) {
         statusEl.innerHTML = `<i class="fas fa-inbox" aria-hidden="true"></i>`
             + `<span>${obtenerTextoSinDatosTabla()}. `
-            + `${obtenerTextoInterfaz('tablas.agregaPrimero', 'Pulsa «Añadir» para crear el primero.')}</span>`;
+            + `${traducir('tablas.agregaPrimero', 'Pulsa «Añadir» para crear el primero.')}</span>`;
         statusEl.classList.add('is-empty');
         statusEl.classList.remove('is-no-results');
         return;
     }
 
     if (visibleRows === 0) {
-        const sinResultados = obtenerTextoInterfaz('tablas.sinResultados', 'Sin resultados');
+        const sinResultados = traducir('tablas.sinResultados', 'Sin resultados');
         statusEl.innerHTML = `<i class="fas fa-filter-circle-xmark" aria-hidden="true"></i>`
             + `<span>${sinResultados}. ${obtenerTextoAjustaFiltros()}.</span>`;
         statusEl.classList.add('is-no-results');
@@ -245,19 +231,11 @@ function actualizarResumenFiltrosTabla(table, filterControls) {
         return;
     }
 
-    const template = obtenerTextoInterfaz('tablas.mostrandoRegistros', 'Mostrando {0} de {1} registros');
+    const template = traducir('tablas.mostrandoRegistros', 'Mostrando {0} de {1} registros');
     statusEl.textContent = template.replace('{0}', visibleRows).replace('{1}', totalRows);
     statusEl.classList.remove('is-empty', 'is-no-results');
 }
 
-
-function escaparCsvValor(value) {
-    const raw = String(value ?? '').replace(/\r?\n|\r/g, ' ').trim();
-    if (raw.includes('"') || raw.includes(',') || raw.includes(';')) {
-        return `"${raw.replace(/"/g, '""')}"`;
-    }
-    return raw;
-}
 
 function exportarFilasVisiblesTabla(table) {
     if (!table || !table.id) return;
@@ -267,7 +245,7 @@ function exportarFilasVisiblesTabla(table) {
         .map((th, index) => ({ index, label: obtenerLabelColumna(th, index), isAction: esColumnaAcciones(th) }))
         .filter((column) => !column.isAction);
 
-    const rows = Array.from(table.tBodies?.[0]?.rows || []).filter((row) => row.style.display !== 'none');
+    const rows = Array.from(table.tBodies?.[0]?.rows || []).filter((row) => !row.hidden);
     if (rows.length === 0) {
         if (typeof window.notifyInfo === 'function') {
             window.notifyInfo(obtenerTextoSinFilasExportables());
@@ -275,27 +253,11 @@ function exportarFilasVisiblesTabla(table) {
         return;
     }
 
-    const lines = [];
-    lines.push(exportColumns.map((column) => escaparCsvValor(column.label)).join(';'));
-    rows.forEach((row) => {
-        const values = exportColumns.map((column) => {
-            const text = row.cells?.[column.index]?.textContent || '';
-            return escaparCsvValor(text);
-        });
-        lines.push(values.join(';'));
-    });
-
-    const csvContent = lines.join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    const dateLabel = new Date().toISOString().slice(0, 10);
-    link.href = url;
-    link.download = `${table.id}-${dateLabel}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    const filas = [
+        exportColumns.map((column) => column.label),
+        ...rows.map((row) => exportColumns.map((column) => row.cells?.[column.index]?.textContent || ''))
+    ];
+    window.Csv.descargar(`${table.id}-${window.Fechas.fechaLocal()}.csv`, filas);
 
     if (typeof window.notifySuccess === 'function') {
         window.notifySuccess(obtenerTextoExportacionOk());
@@ -467,7 +429,7 @@ function aplicarFiltroTablaPorColumnas(table, filterControls) {
             }
             return cellText.includes(query);
         });
-        row.style.display = visible ? '' : 'none';
+        row.hidden = !visible;
     });
 
     actualizarResumenFiltrosTabla(table, filterControls);
@@ -521,7 +483,7 @@ function attachTableSearch(table) {
 
         // El title deja leer la columna completa cuando el placeholder se
         // corta en tablas anchas ("Interés Ge...", "Reten...").
-        const tituloFiltro = `${obtenerTextoInterfaz('tablas.filtrarPor', 'Filtrar por')}: ${label}`;
+        const tituloFiltro = `${traducir('tablas.filtrarPor', 'Filtrar por')}: ${label}`;
 
         let control;
         if (usarSelect) {
@@ -627,7 +589,7 @@ window.addEventListener('resize', () => {
  */
 window.__tableSearchCleanup = function() {
     tableSearchRegistry.forEach(({ observer }) => {
-        try { observer.disconnect(); } catch (_) {}
+        try { observer.disconnect(); } catch (_) { /* ya destruido */ }
     });
     tableSearchRegistry.clear();
 };

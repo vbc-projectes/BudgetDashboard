@@ -1,386 +1,108 @@
+// Genera una base de datos de muestra aplicando las migraciones reales, de modo
+// que el esquema nunca se desvía del de la aplicación (DUP-17).
+//
+// Uso: node scripts/generate_sample_db.js [ruta]
+//      (por defecto ./finanzas.sample.db; se sobrescribe si existe)
 const fs = require('fs');
 const path = require('path');
-const sqlite3 = require('sqlite3').verbose();
 
-const dbPath = path.resolve(__dirname, '..', 'finanzas.db');
+const outPath = path.resolve(process.argv[2] || 'finanzas.sample.db');
+fs.mkdirSync(path.dirname(outPath), { recursive: true });
+if (fs.existsSync(outPath)) fs.unlinkSync(outPath);
 
-const schemaStatements = [
-  `CREATE TABLE IF NOT EXISTS categorias (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      nombre TEXT NOT NULL,
-      tipo TEXT CHECK(tipo IN ('gasto','ingreso','impuestos')) NOT NULL,
-      UNIQUE(nombre, tipo)
-  )`,
-  `CREATE TABLE IF NOT EXISTS gastos_puntuales (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      fecha TEXT NOT NULL,
-      descripcion TEXT NOT NULL,
-      monto REAL NOT NULL,
-      categoria_id INTEGER NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE RESTRICT
-  )`,
-  `CREATE TABLE IF NOT EXISTS gastos_mensuales (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      descripcion TEXT NOT NULL,
-      monto REAL NOT NULL,
-      categoria_id INTEGER NOT NULL,
-      desde TEXT NOT NULL,
-      hasta TEXT NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE RESTRICT
-  )`,
-  `CREATE TABLE IF NOT EXISTS ingresos_puntuales (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      fecha TEXT NOT NULL,
-      descripcion TEXT NOT NULL,
-      monto REAL NOT NULL,
-      bruto REAL DEFAULT NULL,
-      categoria_id INTEGER NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE RESTRICT
-  )`,
-  `CREATE TABLE IF NOT EXISTS ingresos_mensuales (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      descripcion TEXT NOT NULL,
-      monto REAL NOT NULL,
-      bruto REAL DEFAULT NULL,
-      categoria_id INTEGER NOT NULL,
-      desde TEXT NOT NULL,
-      hasta TEXT NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE RESTRICT
-  )`,
-  `CREATE TABLE IF NOT EXISTS impuestos_puntuales (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      fecha TEXT NOT NULL,
-      descripcion TEXT NOT NULL,
-      monto REAL NOT NULL,
-      categoria_id INTEGER NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE RESTRICT
-  )`,
-  `CREATE TABLE IF NOT EXISTS impuestos_mensuales (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      descripcion TEXT NOT NULL,
-      monto REAL NOT NULL,
-      categoria_id INTEGER NOT NULL,
-      desde TEXT NOT NULL,
-      hasta TEXT NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE RESTRICT
-  )`,
-  `CREATE TABLE IF NOT EXISTS hucha (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      concepto TEXT NOT NULL,
-      cantidad REAL NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP
-  )`,
-  `CREATE TABLE IF NOT EXISTS cuenta_remunerada (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      descripcion TEXT NOT NULL,
-      monto REAL NOT NULL,
-      aportacion_mensual REAL DEFAULT NULL,
-      interes REAL DEFAULT NULL,
-      interes_generado REAL DEFAULT 0,
-      categoria_id INTEGER NOT NULL,
-      desde TEXT NOT NULL,
-      hasta TEXT NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE RESTRICT
-  )`,
-  `CREATE TABLE IF NOT EXISTS assets (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      company TEXT NOT NULL,
-      ticker TEXT NOT NULL,
-      shares REAL NOT NULL,
-      purchase_price REAL NOT NULL,
-      categoria_id INTEGER NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE RESTRICT
-  )`,
-  `CREATE TABLE IF NOT EXISTS gastos_reales (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      fecha TEXT NOT NULL,
-      descripcion TEXT NOT NULL,
-      monto REAL NOT NULL,
-      categoria_id INTEGER NOT NULL,
-      archivo_origen TEXT NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE RESTRICT
-  )`,
-  `CREATE TABLE IF NOT EXISTS ingresos_reales (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      fecha TEXT NOT NULL,
-      descripcion TEXT NOT NULL,
-      monto REAL NOT NULL,
-      categoria_id INTEGER NOT NULL,
-      archivo_origen TEXT NOT NULL,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE RESTRICT
-  )`
+// database.js abre la conexión al cargarse: la ruta tiene que estar puesta antes.
+process.env.DB_PATH = outPath;
+const db = require('../src/config/database');
+const { runMigrations } = require('../src/database/migrationRunner');
+const { dbRun, dbAll } = require('../src/utils/dbHelpers');
+
+const fecha = (y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+const mes = (y, m) => `${y}-${String(m).padStart(2, '0')}`;
+
+const CATEGORIAS = [
+  ['Housing', 'gasto'], ['Groceries', 'gasto'], ['Transport', 'gasto'], ['Health', 'gasto'],
+  ['Leisure', 'gasto'], ['Subscriptions', 'gasto'], ['Education', 'gasto'],
+  ['Salary', 'ingreso'], ['Freelance', 'ingreso'], ['Investments', 'ingreso'],
+  ['Dividends', 'ingreso'], ['Sales', 'ingreso'],
+  ['Withholding', 'impuestos'], ['VAT', 'impuestos'], ['Other', 'impuestos']
 ];
 
-const indexStatements = [
-  `CREATE INDEX IF NOT EXISTS idx_gastos_puntuales_fecha ON gastos_puntuales(fecha)`,
-  `CREATE INDEX IF NOT EXISTS idx_gastos_puntuales_categoria ON gastos_puntuales(categoria_id)`,
-  `CREATE INDEX IF NOT EXISTS idx_gastos_mensuales_desde ON gastos_mensuales(desde)`,
-  `CREATE INDEX IF NOT EXISTS idx_gastos_mensuales_hasta ON gastos_mensuales(hasta)`,
-  `CREATE INDEX IF NOT EXISTS idx_gastos_mensuales_categoria ON gastos_mensuales(categoria_id)`,
-  `CREATE INDEX IF NOT EXISTS idx_ingresos_puntuales_fecha ON ingresos_puntuales(fecha)`,
-  `CREATE INDEX IF NOT EXISTS idx_ingresos_puntuales_categoria ON ingresos_puntuales(categoria_id)`,
-  `CREATE INDEX IF NOT EXISTS idx_ingresos_mensuales_desde ON ingresos_mensuales(desde)`,
-  `CREATE INDEX IF NOT EXISTS idx_ingresos_mensuales_hasta ON ingresos_mensuales(hasta)`,
-  `CREATE INDEX IF NOT EXISTS idx_ingresos_mensuales_categoria ON ingresos_mensuales(categoria_id)`,
-  `CREATE INDEX IF NOT EXISTS idx_impuestos_puntuales_fecha ON impuestos_puntuales(fecha)`,
-  `CREATE INDEX IF NOT EXISTS idx_impuestos_puntuales_categoria ON impuestos_puntuales(categoria_id)`,
-  `CREATE INDEX IF NOT EXISTS idx_impuestos_mensuales_desde ON impuestos_mensuales(desde)`,
-  `CREATE INDEX IF NOT EXISTS idx_impuestos_mensuales_hasta ON impuestos_mensuales(hasta)`,
-  `CREATE INDEX IF NOT EXISTS idx_impuestos_mensuales_categoria ON impuestos_mensuales(categoria_id)`,
-  `CREATE INDEX IF NOT EXISTS idx_cuenta_remunerada_desde ON cuenta_remunerada(desde)`,
-  `CREATE INDEX IF NOT EXISTS idx_cuenta_remunerada_hasta ON cuenta_remunerada(hasta)`,
-  `CREATE INDEX IF NOT EXISTS idx_assets_ticker ON assets(ticker)`,
-  `CREATE INDEX IF NOT EXISTS idx_assets_categoria ON assets(categoria_id)`
-];
-
-function run(db, sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.run(sql, params, function onRun(err) {
-      if (err) return reject(err);
-      resolve(this);
-    });
-  });
-}
-
-function all(db, sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.all(sql, params, (err, rows) => {
-      if (err) return reject(err);
-      resolve(rows);
-    });
-  });
-}
-
-function formatDateFull(year, month, day) {
-  const mm = String(month).padStart(2, '0');
-  const dd = String(day).padStart(2, '0');
-  return `${dd}/${mm}/${year}`;
-}
-
-function formatDateMonth(year, month) {
-  const mm = String(month).padStart(2, '0');
-  return `${year}-${mm}`;
+async function insertar(tabla, filas) {
+  for (const fila of filas) {
+    const cols = Object.keys(fila);
+    await dbRun(db, `INSERT INTO ${tabla} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, Object.values(fila));
+  }
 }
 
 async function seed() {
-  if (fs.existsSync(dbPath)) {
-    fs.unlinkSync(dbPath);
+  await runMigrations();
+
+  for (const [nombre, tipo] of CATEGORIAS) {
+    await dbRun(db, 'INSERT INTO categorias (nombre, tipo) VALUES (?, ?)', [nombre, tipo]);
   }
+  const rows = await dbAll(db, 'SELECT id, nombre, tipo FROM categorias');
+  const cat = Object.fromEntries(rows.map(r => [`${r.tipo}:${r.nombre}`, r.id]));
+  const desde = mes(2024, 1);
+  const hasta = mes(2026, 12);
 
-  const db = new sqlite3.Database(dbPath);
+  await insertar('gastos_mensuales', [
+    ['Rent', 1050, 'Housing'], ['Groceries', 420, 'Groceries'], ['Public transport', 95, 'Transport'],
+    ['Health insurance', 180, 'Health'], ['Digital subscriptions', 38, 'Subscriptions']
+  ].map(([descripcion, monto, c]) => ({ descripcion, monto, categoria_id: cat[`gasto:${c}`], desde, hasta })));
 
-  try {
-    for (const stmt of schemaStatements) {
-      await run(db, stmt);
-    }
+  await insertar('ingresos_mensuales', [
+    ['Primary salary', 3200, 3800, 'Salary'], ['Retainer freelance', 750, 900, 'Freelance']
+  ].map(([descripcion, monto, bruto, c]) => ({ descripcion, monto, bruto, categoria_id: cat[`ingreso:${c}`], desde, hasta })));
 
-    for (const stmt of indexStatements) {
-      await run(db, stmt);
-    }
+  await insertar('impuestos_mensuales', [
+    ['Salary withholding', 420, 'Withholding'], ['Services VAT', 120, 'VAT']
+  ].map(([descripcion, monto, c]) => ({ descripcion, monto, categoria_id: cat[`impuestos:${c}`], desde, hasta })));
 
-    const categorias = [
-      { nombre: 'Housing', tipo: 'gasto' },
-      { nombre: 'Groceries', tipo: 'gasto' },
-      { nombre: 'Transport', tipo: 'gasto' },
-      { nombre: 'Health', tipo: 'gasto' },
-      { nombre: 'Leisure', tipo: 'gasto' },
-      { nombre: 'Subscriptions', tipo: 'gasto' },
-      { nombre: 'Education', tipo: 'gasto' },
-      { nombre: 'Salary', tipo: 'ingreso' },
-      { nombre: 'Freelance', tipo: 'ingreso' },
-      { nombre: 'Investments', tipo: 'ingreso' },
-      { nombre: 'Dividends', tipo: 'ingreso' },
-      { nombre: 'Sales', tipo: 'ingreso' },
-      { nombre: 'Assets', tipo: 'ingreso' },
-      { nombre: 'Withholding', tipo: 'impuestos' },
-      { nombre: 'VAT', tipo: 'impuestos' },
-      { nombre: 'Other', tipo: 'impuestos' }
-    ];
+  await insertar('gastos_puntuales', [
+    [fecha(2024, 2, 15), 'Car repair', 620, 'Transport'], [fecha(2024, 6, 20), 'Summer trip', 1200, 'Leisure'],
+    [fecha(2025, 1, 10), 'Online course', 250, 'Education'], [fecha(2025, 9, 5), 'New glasses', 180, 'Health'],
+    [fecha(2026, 3, 8), 'Kitchen remodel', 1450, 'Housing']
+  ].map(([f, descripcion, monto, c]) => ({ fecha: f, descripcion, monto, categoria_id: cat[`gasto:${c}`] })));
 
-    for (const cat of categorias) {
-      await run(db, `INSERT INTO categorias (nombre, tipo) VALUES (?, ?)`, [cat.nombre, cat.tipo]);
-    }
+  await insertar('ingresos_puntuales', [
+    [fecha(2024, 4, 5), 'Special project', 1600, 1900, 'Freelance'], [fecha(2025, 7, 12), 'Equipment sale', 820, 820, 'Sales'],
+    [fecha(2026, 6, 30), 'Performance bonus', 2400, 2800, 'Salary']
+  ].map(([f, descripcion, monto, bruto, c]) => ({ fecha: f, descripcion, monto, bruto, categoria_id: cat[`ingreso:${c}`] })));
 
-    const catRows = await all(db, `SELECT id, nombre, tipo FROM categorias`);
-    const catMap = Object.fromEntries(catRows.map(r => [`${r.tipo}:${r.nombre}`, r.id]));
+  await insertar('impuestos_puntuales', [
+    [fecha(2024, 4, 30), 'Quarterly VAT payment', 380, 'VAT'], [fecha(2025, 10, 15), 'Tax adjustment', 540, 'Other']
+  ].map(([f, descripcion, monto, c]) => ({ fecha: f, descripcion, monto, categoria_id: cat[`impuestos:${c}`] })));
 
-    const monthlyExpenses = [
-      { descripcion: 'Rent', monto: 1050, categoria: 'Housing' },
-      { descripcion: 'Groceries', monto: 420, categoria: 'Groceries' },
-      { descripcion: 'Public transport', monto: 95, categoria: 'Transport' },
-      { descripcion: 'Health insurance', monto: 180, categoria: 'Health' },
-      { descripcion: 'Digital subscriptions', monto: 38, categoria: 'Subscriptions' }
-    ];
+  await insertar('hucha', [
+    { concepto: 'Vacation savings', cantidad: 600 }, { concepto: 'Emergency fund', cantidad: 1500 }, { concepto: 'Laptop goal', cantidad: 900 }
+  ]);
 
-    for (const item of monthlyExpenses) {
-      await run(db, `
-        INSERT INTO gastos_mensuales (descripcion, monto, categoria_id, desde, hasta)
-        VALUES (?, ?, ?, ?, ?)
-      `, [
-        item.descripcion,
-        item.monto,
-        catMap[`gasto:${item.categoria}`],
-        formatDateMonth(2024, 1),
-        formatDateMonth(2026, 12)
-      ]);
-    }
+  await insertar('cuenta_remunerada', [{
+    descripcion: 'Premium savings account', monto: 12000, aportacion_mensual: 200, interes: 2.8,
+    interes_generado: 680, categoria_id: cat['ingreso:Investments'], desde, hasta
+  }]);
 
-    const monthlyIncome = [
-      { descripcion: 'Primary salary', monto: 3200, bruto: 3800, categoria: 'Salary' },
-      { descripcion: 'Retainer freelance', monto: 750, bruto: 900, categoria: 'Freelance' }
-    ];
+  // Tickers ficticios: la app no encontrará cotización y mostrará el precio de compra.
+  await insertar('operaciones_bolsa', [
+    { ticker: 'TNV', empresa: 'TechNova', tipo: 'compra', fecha: fecha(2024, 3, 1), cantidad: 28, precio_unitario: 145.5, comision: 0 },
+    { ticker: 'GRD', empresa: 'GreenGrid', tipo: 'compra', fecha: fecha(2024, 9, 1), cantidad: 42, precio_unitario: 88.3, comision: 0 }
+  ]);
 
-    for (const item of monthlyIncome) {
-      await run(db, `
-        INSERT INTO ingresos_mensuales (descripcion, monto, bruto, categoria_id, desde, hasta)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `, [
-        item.descripcion,
-        item.monto,
-        item.bruto,
-        catMap[`ingreso:${item.categoria}`],
-        formatDateMonth(2024, 1),
-        formatDateMonth(2026, 12)
-      ]);
-    }
+  await insertar('gastos_reales', [
+    [fecha(2026, 1, 12), 'Restaurant', 48.5, 'Leisure'], [fecha(2026, 2, 2), 'Fuel', 74.2, 'Transport'],
+    [fecha(2026, 2, 18), 'Pharmacy', 32.1, 'Health']
+  ].map(([f, descripcion, monto, c]) => ({ fecha: f, descripcion, monto, categoria_id: cat[`gasto:${c}`], archivo_origen: 'extracto_banco.csv' })));
 
-    const monthlyTaxes = [
-      { descripcion: 'Salary withholding', monto: 420, categoria: 'Withholding' },
-      { descripcion: 'Services VAT', monto: 120, categoria: 'VAT' }
-    ];
+  await insertar('ingresos_reales', [
+    [fecha(2026, 1, 30), 'Client payment', 980, 'Freelance'], [fecha(2026, 2, 5), 'Dividend payout', 210, 'Dividends']
+  ].map(([f, descripcion, monto, c]) => ({ fecha: f, descripcion, monto, categoria_id: cat[`ingreso:${c}`], archivo_origen: 'extracto_banco.csv' })));
 
-    for (const item of monthlyTaxes) {
-      await run(db, `
-        INSERT INTO impuestos_mensuales (descripcion, monto, categoria_id, desde, hasta)
-        VALUES (?, ?, ?, ?, ?)
-      `, [
-        item.descripcion,
-        item.monto,
-        catMap[`impuestos:${item.categoria}`],
-        formatDateMonth(2024, 1),
-        formatDateMonth(2026, 12)
-      ]);
-    }
-
-    const gastosPuntuales = [
-      { fecha: formatDateFull(2024, 2, 15), descripcion: 'Car repair', monto: 620, categoria: 'Transport' },
-      { fecha: formatDateFull(2024, 6, 20), descripcion: 'Summer trip', monto: 1200, categoria: 'Leisure' },
-      { fecha: formatDateFull(2025, 1, 10), descripcion: 'Online course', monto: 250, categoria: 'Education' },
-      { fecha: formatDateFull(2025, 9, 5), descripcion: 'New glasses', monto: 180, categoria: 'Health' },
-      { fecha: formatDateFull(2026, 3, 8), descripcion: 'Kitchen remodel', monto: 1450, categoria: 'Housing' }
-    ];
-
-    for (const item of gastosPuntuales) {
-      await run(db, `
-        INSERT INTO gastos_puntuales (fecha, descripcion, monto, categoria_id)
-        VALUES (?, ?, ?, ?)
-      `, [item.fecha, item.descripcion, item.monto, catMap[`gasto:${item.categoria}`]]);
-    }
-
-    const ingresosPuntuales = [
-      { fecha: formatDateFull(2024, 4, 5), descripcion: 'Special project', monto: 1600, bruto: 1900, categoria: 'Freelance' },
-      { fecha: formatDateFull(2025, 7, 12), descripcion: 'Equipment sale', monto: 820, bruto: 820, categoria: 'Sales' },
-      { fecha: formatDateFull(2026, 6, 30), descripcion: 'Performance bonus', monto: 2400, bruto: 2800, categoria: 'Salary' }
-    ];
-
-    for (const item of ingresosPuntuales) {
-      await run(db, `
-        INSERT INTO ingresos_puntuales (fecha, descripcion, monto, bruto, categoria_id)
-        VALUES (?, ?, ?, ?, ?)
-      `, [item.fecha, item.descripcion, item.monto, item.bruto, catMap[`ingreso:${item.categoria}`]]);
-    }
-
-    const impuestosPuntuales = [
-      { fecha: formatDateFull(2024, 4, 30), descripcion: 'Quarterly VAT payment', monto: 380, categoria: 'VAT' },
-      { fecha: formatDateFull(2025, 10, 15), descripcion: 'Tax adjustment', monto: 540, categoria: 'Other' }
-    ];
-
-    for (const item of impuestosPuntuales) {
-      await run(db, `
-        INSERT INTO impuestos_puntuales (fecha, descripcion, monto, categoria_id)
-        VALUES (?, ?, ?, ?)
-      `, [item.fecha, item.descripcion, item.monto, catMap[`impuestos:${item.categoria}`]]);
-    }
-
-    const huchaMovimientos = [
-      { concepto: 'Vacation savings', cantidad: 600 },
-      { concepto: 'Emergency fund', cantidad: 1500 },
-      { concepto: 'Laptop goal', cantidad: 900 }
-    ];
-
-    for (const item of huchaMovimientos) {
-      await run(db, `
-        INSERT INTO hucha (concepto, cantidad)
-        VALUES (?, ?)
-      `, [item.concepto, item.cantidad]);
-    }
-
-    await run(db, `
-      INSERT INTO cuenta_remunerada (descripcion, monto, aportacion_mensual, interes, interes_generado, categoria_id, desde, hasta)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `, [
-      'Premium savings account',
-      12000,
-      200,
-      2.8,
-      680,
-      catMap['ingreso:Investments'],
-      formatDateMonth(2024, 1),
-      formatDateMonth(2026, 12)
-    ]);
-
-    await run(db, `
-      INSERT INTO assets (company, ticker, shares, purchase_price, categoria_id)
-      VALUES (?, ?, ?, ?, ?)
-    `, ['TechNova', 'TNV', 28, 145.5, catMap['ingreso:Assets']]);
-
-    await run(db, `
-      INSERT INTO assets (company, ticker, shares, purchase_price, categoria_id)
-      VALUES (?, ?, ?, ?, ?)
-    `, ['GreenGrid', 'GRD', 42, 88.3, catMap['ingreso:Assets']]);
-
-    const gastosReales = [
-      { fecha: formatDateFull(2026, 1, 12), descripcion: 'Restaurant', monto: 48.5, categoria: 'Leisure' },
-      { fecha: formatDateFull(2026, 2, 2), descripcion: 'Fuel', monto: 74.2, categoria: 'Transport' },
-      { fecha: formatDateFull(2026, 2, 18), descripcion: 'Pharmacy', monto: 32.1, categoria: 'Health' }
-    ];
-
-    for (const item of gastosReales) {
-      await run(db, `
-        INSERT INTO gastos_reales (fecha, descripcion, monto, categoria_id, archivo_origen)
-        VALUES (?, ?, ?, ?, ?)
-      `, [item.fecha, item.descripcion, item.monto, catMap[`gasto:${item.categoria}`], 'extracto_banco.csv']);
-    }
-
-    const ingresosReales = [
-      { fecha: formatDateFull(2026, 1, 30), descripcion: 'Client payment', monto: 980, categoria: 'Freelance' },
-      { fecha: formatDateFull(2026, 2, 5), descripcion: 'Dividend payout', monto: 210, categoria: 'Dividends' }
-    ];
-
-    for (const item of ingresosReales) {
-      await run(db, `
-        INSERT INTO ingresos_reales (fecha, descripcion, monto, categoria_id, archivo_origen)
-        VALUES (?, ?, ?, ?, ?)
-      `, [item.fecha, item.descripcion, item.monto, catMap[`ingreso:${item.categoria}`], 'extracto_banco.csv']);
-    }
-
-    console.log('✅ finanzas.db generado con datos de muestra');
-  } finally {
-    db.close();
-  }
+  console.log(`✅ BD de muestra generada en ${outPath}`);
 }
 
-seed().catch((err) => {
-  console.error('❌ Error generando finanzas.db:', err);
-  process.exitCode = 1;
-});
+seed()
+  .catch((err) => {
+    console.error('❌ Error generando la BD de muestra:', err);
+    process.exitCode = 1;
+  })
+  .finally(() => db.__getDb().close());

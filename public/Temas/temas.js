@@ -306,7 +306,7 @@ const TEMAS = {
         dangerDark: '#ff006e',
         warning: '#ffbe0b',
         info: '#8338ec',
-        light: '#0a0e27',
+        light: '#fff0f7',
         bgPrimary: 'rgba(255, 0, 110, 0.15)',
         bgPrimaryDark: 'rgba(217, 0, 122, 0.2)',
         nombre: 'Neón Ciberpunk'
@@ -404,19 +404,9 @@ const TEMAS = {
 class GestorTemas {
     // Constantes
     static STORAGE_KEY = 'tema';
-    static DEFAULT_THEME = 'verde';
-    static CSS_PROPERTIES = [
-        'primary',
-        'primary-dark',
-        'success',
-        'danger',
-        'danger-dark',
-        'warning',
-        'info',
-        'light',
-        'bg-primary',
-        'bg-primary-dark'
-    ];
+    // BUG-30: único valor por defecto (es el que veían los usuarios: main.js lo
+    // reaplicaba en DOMContentLoaded por encima de este).
+    static DEFAULT_THEME = 'azul';
 
     constructor() {
         if (document.readyState === 'loading') {
@@ -440,7 +430,7 @@ class GestorTemas {
 
         this.themeSelect.value = this.temaActual;
         this.themeSelect.addEventListener('change', (e) => this.cambiarTema(e.target.value));
-        console.log('✅ GestorTemas inicializado correctamente');
+        console.debug('✅ GestorTemas inicializado correctamente');
     }
 
     /**
@@ -459,11 +449,8 @@ class GestorTemas {
 
         // Aplicar todas las propiedades CSS del tema
         this._aplicarPropiedadesCss(root, tema);
-        
-        // Actualizar fondo del body
-        document.body.style.background = `linear-gradient(135deg, ${tema.bgPrimary} 0%, ${tema.bgPrimaryDark} 100%)`;
 
-        console.log(`🎨 Tema "${tema.nombre}" aplicado exitosamente`);
+        console.debug(`🎨 Tema "${tema.nombre}" aplicado exitosamente`);
     }
 
     /**
@@ -493,15 +480,10 @@ class GestorTemas {
         const primaryDarkRgb = this._hexToRgbString(tema.primaryDark, '21, 128, 61');
         root.style.setProperty('--bg-primary-rgb', primaryRgb);
         root.style.setProperty('--bg-primary-dark-rgb', primaryDarkRgb);
-
-        // Aplicar gradientes derivados del tema
-        root.style.setProperty('--gradient-primary', `linear-gradient(135deg, ${tema.primary} 0%, ${tema.primaryDark} 100%)`);
-        root.style.setProperty('--gradient-success', `linear-gradient(135deg, ${tema.success} 0%, rgba(34, 197, 94, 0.8) 100%)`);
-        root.style.setProperty('--gradient-danger', `linear-gradient(135deg, ${tema.danger} 0%, rgba(239, 68, 68, 0.8) 100%)`);
-        root.style.setProperty('--gradient-warning', `linear-gradient(135deg, ${tema.warning} 0%, rgba(245, 158, 11, 0.8) 100%)`);
-        root.style.setProperty('--gradient-info', `linear-gradient(135deg, ${tema.info} 0%, #0891b2 100%)`);
-        root.style.setProperty('--gradient-hucha', `linear-gradient(135deg, ${tema.info} 0%, #0369a1 100%)`);
-        root.style.setProperty('--gradient-bruto', `linear-gradient(135deg, ${tema.warning} 0%, ${tema.info} 100%)`);
+        ['success', 'danger', 'warning', 'info'].forEach((clave) => {
+            const rgb = this._hexToRgbString(tema[clave], null);
+            if (rgb) root.style.setProperty(`--${clave}-rgb`, rgb);
+        });
     }
 
     /**
@@ -535,7 +517,9 @@ class GestorTemas {
         this.temaActual = nombreTema;
         localStorage.setItem(GestorTemas.STORAGE_KEY, nombreTema);
 
-        this._mostrarNotificacion(`Tema cambiado a ${TEMAS[nombreTema].nombre}`);
+        const aviso = typeof traducir === 'function' ? traducir('tema.cambiado', 'Tema cambiado a {nombre}') : 'Tema cambiado a {nombre}';
+        const nombre = typeof traducir === 'function' ? traducir('temas.' + nombreTema, TEMAS[nombreTema].nombre) : TEMAS[nombreTema].nombre;
+        this._mostrarNotificacion(aviso.replace('{nombre}', nombre));
         document.dispatchEvent(new CustomEvent('temaActualizado', { 
             detail: { tema: nombreTema } 
         }));
@@ -546,40 +530,8 @@ class GestorTemas {
      * @private
      */
     _mostrarNotificacion(mensaje) {
-        const notif = document.createElement('div');
-        notif.className = 'notif-tema';
-        notif.textContent = mensaje;
-        notif.style.cssText = `
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            padding: 1rem 1.5rem;
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-            color: white;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-            animation: slideIn 0.3s ease;
-            z-index: 9999;
-            font-weight: 600;
-            font-size: 0.9rem;
-        `;
-
-        document.body.appendChild(notif);
-        setTimeout(() => {
-            notif.style.animation = 'slideOut 0.3s ease forwards';
-            setTimeout(() => notif.remove(), 300);
-        }, 2000);
-    }
-
-    /**
-     * Obtiene la lista de temas disponibles
-     * @returns {Array} Array con id y nombre de cada tema
-     */
-    obtenerTemas() {
-        return Object.entries(TEMAS).map(([id, tema]) => ({
-            id,
-            nombre: tema.nombre
-        }));
+        // Un aviso más del sistema de toasts (js/customModal.js), con el color del tema
+        if (typeof window.showToast === 'function') window.showToast(mensaje, 'tema');
     }
 
     /**
@@ -588,15 +540,6 @@ class GestorTemas {
      */
     obtenerTemaActual() {
         return this.temaActual;
-    }
-
-    /**
-     * Valida que un tema exista
-     * @param {string} nombreTema - Identificador del tema
-     * @returns {boolean} True si el tema existe
-     */
-    existeTema(nombreTema) {
-        return nombreTema in TEMAS;
     }
 }
 

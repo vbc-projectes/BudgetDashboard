@@ -1,0 +1,267 @@
+/**
+ * Hucha Real - Versión simplificada usando TransactionManager
+ * Gestión de fondos de ahorro físico
+ */
+const huchaSubhuchasModule = window.HuchaSubhuchasModule || {};
+const tabUiCommonUtils = window.TabUiCommonUtils || {};
+let huchaSubhuchasController = null;
+
+// SEG-05: conceptos y descripciones los escribe el usuario.
+function escHucha(v) { return window.TabTextUtils.escapeHtml(v); }
+
+async function initHucha() {
+    // Crear TransactionManager simplificado para Hucha (sin categorías)
+    const huchaManager = {
+        tbody: document.querySelector('#tablaHucha tbody'),
+        
+        formatCurrency(monto) {
+            return window.formatCurrency(monto, { convert: false });
+        },
+        
+        parseAmount(str) {
+            const importe = window.Importes.parsear(str);
+            return Number.isFinite(importe) ? importe : 0;
+        },
+        
+        t(key, fallback = '') {
+            if (typeof tabUiCommonUtils.getText === 'function') {
+                return tabUiCommonUtils.getText(key, fallback);
+            }
+            return fallback || key;
+        },
+        
+        async loadData() {
+            // ARQ-06: la cuenta remunerada y la cartera, con los mismos importes que Inicio
+            const [resHucha, resResumen] = await Promise.all([
+                fetch('/hucha'),
+                fetch('/hucha/resumen?retencionDivPct=' + getRetencionDividendosPct())
+            ]);
+
+            const data = resHucha.ok ? await resHucha.json() : [];
+            const resumen = resResumen.ok ? await resResumen.json() : null;
+            const crResumen = resumen?.cuenta_remunerada;
+            
+            this.tbody.innerHTML = '';
+            data.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.dataset.id = item.id;
+                tr.innerHTML = `
+                    <td class="editable" data-field="concepto">${escHucha(item.concepto)}</td>
+                    <td class="editable num" data-field="cantidad"><strong>${this.formatCurrency(item.cantidad)}</strong></td>
+                    <td>
+                        <button class="editBtn btn-editar mr-8" title="${this.t('formularios.editar', 'Editar')}">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button data-id="${escHucha(item.id)}" class="delBtn btn-eliminar" title="${this.t('formularios.eliminar', 'Eliminar')}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                this.tbody.appendChild(tr);
+            });
+
+            // Agregar cuenta remunerada vinculada como fila solo lectura
+            if (crResumen && crResumen.cuenta) {
+                const tr = document.createElement('tr');
+                tr.dataset.auto = 'true';
+                const labelCuenta = this.t('ingresos.cuenta_remunerada', 'Cuenta remunerada');
+                const descripcion = crResumen.cuenta.descripcion || labelCuenta;
+                tr.innerHTML = `
+                    <td>${escHucha(descripcion)}</td>
+                    <td><strong>${this.formatCurrency(crResumen.saldo)}</strong></td>
+                    <td>—</td>
+                `;
+                this.tbody.appendChild(tr);
+            }
+
+            // Valor actual de la cartera, a precio de mercado
+            const totalAssets = resumen?.bolsa || 0;
+
+            // Agregar fila con valor actual de la cartera de inversiones
+            if (totalAssets > 0) {
+                const trAssets = document.createElement('tr');
+                trAssets.dataset.auto = 'true';
+                const assetsLabel = this.t('ingresos.assets', 'Cartera inversiones');
+                trAssets.innerHTML = `
+                    <td>${assetsLabel}</td>
+                    <td><strong>${this.formatCurrency(totalAssets)}</strong></td>
+                    <td>—</td>
+                `;
+                this.tbody.appendChild(trAssets);
+            }
+            
+            this.attachEvents();
+        },
+        
+        attachEvents() {
+            // Eliminar
+            document.querySelectorAll('.delBtn').forEach(btn => {
+                btn.onclick = async () => {
+                    const confirmed = await showConfirm(this.t('formularios.confirmarEliminar', '¿Eliminar este elemento?'));
+                    if (!confirmed) return;
+
+                    try {
+                        const res = await fetch('/delete/hucha', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ id: btn.dataset.id })
+                        });
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        this.loadData();
+                        if (typeof notifySuccess === 'function') {
+                            notifySuccess(this.t('mensajes.elementoEliminado', 'Elemento eliminado'));
+                        }
+                    } catch (error) {
+                        console.error('Error eliminando hucha:', error);
+                        if (typeof notifyError === 'function') {
+                            notifyError(this.t('mensajes.errorEliminando', 'Error eliminando datos'));
+                        }
+                    }
+                };
+            });
+            
+            // Editar
+            document.querySelectorAll('.editBtn').forEach(btn => {
+                btn.onclick = () => this.editRow(btn.closest('tr'));
+            });
+        },
+        
+        editRow(tr) {
+            const id = tr.dataset.id;
+            const conceptoTd = tr.querySelector('[data-field="concepto"]');
+            const cantidadTd = tr.querySelector('[data-field="cantidad"]');
+            
+            const oldConcepto = conceptoTd.textContent;
+            const oldCantidad = this.parseAmount(cantidadTd.textContent);
+            
+            // Convertir a inputs
+            conceptoTd.innerHTML = `<input type="text" value="${escHucha(oldConcepto)}" class="w-200">`;
+            cantidadTd.innerHTML = `€ <input type="number" step="0.01" value="${escHucha(oldCantidad)}" class="w-100">`;
+            
+            // Cambiar botones
+            const actionsCell = tr.querySelector('td:last-child');
+            actionsCell.innerHTML = `
+                <button class="saveBtn btn-success mr-8" title="${this.t('formularios.guardar', 'Guardar')}">
+                    <i class="fas fa-check"></i>
+                </button>
+                <button class="cancelBtn btn-secondary" title="${this.t('formularios.cancelar', 'Cancelar')}">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            // Guardar
+            actionsCell.querySelector('.saveBtn').onclick = async () => {
+                const newConcepto = conceptoTd.querySelector('input').value;
+                const newCantidad = parseFloat(cantidadTd.querySelector('input').value);
+                
+                if (!newConcepto) {
+                    showAlert(this.t('hucha.conceptoRequerido', 'El concepto es requerido'));
+                    return;
+                }
+                if (isNaN(newCantidad) || newCantidad <= 0) {
+                    showAlert(this.t('hucha.cantidadInvalida', 'La cantidad debe ser mayor a 0'));
+                    return;
+                }
+                
+                try {
+                    const res = await fetch('/update/hucha', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id, concepto: newConcepto, cantidad: newCantidad })
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                    this.loadData();
+                    if (typeof cargarResumenPeriodos === 'function') cargarResumenPeriodos();
+                    if (typeof notifySuccess === 'function') {
+                        notifySuccess(this.t('mensajes.elementoActualizado', 'Cambios guardados'));
+                    }
+                } catch (error) {
+                    console.error('Error actualizando hucha:', error);
+                    if (typeof notifyError === 'function') {
+                        notifyError(this.t('mensajes.errorGuardando', 'Error guardando datos'));
+                    }
+                }
+            };
+            
+            // Cancelar
+            actionsCell.querySelector('.cancelBtn').onclick = () => {
+                this.loadData();
+            };
+        },
+        
+        async add(concepto, cantidad) {
+            if (!concepto) {
+                showAlert(this.t('hucha.conceptoRequerido', 'El concepto es requerido'));
+                return;
+            }
+            if (isNaN(cantidad) || cantidad <= 0) {
+                showAlert(this.t('hucha.cantidadInvalida', 'La cantidad debe ser mayor a 0'));
+                return;
+            }
+            
+            try {
+                const res = await fetch('/add/hucha', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ concepto, cantidad })
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                this.loadData();
+                if (typeof cargarResumenPeriodos === 'function') cargarResumenPeriodos();
+                if (typeof notifySuccess === 'function') {
+                    notifySuccess(this.t('mensajes.elementoCreado', 'Hucha guardada'));
+                }
+            } catch (error) {
+                console.error('Error agregando hucha:', error);
+                if (typeof notifyError === 'function') {
+                    notifyError(this.t('mensajes.errorGuardando', 'Error guardando datos'));
+                }
+            }
+        }
+    };
+    
+    // ===== AGREGAR NUEVO ITEM =====
+    const btnAgregar = document.getElementById('btnAgregarHucha');
+    if (btnAgregar) {
+        btnAgregar.onclick = async () => {
+            const concepto = document.getElementById('conceptoHucha').value;
+            const cantidad = parseFloat(document.getElementById('cantidadHucha').value);
+            
+            await huchaManager.add(concepto, cantidad);
+            
+            // Limpiar formulario
+            document.getElementById('conceptoHucha').value = '';
+            document.getElementById('cantidadHucha').value = '';
+        };
+    }
+    
+    // Cargar datos iniciales y esperar a que termine
+    await huchaManager.loadData();
+
+    // ===== SUBPESTAÑAS =====
+    window.TabUiCommonUtils.initSubtabs('#hucha');
+
+    // ===== SUB-HUCHAS =====
+    await cargarSubHuchas();
+}
+
+/**
+ * Sub-huchas: huchas secundarias con aportación inicial, mensual y puntual
+ */
+async function cargarSubHuchas() {
+    if (!huchaSubhuchasController && typeof huchaSubhuchasModule.createSubhuchasController === 'function') {
+        huchaSubhuchasController = huchaSubhuchasModule.createSubhuchasController({
+            showAlert,
+            showConfirm,
+            notifySuccess: window.notifySuccess,
+            notifyError: window.notifyError,
+            cargarResumenPeriodos
+        });
+    }
+
+    if (huchaSubhuchasController && typeof huchaSubhuchasController.cargarSubHuchas === 'function') {
+        await huchaSubhuchasController.cargarSubHuchas();
+    }
+}

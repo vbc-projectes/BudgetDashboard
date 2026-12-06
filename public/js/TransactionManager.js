@@ -3,6 +3,8 @@
  * Centraliza lógica común de CRUD, edición inline, formateo de montos
  */
 class TransactionManager {
+    static CATEGORIAS_CACHE_MS = 30000;
+
     constructor(config) {
         this.entityName = config.entityName; // 'gastos', 'ingresos', 'impuestos'
         this.entityNameSingular = config.entityNameSingular || config.entityName; // 'gasto', 'ingreso', 'impuesto' para endpoints
@@ -21,25 +23,11 @@ class TransactionManager {
 
     /** Escapa HTML para evitar XSS al insertar texto de usuario en innerHTML */
     escapeHtml(text) {
-        if (text === null || text === undefined) return '';
-        const str = String(text);
-        return str
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
+        return window.TabTextUtils.escapeHtml(text);
     }
 
     formatCurrency(monto, options = {}) {
-        if (typeof window.formatCurrency === 'function') {
-            return window.formatCurrency(monto, options);
-        }
-        if (monto === null || monto === undefined) return '€0,00';
-        return '€' + parseFloat(monto).toLocaleString('es-ES', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        });
+        return window.formatCurrency(monto, options);
     }
 
     parseAmount(str) {
@@ -61,7 +49,7 @@ class TransactionManager {
     // completa de todos los <select> del tab por cada fila que se edita.
     async loadCategories() {
         const now = Date.now();
-        if (this._categoriesCache && (now - (this._categoriesCacheTime || 0)) < 30000) {
+        if (this._categoriesCache && (now - (this._categoriesCacheTime || 0)) < TransactionManager.CATEGORIAS_CACHE_MS) {
             return this._categoriesCache;
         }
 
@@ -96,14 +84,28 @@ class TransactionManager {
         tbody.innerHTML = Array.from({ length: filas }, () => `<tr class="skeleton-row">${celdas}</tr>`).join('');
     }
 
+    /**
+     * BUG-22: /dashboard trae como mucho QUERY_LIMIT filas por tabla. Si alguna de
+     * las de esta pestaña llegó al límite, se avisa en vez de mostrarla incompleta
+     * sin más.
+     */
+    avisarSiTruncada(data) {
+        const truncadas = Array.isArray(data?._truncado) ? data._truncado : [];
+        const propias = Object.values(this.endpoints || {}).filter(e => truncadas.includes(e));
+        if (!propias.length || typeof window.showToast !== 'function') return;
+        const n = Math.max(...propias.map(e => (data[e] || []).length));
+        const texto = traducir('tablas.truncada', 'Se muestran solo los {n} registros más recientes de esta tabla.');
+        window.showToast(texto.replace('{n}', n), 'warning', 6000);
+    }
+
     // ===== CARGAR DATOS =====
     async loadData() {
         Object.values(this.tables || {}).forEach((selector) => {
             if (selector) this.renderSkeleton(document.querySelector(selector));
         });
 
-        const res = await fetch('/dashboard');
-        const data = await res.json();
+        const data = await window.DashboardStore.obtener();
+        this.avisarSiTruncada(data);
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
@@ -245,9 +247,9 @@ class TransactionManager {
         } else if (column === 'linked_to_bolsa') {
             const isLinked = Number(item.linked_to_bolsa) === 1;
             if (isLinked) {
-                content = `<button class="btn-cr-vincular cr-linked" data-id="${item.id}" title="Vinculada a cartera \u2014 clic para desvincular" style="color:#6366f1;font-weight:600;white-space:nowrap;background:rgba(99,102,241,0.1);border:none;border-radius:6px;padding:3px 8px;cursor:pointer;">&#128279; Vinculada</button>`;
+                content = `<button class="btn-cr-vincular cr-linked" data-id="${item.id}" title="Vinculada a cartera \u2014 clic para desvincular">&#128279; Vinculada</button>`;
             } else {
-                content = `<button class="btn-cr-vincular" data-id="${item.id}" title="Vincular esta cuenta a la cartera" style="color:#aaa;white-space:nowrap;background:none;border:1px dashed #ccc;border-radius:6px;padding:3px 8px;cursor:pointer;">Vincular</button>`;
+                content = `<button class="btn-cr-vincular" data-id="${item.id}" title="Vincular esta cuenta a la cartera">Vincular</button>`;
             }
         } else if (column === 'monto' || column === 'bruto' || column === 'aportacion_mensual' || column === 'interes_generado' || column === 'monto_ajustado') {
             content = `<strong>${this.formatCurrency(content)}</strong>`;
@@ -275,14 +277,14 @@ class TransactionManager {
         const deleteTitle = this.t('formularios.eliminar', 'Eliminar');
 
         const extras = (this.extraActions[type] || []).map(a =>
-            `<button class="${a.cls}" data-id="${item.id}" title="${a.title}" style="margin-right:4px;">`+
+            `<button class="${a.cls} mr-4" data-id="${item.id}" title="${a.title}">`+
             `<i class="fas ${a.icon}"></i></button>`
         ).join('');
 
         return `
             <td>
                 ${extras}
-                <button class="editBtn btn-editar" title="${editTitle}" style="margin-right:8px;">
+                <button class="editBtn btn-editar mr-8" title="${editTitle}">
                     <i class="fas fa-edit"></i>
                 </button>
                 <button data-id="${item.id}" class="delBtn btn-eliminar" title="${deleteTitle}">
@@ -362,7 +364,7 @@ class TransactionManager {
         const cancelTitle = this.t('formularios.cancelar', 'Cancelar');
         
         actionsCell.innerHTML = `
-            <button class="saveBtn btn-success" title="${saveTitle}" style="margin-right:8px;">
+            <button class="saveBtn btn-success mr-8" title="${saveTitle}">
                 <i class="fas fa-check"></i>
             </button>
             <button class="cancelBtn btn-secondary" title="${cancelTitle}">
@@ -405,7 +407,7 @@ class TransactionManager {
 
             // Validaciones específicas para cuentaRemunerada
             if (type === 'cuentaRemunerada') {
-                const validarMes = (valor) => /^\d{4}-(0[1-9]|1[0-2])$/.test(valor);
+                const validarMes = window.TabUiCommonUtils.esMesYYYYMM;
                 if (!validarMes(newData.desde)) {
                     showAlert(this.t('ingresos.formatoDesde', "El campo 'Desde' debe tener formato YYYY-MM"));
                     return;
@@ -460,17 +462,17 @@ class TransactionManager {
             input = document.createElement('input');
             input.type = 'date';
             input.value = value;
-            input.style.width = '100%';
+            input.classList.add('w-completo');
         } else if (field === 'desde' || field === 'hasta') {
             input = document.createElement('input');
             input.type = 'text';
             input.value = value;
             input.placeholder = 'YYYY-MM';
             input.maxLength = 7;
-            input.style.width = '100%';
+            input.classList.add('w-completo');
         } else if (field === 'categoria') {
             input = document.createElement('select');
-            input.style.width = '100%';
+            input.classList.add('w-completo');
             categories.forEach(cat => {
                 const opt = document.createElement('option');
                 opt.value = cat.id;
@@ -483,20 +485,20 @@ class TransactionManager {
             input.type = 'number';
             input.step = '0.01';
             input.value = this.parseAmount(value);
-            input.style.width = '100%';
+            input.classList.add('w-completo');
         } else if (field === 'interes' || field === 'ipc_porcentaje' || field === 'retencion') {
             input = document.createElement('input');
             input.type = 'number';
             input.step = '0.01';
             input.value = parseFloat(value) || '';
-            input.style.width = '100%';
+            input.classList.add('w-completo');
             if (field === 'retencion') {
                 input.min = '0';
                 input.max = '100';
             }
         } else if (field === 'frecuencia_meses') {
             input = document.createElement('select');
-            input.style.width = '100%';
+            input.classList.add('w-completo');
             const fmOpts = [
                 { v: 1, label: this.t('gastos.frecMensual', 'Mensual') },
                 { v: 3, label: this.t('gastos.frecTrimestral', 'Trimestral') },
@@ -514,7 +516,7 @@ class TransactionManager {
             input = document.createElement('input');
             input.type = 'text';
             input.value = value;
-            input.style.width = '100%';
+            input.classList.add('w-completo');
         }
 
         return input;
@@ -541,11 +543,7 @@ class TransactionManager {
 
     // ===== TRADUCCIONES =====
     t(key, fallback = '') {
-        if (typeof gestorIdiomas !== 'undefined') {
-            const text = gestorIdiomas.obtenerTexto(key);
-            if (text !== key) return text;
-        }
-        return fallback || key;
+        return traducir(key, fallback || key);
     }
 
     // ===== INIT =====

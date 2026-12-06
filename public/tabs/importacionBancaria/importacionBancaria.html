@@ -1,0 +1,313 @@
+<div id="importacion-bancaria">
+  <h2 data-i18n="nav.importarBanco">Importar Banco</h2>
+  <div class="importacion-container">
+    <div id="importWizard" class="import-wizard" aria-label="Flujo de importación">
+      <div class="wizard-step active" data-step="archivos"><span>1</span><label data-i18n="importacion.archivosGuardados">Archivos</label></div>
+      <div class="wizard-step" data-step="upload"><span>2</span><label data-i18n="importacion.titulo">Carga</label></div>
+      <div class="wizard-step" data-step="mapeo"><span>3</span><label data-i18n="importacion.mapeoColumnas">Mapeo</label></div>
+      <div class="wizard-step" data-step="seleccionConceptos"><span>4</span><label data-i18n="importacion.seleccionConceptos">Conceptos</label></div>
+      <div class="wizard-step" data-step="seleccionCategorias"><span>5</span><label data-i18n="importacion.seleccionCategorias">Categorías</label></div>
+      <div class="wizard-step" data-step="analisis"><span>6</span><label data-i18n="importacion.analisisMovimientos">Análisis</label></div>
+    </div>
+
+    <!-- SECCIÓN 0: Archivos Guardados -->
+    <div id="archivosSection" class="card">
+      <h3 data-i18n="importacion.archivosGuardados">Archivos Guardados</h3>
+      
+      <div id="listadoArchivos" class="archivos-list max-height-300 overflow-auto">
+        <p class="text-center color-secondary" data-i18n="importacion.cargandoArchivos">Cargando archivos guardados...</p>
+      </div>
+
+      <div class="mt-15 text-center">
+        <button id="btnRefrescarArchivos" class="btn-secondary mr-10" data-i18n="importacion.btnActualizar">
+          <i class="fas fa-sync-alt"></i> Actualizar
+        </button>
+        <button id="btnNuevoArchivo" class="btn-primary" data-i18n="importacion.btnNuevoArchivo">
+          <i class="fas fa-plus"></i> Nuevo Archivo
+        </button>
+      </div>
+    </div>
+
+    <!-- SECCIÓN 1: Carga de archivo -->
+    <div id="uploadSection" class="card card-upload" hidden>
+      <h3 data-i18n="importacion.titulo">Importar Movimientos Bancarios</h3>
+      <p data-i18n="importacion.descripcion">Sube un archivo Excel con tus movimientos bancarios</p>
+      
+      <div class="upload-area" id="uploadArea">
+        <i class="fas fa-cloud-upload-alt"></i>
+        <p data-i18n="importacion.arrastrarArchivo">Arrastra aquí tu archivo Excel o haz clic para seleccionar</p>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
+      </div>
+
+      <div id="fileProgress" class="mt-15" hidden>
+        <div class="progress-bar">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <p id="progressText" class="text-center font-size-12 color-secondary"></p>
+      </div>
+
+      <div class="mt-20 text-center">
+        <button id="btnVolver" class="btn-secondary" data-i18n="importacion.btnVolver">
+          <i class="fas fa-arrow-left"></i> Volver
+        </button>
+      </div>
+    </div>
+
+    <!-- SECCIÓN 2: Detección y mapeo de columnas -->
+    <div id="mapeoSection" class="card" hidden>
+      <h3 data-i18n="importacion.mapeoColumnas">Mapeo de Columnas</h3>
+      <p data-i18n="importacion.detectadoCampos">Se detectaron los siguientes campos. Por favor, confirma cuál es cada uno:</p>
+
+      <div class="mapeo-preset-toolbar mt-10">
+        <label for="selectPresetMapeo" data-i18n="importacion.presetMapeo">Preset:</label>
+        <select id="selectPresetMapeo" class="mapeo-select preset-select">
+          <option value="" data-i18n="importacion.opcionSinPreset">-- Sin preset --</option>
+        </select>
+        <button id="btnGuardarPresetMapeo" class="btn-secondary btn-small" type="button">
+          <i class="fas fa-save"></i> <span data-i18n="importacion.guardarPreset">Guardar preset</span>
+        </button>
+        <button id="btnEliminarPresetMapeo" class="btn-secondary btn-small" type="button">
+          <i class="fas fa-trash"></i> <span data-i18n="importacion.eliminarPreset">Eliminar preset</span>
+        </button>
+      </div>
+      
+      <div class="mapeo-container">
+        <div class="mapeo-field">
+          <label data-i18n="importacion.campoFecha">Columna de Fecha:</label>
+          <select id="selectFecha" class="mapeo-select">
+            <option value="">-- Selecciona --</option>
+          </select>
+          <input type="text" id="formatoFecha" data-i18n-placeholder="importacion.formatoFechaPlaceholder" placeholder="ej: DD/MM/YYYY" class="input-formato mt-5">
+        </div>
+
+        <div class="mapeo-field">
+          <label data-i18n="importacion.campoConcepto">Columna de Concepto/Descripción:</label>
+          <select id="selectConcepto" class="mapeo-select">
+            <option value="" data-i18n="importacion.opcionSelecciona">-- Selecciona --</option>
+          </select>
+        </div>
+
+        <div class="mapeo-field">
+          <label data-i18n="importacion.campoImporte">Columna de Importe:</label>
+          <select id="selectImporte" class="mapeo-select">
+            <option value="" data-i18n="importacion.opcionSelecciona">-- Selecciona --</option>
+          </select>
+        </div>
+
+        <div class="mapeo-field">
+          <label data-i18n="importacion.campoTipo">Tipo de Transacción (Opcional):</label>
+          <select id="selectTipo" class="mapeo-select">
+            <option value="" data-i18n="importacion.opcionNingunoAuto">-- Ninguno (se auto-detectará) --</option>
+          </select>
+          <p class="font-size-11 color-secondary" data-i18n="importacion.ayudaTipo">Los positivos serán ingresos, negativos gastos</p>
+        </div>
+
+        <div class="mapeo-field">
+          <label data-i18n="importacion.campoSaldo">Columna de Saldo (Opcional):</label>
+          <select id="selectSaldo" class="mapeo-select">
+            <option value="" data-i18n="importacion.opcionNingunoAuto">-- Ninguno (se auto-detectará) --</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- PREVIEW DE DATOS -->
+      <div id="previewSection" class="mt-20">
+        <h4 data-i18n="importacion.vista_previa">Vista Previa de Datos</h4>
+        <div class="preview-tools">
+          <label for="previewFilterInput" data-i18n="importacion.buscar">Buscar:</label>
+          <input id="previewFilterInput" type="search" class="input-control" data-i18n-placeholder="importacion.filtrarVistaPrevia" placeholder="Filtrar vista previa">
+        </div>
+        <div class="table-wrapper">
+          <table id="previewTable" class="preview-table">
+            <thead>
+              <tr id="previewHeader"></tr>
+            </thead>
+            <tbody id="previewBody"></tbody>
+          </table>
+        </div>
+        <p class="font-size-11 color-secondary mt-10" id="previewInfo"></p>
+      </div>
+
+      <div id="validacionMapeo" class="import-validation mt-15" hidden>
+        <div class="validation-stats">
+          <div class="validation-card"><span data-i18n="importacion.totalFilas">Total</span><strong id="validacionTotal">0</strong></div>
+          <div class="validation-card ok"><span data-i18n="importacion.validas">Válidas</span><strong id="validacionValidas">0</strong></div>
+          <div class="validation-card warn"><span data-i18n="importacion.invalidas">Inválidas</span><strong id="validacionInvalidas">0</strong></div>
+        </div>
+        <div class="validation-actions mb-10">
+          <button id="btnDescargarErroresValidacion" class="btn-secondary btn-small" type="button">
+            <i class="fas fa-file-csv"></i> <span data-i18n="importacion.descargarErrores">Descargar errores</span>
+          </button>
+        </div>
+        <div class="validation-errors table-wrapper max-height-300 overflow-auto">
+          <table class="preview-table" id="tablaValidacionErrores">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th data-i18n="importacion.concepto">Concepto</th>
+                <th data-i18n="importacion.importe">Importe</th>
+                <th data-i18n="importacion.error">Error</th>
+              </tr>
+            </thead>
+            <tbody id="validacionErroresBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="mapeo-actions mt-20">
+        <button id="btnMapear" class="btn-primary" data-i18n="importacion.confirmarMapeo">Confirmar Mapeo</button>
+        <button id="btnCancelarMapeo" class="btn-secondary" data-i18n="importacion.cancelar">Cancelar</button>
+      </div>
+    </div>
+
+    <!-- SECCIÓN 2.5: Selección de Conceptos -->
+    <div id="seleccionConceptosSection" class="card" hidden>
+      <h3 data-i18n="importacion.seleccionConceptos">Seleccionar Conceptos</h3>
+      <p data-i18n="importacion.descripcionSeleccion">Selecciona los conceptos que deseas incluir en el análisis</p>
+
+      <div class="conceptos-toolbar mt-10 mb-10">
+        <input id="conceptoSearchInput" type="search" class="input-control" data-i18n-placeholder="importacion.buscarConcepto" placeholder="Buscar concepto">
+        <select id="conceptoSortSelect" class="mapeo-select">
+          <option value="impacto" data-i18n="importacion.ordenImpacto">Ordenar por impacto</option>
+          <option value="movimientos" data-i18n="importacion.ordenMovimientos">Ordenar por movimientos</option>
+          <option value="alfabetico" data-i18n="importacion.ordenAlfabetico">Ordenar A-Z</option>
+        </select>
+      </div>
+      
+      <div class="conceptos-header mt-15 mb-10">
+        <button id="btnSeleccionarTodos" class="btn-secondary btn-small mr-10">
+          <i class="fas fa-check-square"></i> <span data-i18n="importacion.seleccionarTodos">Seleccionar Todos</span>
+        </button>
+        <button id="btnDeseleccionarTodos" class="btn-secondary btn-small">
+          <i class="fas fa-square"></i> <span data-i18n="importacion.deseleccionarTodos">Deseleccionar Todos</span>
+        </button>
+      </div>
+
+      <div id="listaConceptos" class="conceptos-list max-height-400 overflow-auto">
+        <!-- Se llenará dinámicamente -->
+      </div>
+
+      <div class="conceptos-actions mt-20">
+        <button id="btnConfirmarConceptos" class="btn-primary" data-i18n="importacion.continuar">Continuar al Análisis</button>
+        <button id="btnVolverMapeo" class="btn-secondary" data-i18n="importacion.volver">Volver al Mapeo</button>
+      </div>
+    </div>
+
+    <!-- SECCIÓN 2.7: Selección de Categorías -->
+    <div id="seleccionCategoriasSection" class="card" hidden>
+      <h3 data-i18n="importacion.seleccionCategorias">Seleccionar Categorías</h3>
+      <p data-i18n="importacion.descripcionCategorias">Asigna categoría a cada concepto/movimiento</p>
+
+      <div class="categorias-toolbar mt-10 mb-10">
+        <label for="categoriaMasivaSelect" data-i18n="importacion.categoria">Categoría masiva:</label>
+        <select id="categoriaMasivaSelect" class="mapeo-select">
+          <option value="" data-i18n="importacion.opcionSelecciona">-- Selecciona --</option>
+        </select>
+        <button id="btnAplicarCategoriaMasiva" class="btn-secondary btn-small" type="button">
+          <i class="fas fa-bolt"></i> <span data-i18n="importacion.aplicar">Aplicar a todas</span>
+        </button>
+      </div>
+      
+      <div class="categorias-table mt-20">
+        <div class="table-wrapper">
+          <table id="tablaCategorias" class="preview-table">
+            <thead>
+              <tr>
+                <th data-i18n="importacion.tipo">Tipo</th>
+                <th data-i18n="importacion.concepto">Concepto</th>
+                <th data-i18n="importacion.cantidad">Cantidad</th>
+                <th data-i18n="importacion.categoria">Categoría</th>
+              </tr>
+            </thead>
+            <tbody id="tablaCategoriasBodies">
+              <!-- Se llenará dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="categorias-actions mt-20">
+        <button id="btnConfirmarCategorias" class="btn-primary" data-i18n="importacion.continuar">Continuar</button>
+        <button id="btnVolverAnalisis" class="btn-secondary" data-i18n="importacion.volver">Volver al Análisis</button>
+      </div>
+    </div>
+
+    <!-- SECCIÓN 3: Análisis y Gráficos -->
+    <div id="analisisSection" class="card" hidden>
+      <h3 data-i18n="importacion.analisisMovimientos">Análisis de Movimientos</h3>
+      
+      <div class="analisis-controls">
+        <div class="control-group">
+          <label data-i18n="importacion.filtrarDesde">Desde:</label>
+          <input type="date" id="analisisDesde" class="input-control">
+        </div>
+        <div class="control-group">
+          <label data-i18n="importacion.filtrarHasta">Hasta:</label>
+          <input type="date" id="analisisHasta" class="input-control">
+        </div>
+        <button id="btnActualizarAnalisis" class="btn-secondary" data-i18n="importacion.actualizar">Actualizar</button>
+      </div>
+
+      <div id="analisisKpis" class="analisis-kpis">
+        <div class="analisis-kpi"><span data-i18n="dashboard.ingresos">Ingresos</span><strong id="kpiImportacionIngresos">€0.00</strong></div>
+        <div class="analisis-kpi"><span data-i18n="dashboard.gastos">Gastos</span><strong id="kpiImportacionGastos">€0.00</strong></div>
+        <div class="analisis-kpi"><span data-i18n="dashboard.ingresoNeto">Neto</span><strong id="kpiImportacionNeto">€0.00</strong></div>
+        <div class="analisis-kpi"><span data-i18n="importacion.movimientos">Movimientos</span><strong id="kpiImportacionMovimientos">0</strong></div>
+      </div>
+
+      <div id="analisisLoading" class="analisis-loading" hidden aria-live="polite">
+        <div class="loading-shimmer"></div>
+        <p data-i18n="importacion.procesando">Procesando datos...</p>
+      </div>
+
+      <!-- GRÁFICOS -->
+      <div class="graficos-container">
+        <div class="chart-box">
+          <h4 data-i18n="importacion.movimientosPorCategoria">Movimientos por Categoría</h4>
+          <canvas id="chartCategoria"></canvas>
+        </div>
+        <div >
+          <h4 data-i18n="importacion.ingresoVsGasto">Ingresos vs Gastos</h4>
+          <div class="table-area">
+            <div class="table-toggle" id="tablaConceptosToggle">
+              <button class="btn-secondary btn-small btn-toggle active" type="button" data-filter="gasto" data-i18n="dashboard.gastos">Gastos</button>
+              <button class="btn-secondary btn-small btn-toggle" type="button" data-filter="ingreso" data-i18n="dashboard.ingresos">Ingresos</button>
+            </div>
+            <div class="table-wrapper scroll-table">
+              <table class="preview-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="importacion.concepto">Concepto</th>
+                    <th data-i18n="importacion.importe">Importe</th>
+                    <th data-i18n="importacion.movimientos">Movimientos</th>
+                  </tr>
+                </thead>
+                <tbody id="tablaConceptosBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="chart-box">
+          <h4 data-i18n="importacion.evolucionSaldo">Evolución del Saldo</h4>
+          <canvas id="chartEvolucionSaldo"></canvas>
+        </div>
+        <div class="chart-box">
+          <h4 data-i18n="importacion.movimientosPorMes">Movimientos por Mes</h4>
+          <canvas id="chartMovimientosPorMes"></canvas>
+        </div>
+      </div>
+
+      <div class="analisis-actions mt-20">
+        <button id="btnExportarAnalisis" class="btn-secondary" data-i18n="importacion.exportarDatos">
+          <i class="fas fa-download"></i> Exportar Datos
+        </button>
+        <button id="btnGuardarEnBD" class="btn-primary" data-i18n="importacion.guardarEnBD">
+          <i class="fas fa-database"></i> Guardar en BD
+        </button>
+        <button id="btnNuevaImportacion" class="btn-primary" data-i18n="importacion.nueva">
+          <i class="fas fa-plus"></i> Nueva Importación
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

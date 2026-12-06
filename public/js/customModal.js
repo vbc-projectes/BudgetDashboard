@@ -1,6 +1,6 @@
 /**
  * Sistema de modales personalizados
- * Reemplaza alert() y confirm() nativos sin perder foco
+ * Reemplaza alert(), confirm() y prompt() nativos sin perder foco
  */
 
 // Referencias al modal
@@ -9,8 +9,10 @@ const modalTitle = document.getElementById('customModalTitle');
 const modalMessage = document.getElementById('customModalMessage');
 const modalConfirm = document.getElementById('customModalConfirm');
 const modalCancel = document.getElementById('customModalCancel');
+const modalInput = document.getElementById('customModalInput');
 
 let modalResolve = null;
+let modalEsPrompt = false;
 let toastContainer = null;
 
 function ensureToastContainer() {
@@ -29,12 +31,16 @@ function ensureToastContainer() {
     return toastContainer;
 }
 
-window.showToast = function(message, type = 'info', duration = 2600) {
+/**
+ * Aviso breve. Con { accion: { texto, alPulsar } } lleva un botón (p. ej.
+ * «Deshacer») que ejecuta alPulsar y cierra el aviso.
+ */
+window.showToast = function(message, type = 'info', duration = 2600, { accion } = {}) {
     if (!message) return;
 
     const container = ensureToastContainer();
     const toast = document.createElement('div');
-    const safeType = ['success', 'error', 'warning', 'info'].includes(type) ? type : 'info';
+    const safeType = ['success', 'error', 'warning', 'info', 'tema'].includes(type) ? type : 'info';
     toast.className = `toast toast-${safeType}`;
     toast.setAttribute('role', safeType === 'error' ? 'alert' : 'status');
     toast.setAttribute('aria-live', safeType === 'error' ? 'assertive' : 'polite');
@@ -43,16 +49,20 @@ window.showToast = function(message, type = 'info', duration = 2600) {
         success: 'fa-circle-check',
         error: 'fa-circle-xmark',
         warning: 'fa-triangle-exclamation',
-        info: 'fa-circle-info'
+        info: 'fa-circle-info',
+        tema: 'fa-palette'
     };
 
     toast.innerHTML = `
         <i class="fas ${iconMap[safeType]}" aria-hidden="true"></i>
-        <span>${String(message)}</span>
+        <span class="toast-message"></span>
         <button type="button" class="toast-close" aria-label="Cerrar">
             <i class="fas fa-xmark" aria-hidden="true"></i>
         </button>
     `;
+
+    // SEG-11: el mensaje puede llevar err.message o datos del usuario: texto, no HTML.
+    toast.querySelector('.toast-message').textContent = String(message);
 
     const closeToast = () => {
         toast.classList.add('is-leaving');
@@ -62,6 +72,15 @@ window.showToast = function(message, type = 'info', duration = 2600) {
     };
 
     toast.querySelector('.toast-close')?.addEventListener('click', closeToast);
+
+    if (accion) {
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'toast-accion';
+        boton.textContent = accion.texto;
+        boton.addEventListener('click', () => { closeToast(); accion.alPulsar(); });
+        toast.querySelector('.toast-close').before(boton);
+    }
 
     container.appendChild(toast);
     requestAnimationFrame(() => toast.classList.add('is-visible'));
@@ -78,6 +97,18 @@ window.notifyError = function(message) {
 
 window.notifyInfo = function(message) {
     window.showToast(message, 'info');
+};
+
+/**
+ * Fallo al cargar los datos de una pantalla (CAL-01): queda en la consola con su
+ * contexto y el usuario ve un aviso en lugar de una pantalla vacía sin más.
+ */
+window.notifyLoadError = function(contexto, err) {
+    console.warn(`[${contexto}]`, err);
+    const texto = typeof traducir === 'function'
+        ? traducir('mensajes.errorCargando', 'Error al cargar los datos')
+        : 'Error al cargar los datos';
+    window.notifyError(texto);
 };
 
 if (modal) {
@@ -97,23 +128,20 @@ window.showAlert = function(message, title = 'Información') {
     return new Promise((resolve) => {
         modalResolve = resolve;
         
-        // Traducir título si es posible
-        if (typeof gestorIdiomas !== 'undefined') {
-            if (title === 'Información') {
-                title = gestorIdiomas.obtenerTexto('modal.informacion') || 'Información';
-            } else if (title === 'Error') {
-                title = gestorIdiomas.obtenerTexto('modal.error') || 'Error';
-            } else if (title === 'Advertencia') {
-                title = gestorIdiomas.obtenerTexto('modal.advertencia') || 'Advertencia';
-            }
+        // Traducir los títulos por defecto
+        if (title === 'Información') {
+            title = traducir('modal.informacion', 'Información');
+        } else if (title === 'Error') {
+            title = traducir('modal.error', 'Error');
+        } else if (title === 'Advertencia') {
+            title = traducir('modal.advertencia', 'Advertencia');
         }
         
         modalTitle.textContent = title;
         modalMessage.textContent = message;
-        modalConfirm.textContent = typeof gestorIdiomas !== 'undefined' 
-            ? gestorIdiomas.obtenerTexto('formularios.aceptar') || 'Aceptar'
-            : 'Aceptar';
-        modalCancel.style.display = 'none';
+        modalConfirm.textContent = traducir('formularios.aceptar', 'Aceptar');
+        modalCancel.hidden = true;
+        mostrarCampo(false);
         
         modal.classList.add('show');
         modalConfirm.focus();
@@ -130,90 +158,86 @@ window.showConfirm = function(message, title = 'Confirmar') {
     return new Promise((resolve) => {
         modalResolve = resolve;
         
-        // Traducir título si es posible
-        if (typeof gestorIdiomas !== 'undefined') {
-            if (title === 'Confirmar') {
-                title = gestorIdiomas.obtenerTexto('modal.confirmar') || 'Confirmar';
-            }
+        if (title === 'Confirmar') {
+            title = traducir('modal.confirmar', 'Confirmar');
         }
         
         modalTitle.textContent = title;
         modalMessage.textContent = message;
-        modalConfirm.textContent = typeof gestorIdiomas !== 'undefined'
-            ? gestorIdiomas.obtenerTexto('formularios.si') || 'Sí'
-            : 'Sí';
-        modalCancel.textContent = typeof gestorIdiomas !== 'undefined'
-            ? gestorIdiomas.obtenerTexto('formularios.no') || 'No'
-            : 'No';
-        modalCancel.style.display = 'inline-block';
+        modalConfirm.textContent = traducir('formularios.si', 'Sí');
+        modalCancel.textContent = traducir('formularios.no', 'No');
+        modalCancel.hidden = false;
+        mostrarCampo(false);
         
         modal.classList.add('show');
         modalConfirm.focus();
     });
 };
 
-// Cerrar modal
+/**
+ * Pide un texto (sustituye a prompt()).
+ * @param {string} message - Pregunta
+ * @param {string} [valorInicial]
+ * @param {string} [title]
+ * @returns {Promise<string|null>} el texto, o null si cancela
+ */
+window.showPrompt = function(message, valorInicial = '', title = 'Confirmar') {
+    return new Promise((resolve) => {
+        modalResolve = resolve;
+        modalTitle.textContent = title === 'Confirmar' ? traducir('modal.confirmar', 'Confirmar') : title;
+        modalMessage.textContent = message;
+        modalConfirm.textContent = traducir('formularios.aceptar', 'Aceptar');
+        modalCancel.textContent = traducir('formularios.cancelar', 'Cancelar');
+        modalCancel.hidden = false;
+        mostrarCampo(true, valorInicial);
+
+        modal.classList.add('show');
+        modalInput.focus();
+        modalInput.select();
+    });
+};
+
+function mostrarCampo(visible, valor = '') {
+    modalEsPrompt = visible;
+    if (!modalInput) return;
+    modalInput.hidden = !visible;
+    modalInput.value = visible ? String(valor ?? '') : '';
+}
+
+// Cerrar el modal y resolver la promesa pendiente (una sola vez).
 function closeModal() {
     modal.classList.remove('show');
 }
 
-// Eventos de botones
-modalConfirm.addEventListener('click', () => {
+function responder(valor) {
     closeModal();
     if (modalResolve) {
-        modalResolve(true);
+        // En un prompt: aceptar → el texto; cancelar → null.
+        if (modalEsPrompt) valor = valor ? modalInput.value : null;
+        modalResolve(valor);
         modalResolve = null;
     }
-});
+}
 
-modalCancel.addEventListener('click', () => {
-    closeModal();
-    if (modalResolve) {
-        modalResolve(false);
-        modalResolve = null;
-    }
-});
+modalConfirm.addEventListener('click', () => responder(true));
+modalCancel.addEventListener('click', () => responder(false));
 
 // Cerrar al hacer click fuera del modal
 modal.addEventListener('click', (e) => {
-    if (e.target === modal) {
-        closeModal();
-        if (modalResolve) {
-            modalResolve(false);
-            modalResolve = null;
-        }
-    }
+    if (e.target === modal) responder(false);
 });
 
-// Soporte para tecla Escape
+// Escape cancela. Enter confirma salvo que el foco esté en un botón del modal:
+// entonces actúa ese botón (BUG-17: Enter sobre "No" confirmaba un borrado).
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modal.classList.contains('show')) {
-        closeModal();
-        if (modalResolve) {
-            modalResolve(false);
-            modalResolve = null;
-        }
-    }
-    // Enter para confirmar
-    if (e.key === 'Enter' && modal.classList.contains('show')) {
-        closeModal();
-        if (modalResolve) {
-            modalResolve(true);
-            modalResolve = null;
-        }
+    if (!modal.classList.contains('show')) return;
+    if (e.key === 'Escape') {
+        responder(false);
+    } else if (e.key === 'Enter') {
+        if (e.target instanceof HTMLButtonElement && modal.contains(e.target)) return;
+        e.preventDefault();
+        responder(true);
     }
 });
 
-// Reemplazar alert y confirm nativos (opcional, comentado por defecto)
-// Descomenta las siguientes líneas si quieres que alert() y confirm() usen automáticamente los modales
-/*
-window.alert = async function(message) {
-    await showAlert(message);
-};
-
-window.confirm = async function(message) {
-    return await showConfirm(message);
-};
-*/
-
-console.log('✅ Sistema de modales personalizados cargado');
+console.debug('✅ Sistema de modales personalizados cargado');

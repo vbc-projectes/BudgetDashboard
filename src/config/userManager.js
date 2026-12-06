@@ -2,10 +2,9 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const config = require('./config');
+const { normalizeUserIcon } = require('../utils/validation');
 
-const USERS_ROOT = path.isAbsolute(config.USERS_ROOT)
-    ? config.USERS_ROOT
-    : path.join(process.cwd(), config.USERS_ROOT);
+const USERS_ROOT = config.USERS_ROOT;
 const CURRENT_USER_FILE = path.join(USERS_ROOT, '.current_user.json');
 const PROFILE_FILE_NAME = 'profile.json';
 
@@ -98,20 +97,63 @@ function saveUserProfile(name, profile) {
 
 function setUserIcon(name, icon) {
     const profile = readUserProfile(name);
-    profile.icon = icon;
+    profile.icon = normalizeUserIcon(icon);
     return saveUserProfile(name, profile);
 }
 
-function _hashPin(pin) {
-    return crypto.createHash('sha256').update(String(pin)).digest('hex');
+// ── PIN ──────────────────────────────────────────────────────────────
+// SEG-02: scrypt con sal por usuario. El formato antiguo (SHA-256 sin sal, 64
+// hex) se sigue aceptando y se reescribe con scrypt en el primer acierto.
+const SCRYPT_PREFIX = 'scrypt$';
+const LEGACY_SHA256 = /^[0-9a-f]{64}$/;
+
+function _hashPin(pin, salt = crypto.randomBytes(16).toString('hex')) {
+    const hash = crypto.scryptSync(String(pin), salt, 32).toString('hex');
+    return `${SCRYPT_PREFIX}${salt}$${hash}`;
+}
+
+function _safeEqualHex(a, b) {
+    const ba = Buffer.from(a, 'hex');
+    const bb = Buffer.from(b, 'hex');
+    return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+}
+
+function _pinMatches(stored, pin) {
+    if (typeof stored !== 'string') return false;
+    if (stored.startsWith(SCRYPT_PREFIX)) {
+        const [salt, hash] = stored.slice(SCRYPT_PREFIX.length).split('$');
+        if (!salt || !hash) return false;
+        const candidate = crypto.scryptSync(String(pin), salt, 32).toString('hex');
+        return _safeEqualHex(candidate, hash);
+    }
+    if (LEGACY_SHA256.test(stored)) {
+        return _safeEqualHex(crypto.createHash('sha256').update(String(pin)).digest('hex'), stored);
+    }
+    return false;
 }
 
 function hasUserPin(name) {
     return !!readUserProfile(name).pinHash;
 }
 
+/** Huella del PIN actual: cambia al poner, cambiar o quitar el PIN (invalida sesiones). */
+function pinFingerprint(name) {
+    const stored = readUserProfile(name).pinHash || '';
+    return crypto.createHash('sha256').update(stored).digest('hex').slice(0, 16);
+}
+
+/** Lo único del perfil que sale del servidor: nunca el hash del PIN. */
+function publicProfile(name) {
+    const profile = readUserProfile(name);
+    return { icon: profile.icon || null, hasPin: !!profile.pinHash };
+}
+
 function setUserPin(name, pin) {
-    if (!/^\d{4}$/.test(String(pin))) throw new Error('El PIN debe ser de 4 dígitos numéricos');
+    if (!/^\d{4}$/.test(String(pin))) {
+        const err = new Error('El PIN debe ser de 4 dígitos numéricos');
+        err.status = 400;
+        throw err;
+    }
     const profile = readUserProfile(name);
     profile.pinHash = _hashPin(pin);
     return saveUserProfile(name, profile);
@@ -123,10 +165,16 @@ function removeUserPin(name) {
     return saveUserProfile(name, profile);
 }
 
+/** true si el usuario no tiene PIN o si el PIN es correcto. */
 function verifyUserPin(name, pin) {
     const profile = readUserProfile(name);
     if (!profile.pinHash) return true;
-    return profile.pinHash === _hashPin(pin);
+    const ok = _pinMatches(profile.pinHash, pin);
+    if (ok && !profile.pinHash.startsWith(SCRYPT_PREFIX)) {
+        profile.pinHash = _hashPin(pin);
+        saveUserProfile(name, profile);
+    }
+    return ok;
 }
 
 module.exports = {
@@ -139,8 +187,10 @@ module.exports = {
     saveLastUser,
     readUserProfile,
     saveUserProfile,
+    publicProfile,
     setUserIcon,
     hasUserPin,
+    pinFingerprint,
     setUserPin,
     removeUserPin,
     verifyUserPin

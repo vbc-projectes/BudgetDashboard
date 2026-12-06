@@ -3,6 +3,7 @@
 const express = require('express');
 const path = require('path');
 const db = require('../config/database');
+const { fechaLocal } = require('../utils/dates');
 
 const router = express.Router();
 
@@ -12,7 +13,7 @@ router.get('/backup/download', async (req, res, next) => {
         if (!dbPath || dbPath === ':memory:') {
             return res.status(400).json({ error: 'Backup no disponible para base de datos en memoria' });
         }
-        const today = new Date().toISOString().slice(0, 10);
+        const today = fechaLocal();
         const filename = `finanzas_backup_${today}.db`;
         res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
         res.setHeader('Content-Type', 'application/octet-stream');

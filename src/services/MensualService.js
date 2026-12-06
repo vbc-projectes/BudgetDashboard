@@ -1,6 +1,13 @@
 const db = require('../config/database');
-const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
+const { dbGet, dbAll } = require('../utils/dbHelpers');
 const BaseService = require('./BaseService');
+const { badRequest } = require('../utils/validation');
+
+function validarRango({ desde, hasta } = {}) {
+    if (desde && hasta && String(desde) > String(hasta)) {
+        throw badRequest('desde no puede ser posterior a hasta');
+    }
+}
 
 /**
  * Service for CRUD operations on monthly entities
@@ -15,11 +22,14 @@ class MensualService extends BaseService {
      * Override add to validate that desde <= hasta before inserting.
      */
     async add(data) {
-        const { desde, hasta } = data || {};
-        if (desde && hasta && String(desde) > String(hasta)) {
-            throw new Error('desde no puede ser posterior a hasta');
-        }
+        validarRango(data);
         return super.add(data);
+    }
+
+    /** También al editar (antes solo se comprobaba al crear). */
+    async update(data) {
+        validarRango(data);
+        return super.update(data);
     }
 
     /**
@@ -43,29 +53,6 @@ class MensualService extends BaseService {
         }
         
         return (await dbGet(db, query, params)).total;
-    }
-
-    /**
-     * Get records active during a period
-     * @param {string} desde - Start date
-     * @param {string} hasta - End date
-     * @param {number} categoria_id - Optional category filter
-     * @returns {Promise<Array>} Active records
-     */
-    async getActiveDuring(desde, hasta, categoria_id = null) {
-        let query = `
-            SELECT * 
-            FROM ${this.tableName}
-            WHERE desde <= ? AND hasta >= ?
-        `;
-        const params = [hasta, desde];
-        
-        if (categoria_id) {
-            query += " AND categoria_id = ?";
-            params.push(categoria_id);
-        }
-        
-        return await dbAll(db, query, params);
     }
 
     /**

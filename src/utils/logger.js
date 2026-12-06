@@ -2,12 +2,12 @@
 
 /**
  * Minimal structured logger.
- * Log level is controlled by LOG_LEVEL env var (error|warn|info|debug).
- * Defaults to 'info' in development and 'warn' in production.
+ * El nivel sale de config.LOG_LEVEL (silent|error|warn|info|debug; por defecto info).
  */
 
-const LEVELS = { error: 0, warn: 1, info: 2, debug: 3 };
-const LOG_LEVEL = process.env.LOG_LEVEL || 'info';
+const { LOG_LEVEL } = require('../config/config');
+
+const LEVELS = { silent: -1, error: 0, warn: 1, info: 2, debug: 3 };
 const currentLevel = LEVELS[LOG_LEVEL] ?? LEVELS.info;
 
 function stamp(level) {
@@ -25,6 +25,8 @@ const logger = {
     warn:  (...a) => emit('warn',  a),
     info:  (...a) => emit('info',  a),
     debug: (...a) => emit('debug', a),
+    /** ¿Se emiten los mensajes de este nivel? */
+    enabled: (level) => (LEVELS[level] ?? LEVELS.debug) <= currentLevel,
 };
 
 module.exports = logger;
