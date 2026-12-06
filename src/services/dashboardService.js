@@ -327,31 +327,38 @@ async function getAhorrosMes(desde, hasta, categoria_id = null) {
     `);
     agregarMensualesPorMes(impuestosM, meses, hastaDate, 'impuestos_otros');
 
-    // Métricas contables — total_ingreso es todo el ingreso bruto, cada parte una vez:
-    //   sueldo bruto (neto + bruto−monto) + interés bruto de CR + dividendos brutos + ventas de bolsa
-    // impuesto_renta (impuestos_ingresos) junta las tres retenciones: sueldo, CR y dividendos.
-    // ahorros = total_ingreso - gastos_total - impuestos
-    meses.forEach(m => {
-        const impuestoRenta = (m.impuestos_ingresos || 0);
-        const impuestoOtros = (m.impuestos_otros || 0);
-        // BUG-50: cuentas_remuneradas ya es bruto y dividendos + dividendos_ret
-        // también; sumar además impuestoRenta contaba esas dos retenciones dos veces.
-        const retencionSueldo = impuestoRenta - (m.retencion_cr || 0) - (m.dividendos_ret || 0);
-        const dividendosBruto = (m.dividendos || 0) + (m.dividendos_ret || 0);
-        const totalIngreso = (m.ingresos || 0) + retencionSueldo + (m.cuentas_remuneradas || 0)
-            + dividendosBruto + (m.ingresos_bolsa || 0);
-        const totalGastos  = (m.gastos || 0) + (m.gastos_bolsa || 0);
-        const ahorro = totalIngreso - totalGastos - impuestoRenta - impuestoOtros;
-
-        m.total_ingreso  = totalIngreso;
-        m.ingresos_netos = totalIngreso - impuestoRenta;
-        m.total_gastos   = totalGastos;
-        m.impuesto_renta = impuestoRenta;
-        m.impuesto_otros = impuestoOtros;
-        m.ahorros        = ahorro;
-    });
-
+    meses.forEach(cerrarMes);
     return meses;
+}
+
+/**
+ * Métricas contables de un mes de /ahorros-mes (y de /ahorros-mes-real), a
+ * partir de los importes ya acumulados:
+ *   total_ingreso  = sueldo bruto (neto + bruto−monto) + interés bruto de CR
+ *                    + dividendos brutos + ventas de bolsa, cada parte una vez
+ *   impuesto_renta = las tres retenciones: sueldo, CR y dividendos
+ *   ingresos_netos = total_ingreso − impuesto_renta
+ *   total_gastos   = gastos + compras de bolsa
+ *   ahorros        = ingresos_netos − total_gastos − impuesto_otros
+ * @param {Object} m fila de un mes; se completa en el sitio
+ */
+function cerrarMes(m) {
+    const impuestoRenta = (m.impuestos_ingresos || 0);
+    const impuestoOtros = (m.impuestos_otros || 0);
+    // BUG-50: cuentas_remuneradas ya es bruto y dividendos + dividendos_ret
+    // también; sumar además impuestoRenta contaba esas dos retenciones dos veces.
+    const retencionSueldo = impuestoRenta - (m.retencion_cr || 0) - (m.dividendos_ret || 0);
+    const dividendosBruto = (m.dividendos || 0) + (m.dividendos_ret || 0);
+    const totalIngreso = (m.ingresos || 0) + retencionSueldo + (m.cuentas_remuneradas || 0)
+        + dividendosBruto + (m.ingresos_bolsa || 0);
+    const totalGastos = (m.gastos || 0) + (m.gastos_bolsa || 0);
+
+    m.total_ingreso  = totalIngreso;
+    m.ingresos_netos = totalIngreso - impuestoRenta;
+    m.total_gastos   = totalGastos;
+    m.impuesto_renta = impuestoRenta;
+    m.impuesto_otros = impuestoOtros;
+    m.ahorros        = totalIngreso - totalGastos - impuestoRenta - impuestoOtros;
 }
 
 /**
@@ -434,22 +441,7 @@ async function getAhorrosMesReal(desde, hasta, categoria_id = null) {
         });
     }
 
-    meses.forEach(m => {
-        const impuestoRenta  = (m.impuestos_ingresos || 0);
-        const impuestoOtros  = (m.impuestos_otros    || 0);
-        const dividendosBruto = (m.dividendos || 0) + (m.dividendos_ret || 0);
-        const totalIngreso = (m.ingresos || 0) + impuestoRenta + (m.cuentas_remuneradas || 0)
-            + dividendosBruto + (m.ingresos_bolsa || 0);
-        const totalGastos  = (m.gastos || 0) + (m.gastos_bolsa || 0);
-
-        m.total_ingreso  = totalIngreso;
-        m.ingresos_netos = totalIngreso - impuestoRenta;
-        m.total_gastos   = totalGastos;
-        m.impuesto_renta = impuestoRenta;
-        m.impuesto_otros = impuestoOtros;
-        m.ahorros        = totalIngreso - totalGastos - impuestoRenta - impuestoOtros;
-    });
-
+    meses.forEach(cerrarMes);
     return meses;
 }
 

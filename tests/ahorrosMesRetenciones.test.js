@@ -35,3 +35,11 @@ test('impuesto_renta junta las tres retenciones y el neto es lo cobrado', () => 
     expect(mes.ingresos_netos).toBeCloseTo(netoEsperado, 6);
     expect(mes.ahorros).toBeCloseTo(netoEsperado, 6); // sin gastos
 });
+
+test('lo mismo en /ahorros-mes-real (sin sueldo real: CR y dividendo)', async () => {
+    const { getAhorrosMesReal } = require('../src/services/dashboardService');
+    const [real] = await getAhorrosMesReal('2026-03-01', '2026-03-31');
+    expect(real.retencion_cr).toBeGreaterThan(0);
+    expect(real.total_ingreso).toBeCloseTo(real.cuentas_remuneradas + 100, 6);
+    expect(real.ahorros).toBeCloseTo(real.cuentas_remuneradas - real.retencion_cr + 81, 6);
+});
