@@ -789,10 +789,11 @@ Objetivo: que la interfaz se construya con piezas comunes y no con estilos suelt
 | BUG-46 | M | El service worker guardaba cualquier navegación como `/index.html`. Abrir otra página del mismo origen (`/libro/`) la convertía en la app sin conexión | Corregido en `e998d7b` |
 | BUG-47 | B | Tema Neón: `--light` era `#0a0e27`. Filas pares, foco de campos de tabla y degradado de tarjetas quedaban con texto oscuro sobre fondo casi negro | Corregido en `0d69cd9` |
 | BUG-48 | B | El botón «Probar notificación» de Ajustes tenía `hidden`, pero `.ajustes-backup-btn { display: flex }` le ganaba y se veía sin suscripción. Igual cualquier elemento con `hidden` y una clase con `display` | Corregido en `b37bc1d` (`[hidden]` manda) |
+| BUG-49 | B | La tarjeta «Total Hucha» de Inicio salía blanca con texto marrón: la superficie común de tarjetas tapaba su degradado dorado | Corregido en `4c58e5f` |
 | — | B | Cuatro variables (`--color-gasto`, `--color-muted`, `--border`, `--success-bg`) no existían y siempre caían en su respaldo | Corregido en `579c8eb` |
 | — | B | El texto apagado (`#888`, `#aaa`) tenía un contraste de 3,5:1 y 2,3:1. Ahora usa `--text-muted` (4,8:1) | Corregido en `579c8eb` |
 
 **Pendiente de la fase:**
 - ~~`04-layout-refinements.css` reescribía reglas de 01 y 02~~: hecho en `e267526`.
-- Tarjeta «Total Hucha» de Inicio: tiene la clase `.inicio-mini-card-gold` (degradado dorado), pero la regla común de superficie de tarjetas, posterior y con la misma especificidad, le pone el fondo blanco. Así desde la versión 2.0.x. Pendiente de decidir si debe ser dorada.
+- ~~Tarjeta «Total Hucha» de Inicio en blanco~~: tenía la clase del degradado dorado, pero la regla común de superficie, posterior y con la misma especificidad, le ponía fondo blanco (desde la versión 2.0.x). Ahora es dorada, como pide su clase (BUG-49).
 - Los nombres de los temas (`TEMAS[x].nombre`) siguen solo en español. El namespace `temas` de los idiomas tiene 15 de los nombres, pero `temas.js` no lo usa.

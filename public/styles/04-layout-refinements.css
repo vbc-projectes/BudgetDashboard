@@ -461,7 +461,8 @@
     box-shadow: var(--shadow-sm);
 }
 
-.inicio-mini-card-gold {
+/* Con las dos clases para ganar al fondo común de las tarjetas (SUPERFICIE COMÚN) */
+.inicio-mini-card.inicio-mini-card-gold {
     background: var(--gradient-warning);
     border-color: transparent;
     color: var(--text-on-warning);
