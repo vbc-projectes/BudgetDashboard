@@ -57,7 +57,6 @@
 
 
     const tabTextUtils = window.TabTextUtils || {};
-    const importacionCategoriaUtils = window.ImportacionCategoriaUtils || {};
 
     const { normalizarTexto, escapeHtml } = tabTextUtils;
 
@@ -100,7 +99,8 @@
     let estadoImportacion = window.estadoImportacion;
 
     const persistencia = window.ImportacionPersistencia;
-    const WIZARD_STEPS = ['archivos', 'upload', 'mapeo', 'seleccionConceptos', 'seleccionCategorias', 'analisis'];
+    const categoriasPaso = window.ImportacionCategorias;
+    const wizard = window.ImportacionWizard;
 
     function tieneMapeoBorrador() {
         const map = estadoImportacion?.mapeo || {};
@@ -123,60 +123,19 @@
         if (formato) estadoImportacion.formatoFecha = formato;
     }
 
-    function capturarCategoriasSeleccionadasEnEstado() {
-        const selects = document.querySelectorAll('.categoria-select');
-        if (!selects.length) return;
-
-        if (!estadoImportacion.categoriasPorConcepto || typeof estadoImportacion.categoriasPorConcepto !== 'object') {
-            estadoImportacion.categoriasPorConcepto = {};
-        }
-
-        selects.forEach((select) => {
-            const concepto = select.dataset.concepto;
-            if (!concepto) return;
-
-            if (!select.value) {
-                delete estadoImportacion.categoriasPorConcepto[concepto];
-                return;
-            }
-
-            estadoImportacion.categoriasPorConcepto[concepto] = parseInt(select.value, 10);
-        });
-    }
-
     function capturarFiltroAnalisisEnEstado() {
         const desde = document.getElementById('analisisDesde')?.value || '';
         const hasta = document.getElementById('analisisHasta')?.value || '';
         estadoImportacion.filtroAnalisis = { desde, hasta };
     }
 
-    function detectarSeccionVisibleImportacion() {
-        const secciones = {
-            archivos: 'archivosSection',
-            upload: 'uploadSection',
-            mapeo: 'mapeoSection',
-            seleccionConceptos: 'seleccionConceptosSection',
-            seleccionCategorias: 'seleccionCategoriasSection',
-            analisis: 'analisisSection'
-        };
-
-        for (const [key, id] of Object.entries(secciones)) {
-            const el = document.getElementById(id);
-            if (!el) continue;
-            const isVisible = !el.hidden && getComputedStyle(el).display !== 'none';
-            if (isVisible) return key;
-        }
-
-        return estadoImportacion.seccionActual || 'archivos';
-    }
-
     function persistirBorradorImportacion() {
         if (!document.getElementById('importacion-bancaria')) return;
 
-        estadoImportacion.seccionActual = detectarSeccionVisibleImportacion();
+        estadoImportacion.seccionActual = wizard.seccionVisible() || estadoImportacion.seccionActual || 'archivos';
         capturarMapeoActualEnEstado();
         actualizarConceptosSeleccionadosDesdeUI();
-        capturarCategoriasSeleccionadasEnEstado();
+        categoriasPaso.capturarEnEstado(estadoImportacion);
         capturarFiltroAnalisisEnEstado();
 
         window.estadoImportacion = estadoImportacion;
@@ -184,17 +143,6 @@
             seccion: estadoImportacion.seccionActual,
             datosRaw: estadoImportacion.datosRaw.length,
             datosMapados: estadoImportacion.datosMapados.length
-        });
-    }
-
-    function actualizarWizard(seccionActual) {
-        const steps = document.querySelectorAll('#importWizard .wizard-step');
-        const idxActual = WIZARD_STEPS.indexOf(seccionActual);
-        steps.forEach((stepEl) => {
-            const stepKey = stepEl.dataset.step;
-            const idx = WIZARD_STEPS.indexOf(stepKey);
-            stepEl.classList.toggle('active', stepKey === seccionActual);
-            stepEl.classList.toggle('done', idx >= 0 && idx < idxActual);
         });
     }
 
@@ -500,7 +448,7 @@
             mostrarSeccion('archivos');
         }
 
-        actualizarWizard(estadoImportacion.seccionActual || seccionGuardada);
+        wizard.marcarPaso(estadoImportacion.seccionActual || seccionGuardada);
     }
 
     function setupEventListeners() {
@@ -637,7 +585,7 @@
         // Guardar en BD
         if (btnGuardarEnBD) {
             btnGuardarEnBD.addEventListener('click', async () => {
-                if (tieneCategoriasCompletasGuardadas()) {
+                if (categoriasPaso.tieneTodas(estadoImportacion)) {
                     await guardarEnBaseDatos();
                     return;
                 }
@@ -660,8 +608,12 @@
         }
 
         if (btnAplicarCategoriaMasiva) {
-            btnAplicarCategoriaMasiva.addEventListener('click', aplicarCategoriaMasiva);
+            btnAplicarCategoriaMasiva.addEventListener('click', () => categoriasPaso.aplicarMasiva({ showAlert }));
         }
+
+        document.getElementById('tablaCategoriasBodies')?.addEventListener('change', (e) => {
+            if (e.target.matches('.categoria-select')) categoriasPaso.anotar(estadoImportacion, e.target);
+        });
 
         // Botones de archivos guardados
         if (btnRefrescarArchivos) {
@@ -1114,60 +1066,6 @@
         console.debug('✅ Conceptos seleccionados:', estadoImportacion.conceptosSeleccionados.length);
     }
 
-    function obtenerConceptosObjetivoImportacion() {
-        const conceptosFiltrados = (estadoImportacion.conceptosSeleccionados && estadoImportacion.conceptosSeleccionados.length > 0)
-            ? estadoImportacion.datosMapados.filter(d => estadoImportacion.conceptosSeleccionados.includes(d.concepto || traducir('importacion.sinConcepto', 'Sin concepto')))
-            : estadoImportacion.datosMapados;
-
-        const keys = new Set();
-        conceptosFiltrados.forEach((d) => {
-            const concepto = d.concepto || traducir('importacion.sinConcepto', 'Sin concepto');
-            keys.add(normalizarTexto(concepto) || 'sin-concepto');
-        });
-
-        return Array.from(keys);
-    }
-
-    function tieneCategoriasCompletasGuardadas() {
-        const conceptosObjetivo = obtenerConceptosObjetivoImportacion();
-        if (!conceptosObjetivo.length) return false;
-
-        const map = estadoImportacion.categoriasPorConcepto || {};
-        return conceptosObjetivo.every((key) => {
-            const value = map[key];
-            return Number.isInteger(Number(value)) && Number(value) > 0;
-        });
-    }
-
-    function aplicarCategoriaMasiva() {
-        const masivo = document.getElementById('categoriaMasivaSelect');
-        if (!masivo || !masivo.value) {
-            showAlert('Selecciona una categoria masiva antes de aplicar', 'warning');
-            return;
-        }
-
-        const selects = document.querySelectorAll('.categoria-select');
-        let aplicados = 0;
-        selects.forEach((select) => {
-            if (Array.from(select.options).some((opt) => opt.value === masivo.value)) {
-                select.value = masivo.value;
-                aplicados += 1;
-            }
-        });
-
-        if (aplicados === 0) {
-            showAlert('La categoria seleccionada no aplica a los conceptos visibles', 'warning');
-            return;
-        }
-
-        if (typeof window.notifyInfo === 'function') {
-            window.notifyInfo(`Categoria aplicada en ${aplicados} conceptos`);
-        }
-    }
-
-
-
-
     function actualizarAnalisis() {
         const desdeControl = document.getElementById('analisisDesde');
         const hastaControl = document.getElementById('analisisHasta');
@@ -1335,209 +1233,25 @@
             showAlert('No hay datos mapeados para guardar', 'warning');
             return;
         }
-
         try {
-            const conceptosFiltrados = (estadoImportacion.conceptosSeleccionados && estadoImportacion.conceptosSeleccionados.length > 0)
-                ? estadoImportacion.datosMapados.filter(d => estadoImportacion.conceptosSeleccionados.includes(d.concepto || traducir('importacion.sinConcepto', 'Sin concepto')))
-                : estadoImportacion.datosMapados;
-
-            // Cargar categorías
-            const service = window.TabCategoryService;
-            const categorias = (service && typeof service.fetchCategorias === 'function')
-                ? await service.fetchCategorias()
-                : await fetch('/categorias').then((r) => r.json());
-            const dashboardData = await window.DashboardStore.obtener().catch(() => null);
-            const mapaGuardados = {
-                gastos: crearMapaConceptosGuardados(dashboardData, 'gasto'),
-                ingresos: crearMapaConceptosGuardados(dashboardData, 'ingreso')
-            };
-
-            const categoriaMasivaSelect = document.getElementById('categoriaMasivaSelect');
-            if (categoriaMasivaSelect) {
-                const opcionSelecciona = traducir('importacion.opcionSelecciona', '-- Selecciona --');
-                categoriaMasivaSelect.innerHTML = `<option value="">${opcionSelecciona}</option>`;
-                const labelTipoGasto = traducir('dashboard.gastos', 'Gastos');
-                const labelTipoIngreso = traducir('dashboard.ingresos', 'Ingresos');
-                const categoriasMasivas = [
-                    ...(Array.isArray(categorias.gastos) ? categorias.gastos.map((c) => ({ ...c, tipo: labelTipoGasto })) : []),
-                    ...(Array.isArray(categorias.ingresos) ? categorias.ingresos.map((c) => ({ ...c, tipo: labelTipoIngreso })) : [])
-                ];
-
-                categoriasMasivas.forEach((cat) => {
-                    const option = document.createElement('option');
-                    option.value = String(cat.id);
-                    option.textContent = `[${cat.tipo}] ${cat.nombre}`;
-                    categoriaMasivaSelect.appendChild(option);
-                });
+            if (await categoriasPaso.pintarTabla(estadoImportacion, persistencia.obtenerRevision())) {
+                mostrarSeccion('seleccionCategorias');
             }
-        
-            const tablaCuerpo = document.getElementById('tablaCategoriasBodies');
-
-            if (!tablaCuerpo) {
-                console.error('❌ Tabla de categorías no encontrada');
-                return;
-            }
-
-            // Limpiar tabla
-            tablaCuerpo.innerHTML = '';
-
-            // Crear mapa de conceptos únicos normalizados (categoria por concepto, no por importe)
-            const conceptosMap = {};
-            estadoImportacion.metaConceptosCategorias = {};
-            conceptosFiltrados.forEach((d, idx) => {
-                const conceptoRaw = d.concepto || traducir('importacion.sinConcepto', 'Sin concepto');
-                const conceptoKey = normalizarTexto(conceptoRaw) || 'sin-concepto';
-                if (!conceptosMap[conceptoKey]) {
-                    conceptosMap[conceptoKey] = {
-                        concepto: conceptoRaw,
-                        tipo: d.tipo,
-                        montoTotal: 0,
-                        cantidad: 0,
-                        index: idx
-                    };
-                }
-                conceptosMap[conceptoKey].montoTotal += d.importe || 0;
-                conceptosMap[conceptoKey].cantidad += 1;
-                estadoImportacion.metaConceptosCategorias[conceptoKey] = {
-                    tipo: d.tipo,
-                    concepto: conceptoRaw
-                };
-            });
-
-            const revisionGuardada = persistencia.obtenerRevision();
-
-            // Crear filas de la tabla
-            Object.entries(conceptosMap).forEach(([conceptoKey, datos]) => {
-                const tr = document.createElement('tr');
-            
-                // Tipo
-                const tdTipo = document.createElement('td');
-                const icon = datos.tipo === 'ingreso' ? '📈' : '📉';
-                const label = datos.tipo === 'ingreso'
-                    ? traducir('dashboard.ingresos', 'Ingresos')
-                    : traducir('dashboard.gastos', 'Gastos');
-                tdTipo.innerHTML = `<span class="badge badge-${datos.tipo}">${icon} ${label}</span>`;
-                tr.appendChild(tdTipo);
-
-                // Concepto
-                const tdConcepto = document.createElement('td');
-                tdConcepto.textContent = datos.concepto;
-                tr.appendChild(tdConcepto);
-
-                // Cantidad
-                const tdCantidad = document.createElement('td');
-                tdCantidad.textContent = window.formatCurrency(datos.montoTotal);
-                tr.appendChild(tdCantidad);
-
-                // Selector de categoría
-                const tdCategoria = document.createElement('td');
-                const select = document.createElement('select');
-                select.className = 'mapeo-select categoria-select';
-                select.dataset.concepto = conceptoKey;
-            
-                // Opción por defecto
-                const optDefault = document.createElement('option');
-                optDefault.value = '';
-                optDefault.textContent = traducir('importacion.opcionSelecciona', '-- Selecciona --');
-                select.appendChild(optDefault);
-
-                // Agregar categorías apropiadas
-                const catSource = datos.tipo === 'ingreso' ? categorias.ingresos : categorias.gastos;
-                let categoriasAutodetectada = null;
-            
-                if (catSource && Array.isArray(catSource)) {
-                    catSource.forEach(cat => {
-                        const option = document.createElement('option');
-                        option.value = cat.id;
-                        option.textContent = cat.nombre;
-                        select.appendChild(option);
-                    });
-
-                    const mapaTipo = datos.tipo === 'ingreso' ? mapaGuardados.ingresos : mapaGuardados.gastos;
-                    const sugerencia = resolverCategoriaSugerida(
-                        datos.concepto,
-                        datos.tipo,
-                        catSource,
-                        revisionGuardada,
-                        mapaTipo
-                    );
-                    categoriasAutodetectada = sugerencia.categoriaId;
-
-                    const categoriaGuardada = estadoImportacion?.categoriasPorConcepto?.[conceptoKey];
-                    const existeCategoriaGuardada = categoriaGuardada && Array.from(select.options).some((opt) => opt.value === String(categoriaGuardada));
-
-                    if (existeCategoriaGuardada) {
-                        select.value = String(categoriaGuardada);
-                    }
-                    // Si solo hay una opción, seleccionarla automáticamente
-                    else if (select.options.length === 2) {
-                        select.value = select.options[1].value;
-                    } else if (categoriasAutodetectada) {
-                        // Si se detectó automáticamente, seleccionar esa categoría
-                        select.value = categoriasAutodetectada;
-                    }
-
-                    if (select.value) {
-                        const origen = (select.options.length === 2)
-                            ? 'categoria_unica'
-                            : (sugerencia?.origen || 'manual');
-                        console.debug(`🧠 Categoría sugerida para "${datos.concepto}" por ${origen}`);
-                    }
-                }
-
-                tdCategoria.appendChild(select);
-                tr.appendChild(tdCategoria);
-
-                select.addEventListener('change', () => {
-                    if (!estadoImportacion.categoriasPorConcepto || typeof estadoImportacion.categoriasPorConcepto !== 'object') {
-                        estadoImportacion.categoriasPorConcepto = {};
-                    }
-                    if (!select.value) {
-                        delete estadoImportacion.categoriasPorConcepto[conceptoKey];
-                        return;
-                    }
-                    estadoImportacion.categoriasPorConcepto[conceptoKey] = parseInt(select.value, 10);
-                });
-
-                tablaCuerpo.appendChild(tr);
-            });
-
-            mostrarSeccion('seleccionCategorias');
-            console.debug('✅ Selección de categorías mostrada:', Object.keys(conceptosMap).length, 'conceptos únicos');
         } catch (error) {
             console.error('❌ Error cargando categorías:', error);
             showAlert(`Error al cargar categorías: ${error.message}`, 'error');
         }
     }
 
-    function obtenerCategoriasSeleccionadasDesdeTabla() {
-        const categoriasSeleccionadas = {};
-        const sinSeleccionar = [];
-        const selects = document.querySelectorAll('.categoria-select');
-
-        selects.forEach((select) => {
-            const concepto = select.dataset.concepto;
-            const categoria = select.value;
-
-            if (!categoria) {
-                sinSeleccionar.push(concepto);
-            } else {
-                categoriasSeleccionadas[concepto] = parseInt(categoria, 10);
-            }
-        });
-
-        return { categoriasSeleccionadas, sinSeleccionar };
-    }
-
     async function confirmarCategoriasYContinuar() {
-        const { categoriasSeleccionadas, sinSeleccionar } = obtenerCategoriasSeleccionadasDesdeTabla();
-        if (sinSeleccionar.length > 0) {
+        const { categorias, sinElegir } = categoriasPaso.leerTabla();
+        if (sinElegir.length > 0) {
             showAlert('Por favor selecciona categoría para todos los conceptos', 'warning');
             return;
         }
 
-        estadoImportacion.categoriasPorConcepto = categoriasSeleccionadas;
-        persistencia.recordarCategorias(categoriasSeleccionadas, estadoImportacion.metaConceptosCategorias);
+        estadoImportacion.categoriasPorConcepto = categorias;
+        persistencia.recordarCategorias(categorias, estadoImportacion.metaConceptosCategorias);
 
         if (estadoImportacion.guardarEnBdPendiente) {
             estadoImportacion.guardarEnBdPendiente = false;
@@ -1550,197 +1264,12 @@
         mostrarSeccion('analisis');
     }
 
-    function crearMapaConceptosGuardados(dashboardData, tipo) {
-        if (typeof importacionCategoriaUtils.crearMapaConceptosGuardados === 'function') {
-            return importacionCategoriaUtils.crearMapaConceptosGuardados(dashboardData, tipo);
-        }
-        return new Map();
-    }
-
-    function resolverCategoriaSugerida(concepto, tipo, categorias, revisionGuardada, mapaGuardados) {
-        if (typeof importacionCategoriaUtils.resolverCategoriaSugerida === 'function') {
-            return importacionCategoriaUtils.resolverCategoriaSugerida(concepto, tipo, categorias, revisionGuardada, mapaGuardados);
-        }
-        return { categoriaId: null, origen: null };
-    }
-
-    async function guardarEnBaseDatos() {
-        if (!estadoImportacion.datosMapados || estadoImportacion.datosMapados.length === 0) {
-            showAlert('No hay datos mapeados para guardar', 'warning');
-            return;
-        }
-
-        // Obtener categorías seleccionadas por concepto
-        let { categoriasSeleccionadas, sinSeleccionar } = obtenerCategoriasSeleccionadasDesdeTabla();
-        if (!Object.keys(categoriasSeleccionadas).length && estadoImportacion.categoriasPorConcepto) {
-            categoriasSeleccionadas = { ...estadoImportacion.categoriasPorConcepto };
-            const conceptosObjetivo = obtenerConceptosObjetivoImportacion();
-            sinSeleccionar = conceptosObjetivo.filter((key) => !categoriasSeleccionadas[key]);
-        }
-
-        // Validar que todas las categorías estén seleccionadas
-        if (sinSeleccionar.length > 0) {
-            showAlert('Por favor selecciona categoría para todos los conceptos', 'warning');
-            return;
-        }
-
-        persistencia.recordarCategorias(categoriasSeleccionadas, estadoImportacion.metaConceptosCategorias);
-
-        // Separar en gastos e ingresos con sus categorías
-        const datosGastos = [];
-        const datosIngresos = [];
-
-        const archivoOrigen = estadoImportacion.nombreArchivoOrigen
-            || estadoImportacion.archivoActual?.name
-            || estadoImportacion.archivoId
-            || 'importacion_bancaria';
-
-        const conceptosFiltrados = (estadoImportacion.conceptosSeleccionados && estadoImportacion.conceptosSeleccionados.length > 0)
-            ? estadoImportacion.datosMapados.filter(d => estadoImportacion.conceptosSeleccionados.includes(d.concepto || traducir('importacion.sinConcepto', 'Sin concepto')))
-            : estadoImportacion.datosMapados;
-
-        conceptosFiltrados.forEach(d => {
-            const concepto = d.concepto || traducir('importacion.sinConcepto', 'Sin concepto');
-            const conceptoKey = normalizarTexto(concepto) || 'sin-concepto';
-            const categoriaId = categoriasSeleccionadas[conceptoKey];
-
-            if (!categoriaId) {
-                console.warn(`⚠️ No hay categoría para concepto: ${concepto}`);
-                return; // Saltar este registro
-            }
-
-            const registro = {
-                fecha: fechaLocalISO(d.fecha || new Date()),
-                descripcion: d.concepto,
-                monto: d.importe,
-                categoria_id: categoriaId,
-                archivo_origen: archivoOrigen
-            };
-
-            if (d.tipo === 'gasto') {
-                datosGastos.push(registro);
-            } else if (d.tipo === 'ingreso') {
-                datosIngresos.push(registro);
-            }
-        });
-
-        console.debug(`📊 Guardando ${datosGastos.length} gastos y ${datosIngresos.length} ingresos`);
-
-        try {
-            const promesas = [];
-
-            // Guardar gastos
-            if (datosGastos.length > 0) {
-                promesas.push(
-                    fetch('/import/gasto_real', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ datos: datosGastos })
-                    })
-                );
-            }
-
-            // Guardar ingresos
-            if (datosIngresos.length > 0) {
-                promesas.push(
-                    fetch('/import/ingreso_real', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ datos: datosIngresos })
-                    })
-                );
-            }
-
-            const respuestas = await Promise.all(promesas);
-
-            let exitosos = 0;
-            let fallidos = 0;
-            let duplicados = 0;
-            let mensajeError = '';
-
-            for (const res of respuestas) {
-                const data = await res.json();
-                if (data.success) {
-                    exitosos += data.exitosos || 0;
-                    fallidos += data.fallidos || 0;
-                    duplicados += (data.duplicados || []).length;
-                } else {
-                    mensajeError = data.error || 'Error desconocido';
-                    fallidos += datosGastos.length + datosIngresos.length;
-                }
-            }
-
-            const total = exitosos + fallidos + duplicados;
-            let mensaje = `Guardados: ${exitosos}/${total} registros`;
-            if (duplicados > 0) mensaje += ` · ${duplicados} duplicado${duplicados > 1 ? 's' : ''} omitido${duplicados > 1 ? 's' : ''}`;
-
-            if (fallidos > 0) {
-                showAlert(`${mensaje}\nFallidos: ${fallidos}\n${mensajeError ? mensajeError : ''}`, 'warning');
-            } else if (duplicados > 0) {
-                if (typeof notifyInfo === 'function') notifyInfo(`⚠️ ${duplicados} movimiento${duplicados > 1 ? 's' : ''} duplicado${duplicados > 1 ? 's' : ''} detectado${duplicados > 1 ? 's' : ''} y omitido${duplicados > 1 ? 's' : ''}`);
-                showAlert(mensaje, 'success');
-            } else {
-                showAlert(mensaje, 'success');
-            }
-
-            console.debug(`✅ Importación completada: ${exitosos} exitosos, ${fallidos} fallidos`);
-
-            // Actualizar el resumen después de guardar
-            if (typeof cargarResumenPeriodos === 'function') {
-                cargarResumenPeriodos();
-            }
-
-        } catch (error) {
-            console.error('❌ Error guardando en BD:', error);
-            showAlert(`${error.message || error}`, 'error');
-        }
-    }
+    const guardarEnBaseDatos = () => categoriasPaso.guardarEnBaseDatos(estadoImportacion, { showAlert, persistencia });
 
     function mostrarSeccion(seccion) {
-        // Ocultar todas las secciones
-        const uploadSection = document.getElementById('uploadSection');
-        const mapeoSection = document.getElementById('mapeoSection');
-        const analisisSection = document.getElementById('analisisSection');
-        const archivosSection = document.getElementById('archivosSection');
-        const seleccionConceptosSection = document.getElementById('seleccionConceptosSection');
-        const seleccionCategoriasSection = document.getElementById('seleccionCategoriasSection');
-    
-        if (uploadSection) uploadSection.hidden = true;
-        if (mapeoSection) mapeoSection.hidden = true;
-        if (analisisSection) analisisSection.hidden = true;
-        if (archivosSection) archivosSection.hidden = true;
-        if (seleccionConceptosSection) seleccionConceptosSection.hidden = true;
-        if (seleccionCategoriasSection) seleccionCategoriasSection.hidden = true;
-
-        // Mostrar la sección solicitada
-        switch(seccion) {
-            case 'upload':
-                if (uploadSection) uploadSection.hidden = false;
-                break;
-            case 'mapeo':
-                if (mapeoSection) mapeoSection.hidden = false;
-                break;
-            case 'seleccionConceptos':
-                if (seleccionConceptosSection) seleccionConceptosSection.hidden = false;
-                break;
-            case 'seleccionCategorias':
-                if (seleccionCategoriasSection) seleccionCategoriasSection.hidden = false;
-                break;
-            case 'analisis':
-                if (analisisSection) analisisSection.hidden = false;
-                // Asegurar que los canvas están visibles
-                setTimeout(() => {
-                    window.dispatchEvent(new Event('resize'));
-                }, 100);
-                break;
-            case 'archivos':
-                if (archivosSection) archivosSection.hidden = false;
-                break;
-        }
-    
+        wizard.mostrar(seccion);
         // Guardar la sección actual para cuando se vuelva a abrir la pestaña
         estadoImportacion.seccionActual = seccion;
-        actualizarWizard(seccion);
         console.debug('📍 Sección guardada:', seccion);
     }
 
@@ -1767,7 +1296,7 @@
         document.getElementById('fileInput').value = '';
         const validacion = document.getElementById('validacionMapeo');
         if (validacion) validacion.hidden = true;
-        actualizarWizard('upload');
+        wizard.marcarPaso('upload');
         console.debug('✅ Importación reseteada');
     }
 

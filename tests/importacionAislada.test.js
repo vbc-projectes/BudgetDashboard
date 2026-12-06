@@ -21,6 +21,8 @@ function cargar() {
     window.eval([
         leer('public/js/userStorage.js'),
         leer('public/js/tabModules/importacion/importacion.persistencia.js'),
+        leer('public/js/tabModules/importacion/importacion.categorias.js'),
+        leer('public/js/tabModules/importacion/importacion.wizard.js'),
         leer('public/js/tabModules/importacion/importacion.core.js'),
         "window.otroScript = () => showAlert('Guardado', 'Título');",
         "window.globalesFiltradas = ['parseDate', 'mostrarSeccion', 'showInfoToast', 'estadoImportacion']" +

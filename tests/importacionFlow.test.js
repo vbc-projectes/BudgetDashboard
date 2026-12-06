@@ -120,6 +120,8 @@ describe('importacion bancaria full flow', () => {
         window.eval([
             fs.readFileSync(path.join(__dirname, '../public/js/userStorage.js'), 'utf8'),
             fs.readFileSync(path.join(__dirname, '../public/js/tabModules/importacion/importacion.persistencia.js'), 'utf8'),
+            fs.readFileSync(path.join(__dirname, '../public/js/tabModules/importacion/importacion.categorias.js'), 'utf8'),
+            fs.readFileSync(path.join(__dirname, '../public/js/tabModules/importacion/importacion.wizard.js'), 'utf8'),
             coreCode
         ].join('\n;\n'));
     });
@@ -201,6 +203,32 @@ describe('importacion bancaria full flow', () => {
             String(mensaje).includes('Guardados: 2/2 registros')
         );
         expect(successAlert).toBe(true);
+    });
+
+    test('ARQ-09: elegir una categoría en la tabla la deja en el estado; con todas, guardar no vuelve a pedirlas', async () => {
+        window.estadoImportacion.datosMapados = [
+            { fecha: new Date('2026-01-10T12:00:00Z'), concepto: 'Supermercado', importe: 54.2, tipo: 'gasto' }
+        ];
+        window.estadoImportacion.conceptosSeleccionados = [];
+        window.initImportacion();
+
+        window.document.getElementById('btnGuardarEnBD').click();
+        await flushAsync(20);
+        const select = window.document.querySelector('.categoria-select');
+        // Una sola categoría posible: ya viene elegida
+        expect(select.value).toBe('11');
+        select.value = '';
+        select.dispatchEvent(new window.Event('change', { bubbles: true }));
+        expect(window.estadoImportacion.categoriasPorConcepto).toEqual({});
+        select.value = '11';
+        select.dispatchEvent(new window.Event('change', { bubbles: true }));
+        expect(window.estadoImportacion.categoriasPorConcepto).toEqual({ supermercado: 11 });
+
+        window.estadoImportacion.guardarEnBdPendiente = false;
+        window.document.getElementById('btnGuardarEnBD').click();
+        await flushAsync(20);
+        expect(window.estadoImportacion.guardarEnBdPendiente).toBe(false);
+        expect(fetchMock.mock.calls.some(([url]) => url === '/import/gasto_real')).toBe(true);
     });
 
     test('BUG-40: el gráfico de evolución del saldo se genera (antes ReferenceError: t)', () => {
