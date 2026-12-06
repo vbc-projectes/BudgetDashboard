@@ -36,7 +36,13 @@ const gastosRealesService = new PuntualService('gastos_reales');
 const ingresosRealesService = new PuntualService('ingresos_reales');
 
 /**
- * Obtener todos los datos para las tablas del dashboard
+ * Filas de todas las tablas de movimientos para las pestañas (GET /dashboard).
+ * Cada tabla trae como mucho QUERY_LIMIT filas; las que llegan al límite se
+ * nombran en `_truncado` (BUG-22). Los gastos mensuales llevan
+ * `monto_ajustado` (importe de hoy con el IPC aplicado).
+ * @returns {Promise<{gastos_puntuales:Array, gastos_mensuales:Array, ingresos_puntuales:Array,
+ *   ingresos_mensuales:Array, impuestos_puntuales:Array, impuestos_mensuales:Array,
+ *   gastos_reales:Array, ingresos_reales:Array, cuenta_remunerada:Array, _truncado:string[]}>}
  */
 async function getDashboardData() {
     const hoy = new Date();
@@ -103,7 +109,8 @@ async function getDashboardData() {
 }
 
 /**
- * Obtener datos base para el dashboard real
+ * Movimientos reales (importados de extractos) para la vista «reales» (GET /dashboard-real).
+ * @returns {Promise<{gastos_reales:Array, ingresos_reales:Array, cuenta_remunerada:Array}>}
  */
 async function getDashboardRealData() {
     const [gastos_reales, ingresos_reales] = await Promise.all([
@@ -119,7 +126,10 @@ async function getDashboardRealData() {
 }
 
 /**
- * Obtener rango global de fechas para el dashboard
+ * Primera y última fecha con datos, para el selector de rango del panel
+ * (GET /dashboard-rango-fechas). Sin datos, el último año. Si hay registros
+ * abiertos ('9999-12'), el máximo llega al menos hasta hoy (BUG-36).
+ * @returns {Promise<{min:string, max:string}>} fechas YYYY-MM-DD
  */
 async function getDashboardRangoFechas() {
     const formatDateLocal = (date) => {
@@ -171,7 +181,20 @@ async function getDashboardRangoFechas() {
 }
 
 /**
- * Obtener ahorros mensuales
+ * Totales por mes (GET /ahorros-mes): la única fuente de los KPIs de Inicio,
+ * del panel y del widget. Los campos derivados los pone cerrarMes().
+ *
+ * Interés de la CR: simulación diaria para la cuenta principal (la vinculada
+ * a bolsa o la primera) y fórmula simple para las demás. Las operaciones de
+ * bolsa solo cuentan si no hay una CR vinculada (si la hay, ya mueven su saldo).
+ * @param {string} desde YYYY-MM-DD
+ * @param {string} hasta YYYY-MM-DD
+ * @param {number|string|null} [categoria_id] solo ingresos y gastos de esa categoría
+ * @returns {Promise<Array<{mes:string, ingresos:number, cuentas_remuneradas:number, gastos:number,
+ *   impuestos_ingresos:number, impuestos_otros:number, retencion_cr:number, dividendos:number,
+ *   dividendos_ret:number, ingresos_bolsa:number, gastos_bolsa:number, total_ingreso:number,
+ *   ingresos_netos:number, total_gastos:number, impuesto_renta:number, impuesto_otros:number,
+ *   ahorros:number}>>} un elemento por mes del rango
  */
 async function getAhorrosMes(desde, hasta, categoria_id = null) {
     if (!desde || !hasta) {
@@ -362,7 +385,12 @@ function cerrarMes(m) {
 }
 
 /**
- * Obtener ahorros mensuales usando ingresos/gastos reales
+ * Como getAhorrosMes, con los movimientos reales (importados) en lugar de los
+ * previstos (GET /ahorros-mes-real). CR, dividendos y bolsa son los mismos.
+ * @param {string} desde YYYY-MM-DD
+ * @param {string} hasta YYYY-MM-DD
+ * @param {number|string|null} [categoria_id]
+ * @returns {Promise<Array>} mismas filas que getAhorrosMes
  */
 async function getAhorrosMesReal(desde, hasta, categoria_id = null) {
     if (!desde || !hasta) {
@@ -446,7 +474,12 @@ async function getAhorrosMesReal(desde, hasta, categoria_id = null) {
 }
 
 /**
- * Obtener gastos e ingresos por categoría en un período
+ * Gastos e ingresos previstos del periodo, por nombre de categoría
+ * (GET /categorias-periodo). Los mensuales cuentan los meses de pago del
+ * periodo y los gastos, con su IPC.
+ * @param {string} desde YYYY-MM-DD
+ * @param {string} hasta YYYY-MM-DD
+ * @returns {Promise<{gastos:Object<string,number>, ingresos:Object<string,number>}>}
  */
 async function getCategoriasPeriodo(desde, hasta) {
     if (!desde || !hasta) {
@@ -533,7 +566,11 @@ async function getCategoriasPeriodo(desde, hasta) {
 }
 
 /**
- * Obtener gastos e ingresos reales por categoria en un periodo
+ * Gastos e ingresos reales (importados) del periodo, por categoría
+ * (GET /categorias-periodo-real).
+ * @param {string} desde YYYY-MM-DD
+ * @param {string} hasta YYYY-MM-DD
+ * @returns {Promise<{gastos:Object<string,number>, ingresos:Object<string,number>}>}
  */
 async function getCategoriasPeriodoReal(desde, hasta) {
     if (!desde || !hasta) {
@@ -565,7 +602,11 @@ async function getCategoriasPeriodoReal(desde, hasta) {
 }
 
 /**
- * Obtener gastos por categoría y mes
+ * Gasto previsto de cada mes, por categoría (GET /gastos-categoria-mes).
+ * Los impuestos propios (tablas impuestos_*) van en la categoría 'taxes'.
+ * @param {string} desde YYYY-MM-DD
+ * @param {string} hasta YYYY-MM-DD
+ * @returns {Promise<Object<string, Object<string,number>>>} { 'YYYY-MM': { categoría: importe } }
  */
 async function getGastosCategoriaMes(desde, hasta) {
     if (!desde || !hasta) {
@@ -642,7 +683,10 @@ async function getGastosCategoriaMes(desde, hasta) {
 }
 
 /**
- * Obtener gastos reales por categoria y mes
+ * Gasto real (importado) de cada mes, por categoría (GET /gastos-categoria-mes-real).
+ * @param {string} desde YYYY-MM-DD
+ * @param {string} hasta YYYY-MM-DD
+ * @returns {Promise<Object<string, Object<string,number>>>} { 'YYYY-MM': { categoría: importe } }
  */
 async function getGastosCategoriaMesReal(desde, hasta) {
     if (!desde || !hasta) {
@@ -670,6 +714,17 @@ async function getGastosCategoriaMesReal(desde, hasta) {
     return dataMesCat;
 }
 
+/**
+ * Presupuesto de cada categoría frente a su gasto (GET /dashboard/presupuestos).
+ * Con desde y hasta, el límite es limite_mensual × meses del rango; si no,
+ * el del mes indicado (o el actual). Los gastos mensuales cuentan sus meses
+ * de pago dentro del rango.
+ * @param {string} [mes]   YYYY-MM, si no hay rango
+ * @param {string} [desde] YYYY-MM-DD
+ * @param {string} [hasta] YYYY-MM-DD
+ * @returns {Promise<Array<{id:number, categoria_id:number, categoria:string, limite_mensual:number,
+ *   limite_periodo:number, num_meses:number, gasto_real:number, porcentaje:number, superado:boolean}>>}
+ */
 async function getPresupuestosConGasto(mes, desde, hasta) {
     // Resolve date range — prefer explicit desde/hasta, fall back to single month
     let desdeStr, hastaStr, desdesMes, hastasMes, numMeses;
@@ -760,6 +815,13 @@ async function getPresupuestosConGasto(mes, desde, hasta) {
     });
 }
 
+/**
+ * Categorías cuyo gasto del mes en curso supera en más de un 50 % su media
+ * de los meses anteriores (GET /dashboard/anomalias).
+ * @param {number} [meses=6] meses anteriores que forman la media
+ * @returns {Promise<Array<{categoria_id:number, categoria:string, gasto_actual:number,
+ *   promedio_mensual:number, desviacion_pct:number}>>} de mayor a menor desviación
+ */
 async function getAnomalias(meses = 6) {
     const hoy = new Date();
     const hoyMes = mesLocal(hoy);
@@ -856,6 +918,13 @@ async function getAnomalias(meses = 6) {
 // lectura; antes podía tardar hasta un minuto.
 const agregados = crearCache({ ttlMs: 60000, max: 200, sigueDatos: true });
 
+/**
+ * Envuelve una agregación con la caché de agregados: misma función y mismos
+ * argumentos devuelven el resultado guardado hasta la próxima escritura en la BD.
+ * @param {string} name nombre de la función (parte de la clave)
+ * @param {Function} fn
+ * @returns {Function}
+ */
 function conCache(name, fn) {
     return (...args) => agregados.memo(claveBd(name, JSON.stringify(args)), () => fn(...args));
 }

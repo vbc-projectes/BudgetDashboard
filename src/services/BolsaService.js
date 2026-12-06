@@ -39,6 +39,11 @@ class BolsaService {
 
     // ── Operaciones ────────────────────────────────────────────────────
 
+    /**
+     * Operaciones de compra y venta, de la más reciente a la más antigua.
+     * @param {number} [limit=500]
+     * @returns {Promise<Array>} filas de operaciones_bolsa
+     */
     async getOperaciones(limit = 500) {
         return await dbAll(db, `
             SELECT id, ticker, empresa, tipo, fecha, cantidad, precio_unitario, comision, notas, sector, tipo_activo, created_at
@@ -46,6 +51,14 @@ class BolsaService {
         `, [limit]);
     }
 
+    /**
+     * Da de alta una compra o venta. El ticker se guarda en mayúsculas. Si
+     * faltan sector o tipo de activo, se piden a Yahoo en segundo plano y se
+     * guardan cuando llegan (un fallo solo deja un aviso en el log).
+     * @param {{ticker:string, tipo:'compra'|'venta', fecha:string, cantidad:number, precio_unitario:number,
+     *   comision?:number, empresa?:string, notas?:string, sector?:string, tipo_activo?:string}} data
+     * @throws 400 si faltan datos o no son válidos
+     */
     async addOperacion(data) {
         const { empresa, tipo, fecha, cantidad, precio_unitario, comision, notas, sector, tipo_activo } = data;
         const normalizedTicker = validarOperacion(data);
@@ -85,6 +98,12 @@ class BolsaService {
         }
     }
 
+    /**
+     * Modifica una operación (mismos campos que addOperacion más `id`). Si a la
+     * fila le faltan sector o tipo de activo, se vuelven a pedir a Yahoo.
+     * @param {Object} data
+     * @throws 400 si falta el id o los datos no son válidos
+     */
     async updateOperacion(data) {
         const { id, empresa, tipo, fecha, cantidad, precio_unitario, comision, notas, sector, tipo_activo } = data;
         if (!id) throw badRequest('ID es requerido');
@@ -123,6 +142,10 @@ class BolsaService {
         }
     }
 
+    /**
+     * @param {number} id
+     * @throws 400 si falta el id
+     */
     async deleteOperacion(id) {
         if (!id) throw badRequest('ID es requerido');
         await dbRun(db, `DELETE FROM operaciones_bolsa WHERE id = ?`, [id]);
@@ -130,6 +153,11 @@ class BolsaService {
 
     // ── Dividendos ─────────────────────────────────────────────────────
 
+    /**
+     * Dividendos cobrados, del más reciente al más antiguo.
+     * @param {number} [limit=500]
+     * @returns {Promise<Array>} filas de dividendos
+     */
     async getDividendos(limit = 500) {
         return await dbAll(db, `
             SELECT id, ticker, empresa, fecha, importe_bruto, retencion, notas, source, importe_por_accion, created_at
@@ -137,6 +165,10 @@ class BolsaService {
         `, [limit]);
     }
 
+    /**
+     * @param {{ticker:string, fecha:string, importe_bruto:number, retencion?:number, empresa?:string, notas?:string}} data
+     * @throws 400 si faltan datos o el importe no es un número
+     */
     async addDividendo(data) {
         const { empresa, fecha, importe_bruto, retencion, notas } = data;
         const normalizedTicker = validarDividendo(data);
@@ -153,6 +185,10 @@ class BolsaService {
         );
     }
 
+    /**
+     * @param {Object} data mismos campos que addDividendo más `id`
+     * @throws 400 si falta el id o los datos no son válidos
+     */
     async updateDividendo(data) {
         const { id, empresa, fecha, importe_bruto, retencion, notas } = data;
         if (!id) throw badRequest('ID es requerido');
@@ -163,21 +199,25 @@ class BolsaService {
         );
     }
 
+    /**
+     * @param {number} id
+     * @throws 400 si falta el id
+     */
     async deleteDividendo(id) {
         if (!id) throw badRequest('ID es requerido');
         await dbRun(db, `DELETE FROM dividendos WHERE id = ?`, [id]);
     }
 
     // ── Posiciones (cartera actual) ────────────────────────────────────
-    /**
-     * Calcula la posición actual por ticker a partir de las operaciones.
-     * Usa coste medio ponderado (weighted average cost): en ventas se reduce la base
-     * de coste proporcionalmente al precio medio actual, no al precio de venta.
-     * Returns array of { ticker, empresa, cantidad, coste_total, precio_medio, dividendos_netos }
-     */
 
-    // ── Private: replay all operations to compute weighted-avg positions ─────
-    // Used by getPosiciones() and getResumen() to avoid duplicating the loop.
+    /**
+     * Recorre todas las operaciones en orden y calcula la posición de cada
+     * ticker con coste medio ponderado: una venta reduce la base de coste en
+     * proporción al precio medio, no al de venta, y su diferencia es ganancia
+     * realizada. Lo usan getPosiciones() y getResumen().
+     * @private
+     * @returns {Promise<{map:Object, posicionesAbiertas:Array, divMap:Object}>}
+     */
     async _replayOperaciones() {
         const operaciones = await dbAll(db, `
             SELECT ticker, empresa, tipo, cantidad, precio_unitario, comision, fecha, sector, tipo_activo
@@ -246,6 +286,12 @@ class BolsaService {
         return { map, posicionesAbiertas, divMap };
     }
 
+    /**
+     * Posiciones abiertas (cantidad > 0).
+     * @returns {Promise<Array<{ticker:string, empresa:string, cantidad:number, coste_total:number,
+     *   precio_medio:number, comisiones:number, dividendos_netos:number, primera_compra:string,
+     *   dias_en_posicion:number, sector:string|null, tipo_activo:string|null}>>}
+     */
     async getPosiciones() {
         const { posicionesAbiertas } = await this._replayOperaciones();
         return posicionesAbiertas;
@@ -269,6 +315,14 @@ class BolsaService {
     }
 
     // ── Resumen global ─────────────────────────────────────────────────
+
+    /**
+     * Totales de la cartera (GET /bolsa/resumen). total_invertido es el coste
+     * de las posiciones abiertas; capital_total_desplegado, todo lo comprado.
+     * @returns {Promise<{posiciones:Array, total_invertido:number, total_dividendos:number,
+     *   total_comisiones:number, ganancia_realizada:number, capital_total_desplegado:number,
+     *   num_operaciones:number, num_posiciones:number}>}
+     */
     async getResumen() {
         const { map, posicionesAbiertas } = await this._replayOperaciones();
 
