@@ -119,23 +119,28 @@ const USER_ICON_OPTIONS = [
     { value: '🧟', label: 'Zombi' },
 ];
 
-const AVATAR_COLORS = [
-    '#16532e','#1a4e8b','#6b1b8b','#8b3a0e',
-    '#0e6b6b','#8b1a3a','#3a6b0e','#6b5a0e',
-    '#1a3a8b','#5a1a8b','#8b1a6b','#0e4e6b',
-];
-
-// Helper i18n para users-window (gestorIdiomas puede no estar disponible en unit tests)
-// Renderiza el interior de un avatar: emoji o icono FA legacy
-// SEG-03: el icono viene del perfil (editable por API); nunca se inserta sin escapar.
-function _renderAvatarInner(icon, size) {
-    if (typeof icon !== 'string' || !icon) icon = DEFAULT_USER_ICON;
-    const fontSize = /^[\d.]+rem$/.test(size || '') ? size : '3.2rem';
-    if (/^fa-[a-z0-9-]+$/.test(icon)) {
-        return '<i class="fas ' + icon + '" style="font-size:' + fontSize + ';color:#fff;"></i>';
-    }
-    return '<span style="font-size:' + fontSize + ';line-height:1;display:block;text-align:center;">' + window.TabTextUtils.escapeHtml(icon) + '</span>';
+// Colores de avatar: --avatar-1 … --avatar-12 en styles/00-tokens.css. Se
+// aplican con data-color (js/ui/componentes.js), no con un atributo style.
+const N_COLORES_AVATAR = 12;
+function _colorAvatar(idx) {
+    return 'var(--avatar-' + ((Number(idx) || 0) % N_COLORES_AVATAR + 1) + ')';
 }
+
+// Renderiza el interior de un avatar: emoji o icono FA legacy.
+// tam: 'grande' (selector de perfil), 'pin', 'opcion' (selector de icono) o 'fila'.
+// SEG-03: el icono viene del perfil (editable por API); nunca se inserta sin escapar.
+const TAMANOS_AVATAR = ['grande', 'pin', 'opcion', 'fila'];
+function _renderAvatarInner(icon, tam) {
+    if (typeof icon !== 'string' || !icon) icon = DEFAULT_USER_ICON;
+    const clase = 'nf-avatar-icono nf-avatar-icono--' + (TAMANOS_AVATAR.includes(tam) ? tam : 'grande');
+    if (/^fa-[a-z0-9-]+$/.test(icon)) {
+        return '<i class="fas ' + icon + ' ' + clase + '"></i>';
+    }
+    return '<span class="' + clase + '">' + window.TabTextUtils.escapeHtml(icon) + '</span>';
+}
+
+// Capa "✏️" que aparece al pasar por encima del avatar de una fila
+const PISTA_CAMBIAR_AVATAR = '<div class="nf-av-pick-hint" aria-hidden="true">✏️</div>';
 
 function setMaximizeButtonState(isMaximized) {
     const maximizeBtn = document.getElementById('windowMaximizeBtn');
@@ -161,19 +166,19 @@ async function initWindowControls() {
 
     if (!titlebar || !minimizeBtn || !maximizeBtn || !closeBtn) return;
     if (!api || !api.windowMinimize || !api.windowMaximizeToggle || !api.windowClose) {
-        titlebar.style.display = 'none';
+        titlebar.hidden = true;
         document.body.classList.add('no-titlebar');
         return;
     }
 
     if (api.platform === 'darwin') {
-        titlebar.style.display = 'none';
+        titlebar.hidden = true;
         document.body.classList.add('no-titlebar');
         return;
     }
 
     // Show titlebar for Electron on Windows / Linux
-    titlebar.style.display = '';
+    titlebar.hidden = false;
 
     minimizeBtn.addEventListener('click', async () => {
         try {
@@ -258,21 +263,21 @@ let _nfProfiles = {};   // { name: { icon, hasPin, colorIdx } }
 function toggleUserOverlay(show) {
     const overlay = document.getElementById('userOverlay');
     if (!overlay) return;
-    overlay.classList.toggle('hidden', !show);
+    overlay.hidden = !show;
     if (show) _nfShowScreen('nfPickerScreen');
 }
 
 function _nfShowScreen(id) {
     ['nfPickerScreen', 'nfPinScreen', 'nfManageScreen'].forEach(function (sid) {
         const el = document.getElementById(sid);
-        if (el) el.classList.toggle('hidden', sid !== id);
+        if (el) el.hidden = sid !== id;
     });
 }
 
 async function _nfRenderPicker() {
     const grid = document.getElementById('nfProfilesGrid');
     if (!grid) return;
-    grid.innerHTML = '<p style="color:#666;font-size:0.9rem;">' + traducir('usuarios.cargandoUsuarios', 'Cargando...') + '</p>';
+    grid.innerHTML = '<p class="nf-mensaje">' + traducir('usuarios.cargandoUsuarios', 'Cargando...') + '</p>';
     try {
         const result = await getUserAPI().listUsers();
         const users  = result?.users || [];
@@ -283,24 +288,23 @@ async function _nfRenderPicker() {
                 _nfProfiles[name] = {
                     icon:     r?.profile?.icon    || DEFAULT_USER_ICON,
                     hasPin:   !!r?.profile?.hasPin,
-                    colorIdx: idx % AVATAR_COLORS.length,
+                    colorIdx: idx % N_COLORES_AVATAR,
                 };
             } catch (_) {
-                _nfProfiles[name] = { icon: DEFAULT_USER_ICON, hasPin: false, colorIdx: idx % AVATAR_COLORS.length };
+                _nfProfiles[name] = { icon: DEFAULT_USER_ICON, hasPin: false, colorIdx: idx % N_COLORES_AVATAR };
             }
         }));
 
         grid.innerHTML = users.map(function (name) {
             const p   = _nfProfiles[name];
-            const col = AVATAR_COLORS[p.colorIdx];
             return '<button class="nf-profile-card" data-user="' + name + '" tabindex="0">' +
-                '<div class="nf-profile-avatar" style="background:' + col + ';position:relative;">' +
-                _renderAvatarInner(p.icon, '3.2rem') +
-                (p.hasPin ? '<span style="position:absolute;bottom:5px;right:5px;font-size:0.75rem;">🔒</span>' : '') +
+                '<div class="nf-profile-avatar" data-color="' + _colorAvatar(p.colorIdx) + '">' +
+                _renderAvatarInner(p.icon, 'grande') +
+                (p.hasPin ? '<span class="nf-avatar-candado" aria-label="PIN">🔒</span>' : '') +
                 '</div>' +
                 '<span class="nf-profile-name">' + name + '</span>' +
                 '</button>';
-        }).join('') || '<p style="color:#666;font-size:0.9rem;">' + traducir('usuarios.sinUsuarios', 'No hay usuarios. Crea uno desde "Gestionar perfiles".') + '</p>';
+        }).join('') || '<p class="nf-mensaje">' + traducir('usuarios.sinUsuarios', 'No hay usuarios. Crea uno desde "Gestionar perfiles".') + '</p>';
 
         grid.querySelectorAll('.nf-profile-card').forEach(function (card) {
             card.addEventListener('click', function () { _nfOnCardClick(card.dataset.user); });
@@ -309,7 +313,7 @@ async function _nfRenderPicker() {
             });
         });
     } catch (err) {
-        grid.innerHTML = '<p style="color:#e87c03;">Error cargando usuarios</p>';
+        grid.innerHTML = '<p class="nf-mensaje nf-mensaje--error">Error cargando usuarios</p>';
     }
 }
 
@@ -330,9 +334,9 @@ function _nfShowPinScreen(name, icon, colorIdx) {
     const avatar = document.getElementById('nfPinAvatar');
     const nameEl = document.getElementById('nfPinName');
     const errEl  = document.getElementById('nfPinError');
-    if (avatar) { avatar.style.background = AVATAR_COLORS[colorIdx % AVATAR_COLORS.length]; avatar.innerHTML = _renderAvatarInner(icon, '2.8rem'); }
+    if (avatar) { avatar.dataset.color = _colorAvatar(colorIdx); avatar.innerHTML = _renderAvatarInner(icon, 'pin'); }
     if (nameEl) nameEl.textContent = name;
-    if (errEl)  errEl.classList.add('hidden');
+    if (errEl)  errEl.hidden = true;
     _nfUpdateDots();
     _nfShowScreen('nfPinScreen');
 }
@@ -366,8 +370,8 @@ async function _nfVerifyPin() {
         } else {
             const errEl  = document.getElementById('nfPinError');
             const dotsEl = document.getElementById('nfPinDots');
-            if (errEl)  errEl.classList.remove('hidden');
-            if (dotsEl) { dotsEl.style.animation = 'pinShake 0.4s ease'; setTimeout(function () { dotsEl.style.animation = ''; }, 420); }
+            if (errEl)  errEl.hidden = false;
+            if (dotsEl) { dotsEl.classList.add('is-agitando'); setTimeout(function () { dotsEl.classList.remove('is-agitando'); }, 420); }
             setTimeout(function () { _pin.value = ''; _nfUpdateDots(); }, 620);
         }
     }
@@ -382,28 +386,21 @@ async function _nfRenderManage() {
         const users  = result?.users || [];
 
         listEl.innerHTML = users.map(function (name, idx) {
-            const p   = _nfProfiles[name] || { icon: DEFAULT_USER_ICON, hasPin: false, colorIdx: idx % AVATAR_COLORS.length };
-            const col = AVATAR_COLORS[p.colorIdx % AVATAR_COLORS.length];
+            const p   = _nfProfiles[name] || { icon: DEFAULT_USER_ICON, hasPin: false, colorIdx: idx % N_COLORES_AVATAR };
             return '<div class="nf-manage-item" data-manage-name="' + name + '">' +
-                '<div class="nf-manage-item-avatar nf-av-pick" style="background:' + col + ';cursor:pointer;position:relative;" ' +
+                '<div class="nf-manage-item-avatar nf-av-pick" data-color="' + _colorAvatar(p.colorIdx) + '" ' +
                 'title="Cambiar avatar" data-pick-user="' + name + '">' +
-                _renderAvatarInner(p.icon, '1.4rem') +
-                '<div class="nf-av-pick-hint" style="position:absolute;inset:0;border-radius:6px;' +
-                'background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;' +
-                'opacity:0;transition:opacity 0.12s;font-size:1rem;pointer-events:none;">✏️</div>' +
+                _renderAvatarInner(p.icon, 'fila') + PISTA_CAMBIAR_AVATAR +
                 '</div>' +
                 '<span class="nf-manage-item-name">' + name + '</span>' +
                 '<div class="nf-manage-item-actions">' +
                 '<button class="nf-pin-btn' + (p.hasPin ? ' has-pin' : '') + '" data-manage-user="' + name + '">' +
                 (p.hasPin ? traducir('usuarios.quitarPIN','🔒 Quitar PIN') : traducir('usuarios.anadirPIN','+ PIN')) + '</button>' +
                 '</div></div>';
-        }).join('') || '<p style="color:#666;font-size:0.9rem;">' + traducir('usuarios.sinUsuarios','Sin usuarios.') + '</p>';
+        }).join('') || '<p class="nf-mensaje">' + traducir('usuarios.sinUsuarios','Sin usuarios.') + '</p>';
 
         // Avatar clickable → abre selector de icono
         listEl.querySelectorAll('.nf-av-pick').forEach(function (av) {
-            const hint = av.querySelector('.nf-av-pick-hint');
-            av.addEventListener('mouseenter', function () { if (hint) hint.style.opacity = '1'; });
-            av.addEventListener('mouseleave', function () { if (hint) hint.style.opacity = '0'; });
             av.addEventListener('click', function (e) {
                 e.stopPropagation();
                 _nfShowIconPicker(av.dataset.pickUser, av);
@@ -422,7 +419,7 @@ async function _nfRenderManage() {
             });
         });
     } catch (err) {
-        listEl.innerHTML = '<p style="color:#e87c03;">Error cargando usuarios</p>';
+        listEl.innerHTML = '<p class="nf-mensaje nf-mensaje--error">Error cargando usuarios</p>';
     }
 }
 
@@ -443,43 +440,23 @@ function _nfShowIconPicker(userName, triggerEl) {
     var picker = document.createElement('div');
     picker.id = '_nfIconPicker';
     picker.dataset.user = userName;
-    picker.style.cssText =
-        'padding:10px 8px 12px;width:100%;box-sizing:border-box;overflow:hidden;' +
-        'background:rgba(255,255,255,0.04);' +
-        'border-top:1px solid rgba(255,255,255,0.08);' +
-        'border-radius:0 0 8px 8px;';
+    picker.className = 'nf-icon-picker';
 
     var label = document.createElement('p');
     label.textContent = traducir('usuarios.eligeAvatar', 'Elige un avatar');
-    label.style.cssText =
-        'margin:0 0 8px;font-size:0.7rem;font-weight:700;text-transform:uppercase;' +
-        'letter-spacing:.06em;color:rgba(255,255,255,0.4);';
+    label.className = 'nf-icon-picker__rotulo';
     picker.appendChild(label);
 
     var grid = document.createElement('div');
-    grid.style.cssText =
-        'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;box-sizing:border-box;';
+    grid.className = 'nf-icon-picker__rejilla';
 
     USER_ICON_OPTIONS.forEach(function (opt) {
         var b = document.createElement('button');
-        var isSel = opt.value === currentIcon;
+        b.type = 'button';
+        b.className = 'nf-icon-opcion' + (opt.value === currentIcon ? ' is-seleccionada' : '');
         b.title = opt.label;
-        b.style.cssText =
-            'height:62px;width:100%;box-sizing:border-box;border-radius:10px;cursor:pointer;' +
-            'display:flex;align-items:center;justify-content:center;font-size:1.9rem;' +
-            'transition:transform 0.1s,background 0.1s;' +
-            'border:2px solid ' + (isSel ? 'var(--primary,#16a34a)' : 'transparent') + ';' +
-            'background:' + (isSel ? 'rgba(22,163,74,0.2)' : 'rgba(255,255,255,0.06)') + ';';
-        b.innerHTML = _renderAvatarInner(opt.value, '1.9rem');
+        b.innerHTML = _renderAvatarInner(opt.value, 'opcion');
 
-        b.addEventListener('mouseenter', function () {
-            b.style.transform = 'scale(1.1)';
-            if (!isSel) b.style.background = 'rgba(255,255,255,0.14)';
-        });
-        b.addEventListener('mouseleave', function () {
-            b.style.transform = '';
-            if (!isSel) b.style.background = 'rgba(255,255,255,0.06)';
-        });
         b.addEventListener('click', async function (e) {
             e.stopPropagation();
             try {
@@ -488,10 +465,7 @@ function _nfShowIconPicker(userName, triggerEl) {
                 // Actualizar avatar en la fila
                 var av = item.querySelector('.nf-av-pick');
                 if (av) {
-                    av.innerHTML = _renderAvatarInner(opt.value, '1.4rem') +
-                        '<div class="nf-av-pick-hint" style="position:absolute;inset:0;border-radius:6px;' +
-                        'background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;' +
-                        'opacity:0;transition:opacity 0.12s;font-size:1rem;pointer-events:none;">✏️</div>';
+                    av.innerHTML = _renderAvatarInner(opt.value, 'fila') + PISTA_CAMBIAR_AVATAR;
                 }
                 picker.remove();
                 if (typeof notifySuccess === 'function') notifySuccess(traducir('usuarios.avatarActualizado','Avatar actualizado'));
@@ -504,7 +478,8 @@ function _nfShowIconPicker(userName, triggerEl) {
     item.after(picker);
 }
 
-function _nfRemovePin(name, btn) {
+// Formulario de PIN bajo la fila de un perfil (poner o quitar PIN)
+function _nfFormularioPin({ aviso = '', textoBoton, claseBoton }) {
     const existing = document.getElementById('_nfPinSetup');
     if (existing) existing.remove();
 
@@ -512,10 +487,15 @@ function _nfRemovePin(name, btn) {
     form.id = '_nfPinSetup';
     form.className = 'nf-pin-setup-form';
     form.innerHTML =
-        '<span style="color:#e87c03;font-size:0.8rem;white-space:nowrap;">Confirma tu PIN actual:</span>' +
-        '<input type="password" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="4 dígitos" class="nf-input" style="max-width:110px;" id="_nfPinInput"/>' +
-        '<button class="nf-pin-btn has-pin" style="font-size:0.8rem;padding:5px 12px;" id="_nfPinSave">Eliminar</button>' +
-        '<button style="background:transparent;border:none;color:#777;cursor:pointer;font-size:0.8rem;" id="_nfPinCancel">✕</button>';
+        (aviso ? '<span class="nf-pin-aviso">' + aviso + '</span>' : '') +
+        '<input type="password" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="4 dígitos" class="nf-input nf-input--pin" id="_nfPinInput"/>' +
+        '<button type="button" class="' + claseBoton + ' nf-pin-guardar" id="_nfPinSave">' + textoBoton + '</button>' +
+        '<button type="button" class="nf-pin-cancelar" id="_nfPinCancel" aria-label="Cancelar">✕</button>';
+    return form;
+}
+
+function _nfRemovePin(name, btn) {
+    const form = _nfFormularioPin({ aviso: 'Confirma tu PIN actual:', textoBoton: 'Eliminar', claseBoton: 'nf-pin-btn has-pin' });
 
     btn.closest('.nf-manage-item').after(form);
     document.getElementById('_nfPinInput').focus();
@@ -534,7 +514,7 @@ function _nfRemovePin(name, btn) {
             } catch (err) {
                 if (!_esPinIncorrecto(err)) throw err;
                 const inp = document.getElementById('_nfPinInput');
-                if (inp) { inp.value = ''; inp.style.borderColor = '#e87c03'; inp.placeholder = 'PIN incorrecto'; inp.focus(); }
+                if (inp) { inp.value = ''; inp.classList.add('is-error'); inp.placeholder = 'PIN incorrecto'; inp.focus(); }
                 return;
             }
             if (_nfProfiles[name]) _nfProfiles[name].hasPin = false;
@@ -547,16 +527,7 @@ function _nfRemovePin(name, btn) {
 }
 
 function _nfShowPinSetup(name, btn) {
-    const existing = document.getElementById('_nfPinSetup');
-    if (existing) existing.remove();
-
-    const form = document.createElement('div');
-    form.id = '_nfPinSetup';
-    form.className = 'nf-pin-setup-form';
-    form.innerHTML =
-        '<input type="password" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="4 dígitos" class="nf-input" style="max-width:120px;" id="_nfPinInput"/>' +
-        '<button class="btn-primary" style="font-size:0.8rem;padding:5px 12px;" id="_nfPinSave">Guardar</button>' +
-        '<button style="background:transparent;border:none;color:#777;cursor:pointer;font-size:0.8rem;" id="_nfPinCancel">✕</button>';
+    const form = _nfFormularioPin({ textoBoton: 'Guardar', claseBoton: 'btn-primary' });
 
     btn.closest('.nf-manage-item').after(form);
     document.getElementById('_nfPinInput').focus();
@@ -583,7 +554,7 @@ function toggleMetricsOverlay(show) {
     const overlay = document.getElementById('metricsInfoOverlay');
     if (!overlay) return;
 
-    overlay.classList.toggle('hidden', !show);
+    overlay.hidden = !show;
     overlay.setAttribute('aria-hidden', show ? 'false' : 'true');
     if (show) {
         const closeBtn = document.getElementById('metricsInfoCloseBtn');
@@ -618,7 +589,7 @@ function initMetricsInfoPanel() {
     });
 
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !overlay.classList.contains('hidden')) {
+        if (event.key === 'Escape' && !overlay.hidden) {
             toggleMetricsOverlay(false);
             trigger.focus();
         }
@@ -688,7 +659,7 @@ async function initUserSelection() {
     // Teclado físico en pantalla PIN
     document.addEventListener('keydown', function (e) {
         const ps = document.getElementById('nfPinScreen');
-        if (!ps || ps.classList.contains('hidden')) return;
+        if (!ps || ps.hidden) return;
         if (/^[0-9]$/.test(e.key)) _nfHandlePinKey(e.key);
         if (e.key === 'Backspace') _nfHandlePinKey('del');
     });
@@ -736,7 +707,7 @@ async function initUserSelection() {
     window.addEventListener('dbe:auth-required', function () {
         if (switchingUser) return;
         const overlay = document.getElementById('userOverlay');
-        if (overlay && !overlay.classList.contains('hidden')) return;
+        if (overlay && !overlay.hidden) return;
         activeUser = null;
         _nfRenderPicker();
         toggleUserOverlay(true);

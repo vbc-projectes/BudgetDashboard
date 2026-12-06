@@ -29,17 +29,17 @@
     </div>
 
     <!-- SECCIÓN 1: Carga de archivo -->
-    <div id="uploadSection" class="card card-upload display-none">
+    <div id="uploadSection" class="card card-upload" hidden>
       <h3 data-i18n="importacion.titulo">Importar Movimientos Bancarios</h3>
       <p data-i18n="importacion.descripcion">Sube un archivo Excel con tus movimientos bancarios</p>
       
       <div class="upload-area" id="uploadArea">
         <i class="fas fa-cloud-upload-alt"></i>
         <p data-i18n="importacion.arrastrarArchivo">Arrastra aquí tu archivo Excel o haz clic para seleccionar</p>
-        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="display-none">
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
       </div>
 
-      <div id="fileProgress" class="display-none mt-15">
+      <div id="fileProgress" class="mt-15" hidden>
         <div class="progress-bar">
           <div id="progressFill" class="progress-fill"></div>
         </div>
@@ -54,7 +54,7 @@
     </div>
 
     <!-- SECCIÓN 2: Detección y mapeo de columnas -->
-    <div id="mapeoSection" class="card display-none">
+    <div id="mapeoSection" class="card" hidden>
       <h3 data-i18n="importacion.mapeoColumnas">Mapeo de Columnas</h3>
       <p data-i18n="importacion.detectadoCampos">Se detectaron los siguientes campos. Por favor, confirma cuál es cada uno:</p>
 
@@ -128,7 +128,7 @@
         <p class="font-size-11 color-secondary mt-10" id="previewInfo"></p>
       </div>
 
-      <div id="validacionMapeo" class="import-validation display-none mt-15">
+      <div id="validacionMapeo" class="import-validation mt-15" hidden>
         <div class="validation-stats">
           <div class="validation-card"><span data-i18n="importacion.totalFilas">Total</span><strong id="validacionTotal">0</strong></div>
           <div class="validation-card ok"><span data-i18n="importacion.validas">Válidas</span><strong id="validacionValidas">0</strong></div>
@@ -161,7 +161,7 @@
     </div>
 
     <!-- SECCIÓN 2.5: Selección de Conceptos -->
-    <div id="seleccionConceptosSection" class="card display-none">
+    <div id="seleccionConceptosSection" class="card" hidden>
       <h3 data-i18n="importacion.seleccionConceptos">Seleccionar Conceptos</h3>
       <p data-i18n="importacion.descripcionSeleccion">Selecciona los conceptos que deseas incluir en el análisis</p>
 
@@ -194,7 +194,7 @@
     </div>
 
     <!-- SECCIÓN 2.7: Selección de Categorías -->
-    <div id="seleccionCategoriasSection" class="card display-none">
+    <div id="seleccionCategoriasSection" class="card" hidden>
       <h3 data-i18n="importacion.seleccionCategorias">Seleccionar Categorías</h3>
       <p data-i18n="importacion.descripcionCategorias">Asigna categoría a cada concepto/movimiento</p>
 
@@ -233,7 +233,7 @@
     </div>
 
     <!-- SECCIÓN 3: Análisis y Gráficos -->
-    <div id="analisisSection" class="card display-none">
+    <div id="analisisSection" class="card" hidden>
       <h3 data-i18n="importacion.analisisMovimientos">Análisis de Movimientos</h3>
       
       <div class="analisis-controls">
@@ -255,7 +255,7 @@
         <div class="analisis-kpi"><span data-i18n="importacion.movimientos">Movimientos</span><strong id="kpiImportacionMovimientos">0</strong></div>
       </div>
 
-      <div id="analisisLoading" class="analisis-loading display-none" aria-live="polite">
+      <div id="analisisLoading" class="analisis-loading" hidden aria-live="polite">
         <div class="loading-shimmer"></div>
         <p data-i18n="importacion.procesando">Procesando datos...</p>
       </div>

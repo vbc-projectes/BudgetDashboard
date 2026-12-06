@@ -78,7 +78,7 @@
             dashboardContainer.classList.toggle('is-loading', !!isLoading);
         }
         if (loader) {
-            loader.classList.toggle('hidden', !isLoading);
+            loader.hidden = !isLoading;
         }
     }
 

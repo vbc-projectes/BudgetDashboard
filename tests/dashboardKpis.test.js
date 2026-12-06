@@ -12,7 +12,7 @@ const IDS = ['Ingresos', 'Gastos', 'Ahorros', 'Neto', 'Ratio', 'PeriodoIngresos'
 let window;
 beforeEach(() => {
     ({ window } = new JSDOM(`<!doctype html><body>${IDS.map(id => `<span id="dashKpi${id}"></span>`).join('')}
-        <div id="dashboard"></div><div id="dashboardLoader" class="hidden"></div></body>`, { runScripts: 'outside-only' }));
+        <div id="dashboard"></div><div id="dashboardLoader" hidden></div></body>`, { runScripts: 'outside-only' }));
     window.traducir = (k, f) => f;
     window.eval(leer('public/js/main/moneda.js'));
     ['utils/dashboardCoreUtils', 'dashboard/dashboard.data', 'dashboard/dashboard.kpis']
@@ -48,10 +48,10 @@ test('sin comparativa: texto base y deltas neutros', () => {
 test('estado de carga: muestra y oculta el loader', () => {
     const loader = window.document.getElementById('dashboardLoader');
     window.DashboardKpis.setDashboardLoadingState(true);
-    expect(loader.classList.contains('hidden')).toBe(false);
+    expect(loader.hidden).toBe(false);
     expect(window.document.getElementById('dashboard').classList.contains('is-loading')).toBe(true);
     window.DashboardKpis.setDashboardLoadingState(false);
-    expect(loader.classList.contains('hidden')).toBe(true);
+    expect(loader.hidden).toBe(true);
 });
 
 test('media y desviación muestral ignoran NaN', () => {

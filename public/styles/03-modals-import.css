@@ -177,6 +177,10 @@
     background: var(--gradient-info);
 }
 
+.toast-tema {
+    background: var(--gradient-primary);
+}
+
 
 
 /* ==================== ESTILOS IMPORTACIÓN BANCARIA ==================== */
@@ -910,52 +914,3 @@
         grid-template-columns: 1fr;
     }
 }
-
-/* ==================== CLASES UTILITARIAS ==================== */
-.mb-8 {
-    margin-bottom: 8px;
-}
-
-.mb-15 {
-    margin-bottom: 15px;
-}
-
-.mt-5 {
-    margin-top: 5px;
-}
-
-.mt-10 {
-    margin-top: 10px;
-}
-
-.mt-15 {
-    margin-top: 15px;
-}
-
-.mr-10 {
-    margin-right: 10px;
-}
-
-.text-center {
-    text-align: center;
-}
-
-.w-120 {
-    width: 120px;
-}
-
-.w-150 {
-    width: 150px;
-}
-
-.display-none {
-    display: none;
-}
-
-.flex-gap-8 {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-}
-

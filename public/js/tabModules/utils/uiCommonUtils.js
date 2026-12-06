@@ -32,9 +32,9 @@
         botones.forEach(btn => {
             btn.addEventListener('click', () => {
                 botones.forEach(b => b.classList.remove('active'));
-                paneles.forEach(p => { p.style.display = 'none'; });
+                paneles.forEach(p => { p.hidden = true; });
                 btn.classList.add('active');
-                document.getElementById(btn.dataset.target).style.display = 'block';
+                document.getElementById(btn.dataset.target).hidden = false;
             });
         });
         if (botones.length > 0) botones[0].classList.add('active');

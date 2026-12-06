@@ -150,7 +150,7 @@ function initCategorias() {
                 });
 
                 if (res.ok) {
-                    tr.style.animation = 'slideOut 0.3s ease forwards';
+                    tr.classList.add('is-saliendo');
                     setTimeout(() => cargarCategorias(), 300);
                 } else {
                     const errorData = await res.json().catch(() => ({ error: 'Error desconocido' }));

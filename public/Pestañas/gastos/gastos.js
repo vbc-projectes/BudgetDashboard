@@ -226,7 +226,7 @@ function initGastos() {
     
     if (chkFraccionar && inputPartes && partesWrap) {
         const setVisible = (visible) => {
-            partesWrap.classList.toggle('is-hidden', !visible);
+            partesWrap.hidden = !visible;
             inputPartes.disabled = !visible;
             inputPartes.setAttribute('aria-hidden', visible ? 'false' : 'true');
             if (fraccionarControl) {

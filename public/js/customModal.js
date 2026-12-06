@@ -36,7 +36,7 @@ window.showToast = function(message, type = 'info', duration = 2600) {
 
     const container = ensureToastContainer();
     const toast = document.createElement('div');
-    const safeType = ['success', 'error', 'warning', 'info'].includes(type) ? type : 'info';
+    const safeType = ['success', 'error', 'warning', 'info', 'tema'].includes(type) ? type : 'info';
     toast.className = `toast toast-${safeType}`;
     toast.setAttribute('role', safeType === 'error' ? 'alert' : 'status');
     toast.setAttribute('aria-live', safeType === 'error' ? 'assertive' : 'polite');
@@ -45,7 +45,8 @@ window.showToast = function(message, type = 'info', duration = 2600) {
         success: 'fa-circle-check',
         error: 'fa-circle-xmark',
         warning: 'fa-triangle-exclamation',
-        info: 'fa-circle-info'
+        info: 'fa-circle-info',
+        tema: 'fa-palette'
     };
 
     toast.innerHTML = `
@@ -126,7 +127,7 @@ window.showAlert = function(message, title = 'Información') {
         modalTitle.textContent = title;
         modalMessage.textContent = message;
         modalConfirm.textContent = traducir('formularios.aceptar', 'Aceptar');
-        modalCancel.style.display = 'none';
+        modalCancel.hidden = true;
         mostrarCampo(false);
         
         modal.classList.add('show');
@@ -152,7 +153,7 @@ window.showConfirm = function(message, title = 'Confirmar') {
         modalMessage.textContent = message;
         modalConfirm.textContent = traducir('formularios.si', 'Sí');
         modalCancel.textContent = traducir('formularios.no', 'No');
-        modalCancel.style.display = 'inline-block';
+        modalCancel.hidden = false;
         mostrarCampo(false);
         
         modal.classList.add('show');
@@ -174,7 +175,7 @@ window.showPrompt = function(message, valorInicial = '', title = 'Confirmar') {
         modalMessage.textContent = message;
         modalConfirm.textContent = traducir('formularios.aceptar', 'Aceptar');
         modalCancel.textContent = traducir('formularios.cancelar', 'Cancelar');
-        modalCancel.style.display = 'inline-block';
+        modalCancel.hidden = false;
         mostrarCampo(true, valorInicial);
 
         modal.classList.add('show');

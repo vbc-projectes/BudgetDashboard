@@ -19,6 +19,7 @@ const APP_SHELL = [
     '/styles/02-dashboard.css',
     '/styles/03-modals-import.css',
     '/styles/04-layout-refinements.css',
+    '/styles/05-componentes.css',
     '/main.js',
     '/manifest.json',
     '/favicon.svg',

@@ -528,29 +528,8 @@ class GestorTemas {
      * @private
      */
     _mostrarNotificacion(mensaje) {
-        const notif = document.createElement('div');
-        notif.className = 'notif-tema';
-        notif.textContent = mensaje;
-        notif.style.cssText = `
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            padding: 1rem 1.5rem;
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-            color: white;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-            animation: slideIn 0.3s ease;
-            z-index: var(--z-modal);
-            font-weight: 600;
-            font-size: 0.9rem;
-        `;
-
-        document.body.appendChild(notif);
-        setTimeout(() => {
-            notif.style.animation = 'slideOut 0.3s ease forwards';
-            setTimeout(() => notif.remove(), 300);
-        }, 2000);
+        // Un aviso más del sistema de toasts (js/customModal.js), con el color del tema
+        if (typeof window.showToast === 'function') window.showToast(mensaje, 'tema');
     }
 
     /**

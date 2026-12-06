@@ -17,8 +17,8 @@ test('initSubtabs muestra el panel del botón pulsado y activa el primero', () =
         <section id="t">
           <button class="subtab-btn" data-target="a">A</button>
           <button class="subtab-btn" data-target="b">B</button>
-          <div id="a" class="subtab" style="display:block"></div>
-          <div id="b" class="subtab" style="display:none"></div>
+          <div id="a" class="subtab"></div>
+          <div id="b" class="subtab" hidden></div>
         </section>`);
     w.TabUiCommonUtils.initSubtabs('#t');
     const [ba, bb] = w.document.querySelectorAll('.subtab-btn');
@@ -26,8 +26,8 @@ test('initSubtabs muestra el panel del botón pulsado y activa el primero', () =
     bb.click();
     expect(bb.classList.contains('active')).toBe(true);
     expect(ba.classList.contains('active')).toBe(false);
-    expect(w.document.getElementById('a').style.display).toBe('none');
-    expect(w.document.getElementById('b').style.display).toBe('block');
+    expect(w.document.getElementById('a').hidden).toBe(true);
+    expect(w.document.getElementById('b').hidden).toBe(false);
 });
 
 test('initOldToggle sincroniza checks y etiquetas, recarga y responde al cambio de idioma una sola vez', () => {

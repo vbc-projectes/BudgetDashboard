@@ -44,7 +44,7 @@
         actualizarProgreso(100, 'Archivo procesado');
         setTimeout(() => {
             const fileProgress = document.getElementById('fileProgress');
-            if (fileProgress) fileProgress.style.display = 'none';
+            if (fileProgress) fileProgress.hidden = true;
         }, 300);
 
         const selects = ['selectFecha', 'selectConcepto', 'selectImporte', 'selectTipo', 'selectSaldo'];

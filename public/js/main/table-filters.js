@@ -201,7 +201,7 @@ function actualizarResumenFiltrosTabla(table, filterControls) {
 
     const rows = Array.from(table?.tBodies?.[0]?.rows || []);
     const totalRows = rows.length;
-    const visibleRows = rows.filter((row) => row.style.display !== 'none').length;
+    const visibleRows = rows.filter((row) => !row.hidden).length;
     const activeFilters = (Array.isArray(filterControls) ? filterControls : [])
         .filter((control) => String(control.value || '').trim() !== '').length;
 
@@ -245,7 +245,7 @@ function exportarFilasVisiblesTabla(table) {
         .map((th, index) => ({ index, label: obtenerLabelColumna(th, index), isAction: esColumnaAcciones(th) }))
         .filter((column) => !column.isAction);
 
-    const rows = Array.from(table.tBodies?.[0]?.rows || []).filter((row) => row.style.display !== 'none');
+    const rows = Array.from(table.tBodies?.[0]?.rows || []).filter((row) => !row.hidden);
     if (rows.length === 0) {
         if (typeof window.notifyInfo === 'function') {
             window.notifyInfo(obtenerTextoSinFilasExportables());
@@ -429,7 +429,7 @@ function aplicarFiltroTablaPorColumnas(table, filterControls) {
             }
             return cellText.includes(query);
         });
-        row.style.display = visible ? '' : 'none';
+        row.hidden = !visible;
     });
 
     actualizarResumenFiltrosTabla(table, filterControls);

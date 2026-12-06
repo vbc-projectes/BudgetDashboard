@@ -126,15 +126,15 @@ async function initPushNotificacionesUI() {
 
     function showEstado(msg) {
         estadoEl.textContent = msg || '';
-        estadoEl.style.display = msg ? 'block' : 'none';
+        estadoEl.hidden = !msg;
     }
 
     const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-    section.style.display = 'block';
+    section.hidden = false;
 
     if (!supported) {
         const switchLabel = toggle.closest('label');
-        if (switchLabel) switchLabel.style.display = 'none';
+        if (switchLabel) switchLabel.hidden = true;
         const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
         showEstado(isIOS
             ? 'En iPhone/iPad, primero añade esta app a la pantalla de inicio (compartir → "Añadir a pantalla de inicio") para poder activar las notificaciones.'

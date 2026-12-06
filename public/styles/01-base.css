@@ -40,8 +40,6 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     overflow-y: auto;
 }
 
-.user-overlay.hidden { display: none; }
-
 /* Screens */
 .nf-screen {
     display: flex;
@@ -54,14 +52,17 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     animation: fadeIn 0.22s ease;
 }
 
-.nf-screen.hidden { display: none; }
-
 .nf-title {
     color: var(--text-inverse);
     font-size: var(--text-2xl);
     font-weight: 700;
     text-align: center;
     margin: 0;
+}
+
+/* Título de una pantalla secundaria de perfiles (Gestionar perfiles) */
+.nf-title--seccion {
+    font-size: var(--text-xl);
 }
 
 /* Profile grid */
@@ -164,8 +165,6 @@ button, a, .tablink, .btn-archivo, [role="button"] {
 .nf-pin-dot.filled { background: var(--bg-white); border-color: var(--text-inverse); }
 
 .nf-pin-error { color: var(--perfiles-acento); font-size: var(--text-base); text-align: center; margin: 0; }
-.nf-pin-error.hidden { display: none; }
-
 @keyframes pinShake {
     0%,100% { transform: translateX(0); }
     20%      { transform: translateX(-8px); }
@@ -306,6 +305,143 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     flex-wrap: wrap;
 }
 
+/* Avatar: el color llega por data-color (--avatar-N), el tamaño del icono por clase */
+.nf-profile-avatar,
+.nf-pin-avatar,
+.nf-manage-item-avatar {
+    background: var(--color, var(--gray-700));
+}
+
+.nf-profile-avatar,
+.nf-av-pick {
+    position: relative;
+}
+
+.nf-av-pick {
+    cursor: pointer;
+}
+
+.nf-avatar-icono { line-height: 1; }
+i.nf-avatar-icono { color: var(--text-inverse); }
+span.nf-avatar-icono { display: block; text-align: center; }
+.nf-avatar-icono--grande { font-size: 3.2rem; }
+.nf-avatar-icono--pin { font-size: 2.8rem; }
+.nf-avatar-icono--opcion { font-size: 1.9rem; }
+.nf-avatar-icono--fila { font-size: 1.4rem; }
+
+.nf-avatar-candado {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    font-size: var(--text-xs);
+}
+
+/* "✏️" sobre el avatar de una fila al pasar por encima */
+.nf-av-pick-hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: rgba(var(--gray-900-rgb), 0.45);
+    font-size: 1rem;
+    opacity: 0;
+    transition: opacity 0.12s;
+    pointer-events: none;
+}
+
+.nf-av-pick:hover .nf-av-pick-hint { opacity: 1; }
+
+.nf-mensaje { color: var(--gray-500); font-size: var(--text-base); }
+.nf-mensaje--error { color: var(--perfiles-acento); }
+
+/* Selector de icono bajo la fila de un perfil */
+.nf-icon-picker {
+    width: 100%;
+    padding: 10px 8px 12px;
+    overflow: hidden;
+    background: rgba(var(--white-rgb), 0.04);
+    border-top: 1px solid rgba(var(--white-rgb), 0.08);
+    border-radius: 0 0 8px 8px;
+}
+
+.nf-icon-picker__rotulo {
+    margin: 0 0 8px;
+    font-size: var(--text-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(var(--white-rgb), 0.4);
+}
+
+.nf-icon-picker__rejilla {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+}
+
+.nf-icon-opcion {
+    width: 100%;
+    height: 62px;
+    min-height: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    background: rgba(var(--white-rgb), 0.06);
+    transition: transform 0.1s, background-color 0.1s;
+}
+
+.nf-icon-opcion:hover {
+    transform: scale(1.1);
+    box-shadow: none;
+    background: rgba(var(--white-rgb), 0.14);
+}
+
+.nf-icon-opcion.is-seleccionada {
+    border-color: var(--primary);
+    background: rgba(var(--bg-primary-rgb), 0.2);
+}
+
+/* Formulario de PIN de una fila */
+.nf-pin-aviso {
+    color: var(--perfiles-acento);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+}
+
+.nf-input--pin { max-width: 120px; }
+.nf-input.is-error { border-color: var(--perfiles-acento); }
+
+.nf-pin-guardar {
+    min-height: 0;
+    padding: 5px 12px;
+    font-size: var(--text-sm);
+}
+
+.nf-pin-cancelar {
+    min-height: 0;
+    padding: 4px;
+    border: none;
+    background: transparent;
+    color: var(--gray-500);
+    font-size: var(--text-sm);
+}
+
+.nf-pin-cancelar:hover {
+    transform: none;
+    box-shadow: none;
+    color: var(--text-inverse);
+}
+
+.nf-pin-dots.is-agitando {
+    animation: pinShake 0.4s ease;
+}
+
 /* ==================== TRANSICIONES Y ANIMACIONES ==================== */
 @keyframes fadeIn {
     from {
@@ -319,18 +455,6 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     }
 }
 
-@keyframes slideIn {
-    from {
-        transform: translate3d(-10px, 0, 0);
-        opacity: 0;
-    }
-
-    to {
-        transform: translate3d(0, 0, 0);
-        opacity: 1;
-    }
-}
-
 @keyframes slideOut {
     from {
         opacity: 1;
@@ -341,6 +465,11 @@ button, a, .tablink, .btn-archivo, [role="button"] {
         opacity: 0;
         transform: translate3d(-20px, 0, 0);
     }
+}
+
+/* Fila que se va tras borrarla */
+.is-saliendo {
+    animation: slideOut 0.3s ease forwards;
 }
 
 @keyframes pulse {
@@ -562,13 +691,8 @@ main {
 }
 
 .tab {
-    display: none;
-    animation: fadeIn 0.3s ease;
-}
-
-.tab.active,
-.tab[style*="display:block"] {
     display: block;
+    animation: fadeIn 0.3s ease;
 }
 
 /* ==================== TÍTULOS ==================== */

@@ -17,10 +17,6 @@
     box-shadow: 0 4px 20px rgba(var(--gray-900-rgb), 0.15);
 }
 
-.dashboard-loader.hidden {
-    display: none;
-}
-
 .loader-spinner {
     width: 50px;
     height: 50px;
@@ -567,6 +563,7 @@
     width: 100%;
     position: relative;
     min-height: 0;
+    background: var(--color, var(--serie-resto));
 }
 
 .cylinder-seg:first-child {
@@ -613,6 +610,7 @@
 }
 
 .porcentajes-3d-legend-dot {
+    background: var(--color, var(--serie-resto));
     width: 8px;
     height: 8px;
     border-radius: 999px;
@@ -1098,19 +1096,54 @@
     }
 }
 
-/* ==================== NOTIFICACIONES ==================== */
-.notif-tema {
-    position: fixed;
-    top: 20px;
-    right: 20px;
-    padding: 1rem 1.5rem;
-    background: var(--gradient-primary);
-    color: var(--text-inverse);
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(var(--gray-900-rgb), 0.2);
-    animation: slideIn 0.3s ease;
-    z-index: var(--z-modal);
-    font-weight: 600;
-    font-size: var(--text-base);
+
+
+/* ==================== EXTENSIONES DEL DASHBOARD ====================
+   Piezas que pinta js/tabModules/dashboard/dashboard.extensions.js */
+.dash-media-movil {
+    margin-left: auto;
+    white-space: nowrap;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
 }
 
+.dash-media-movil input {
+    width: auto;
+    min-height: 0;
+}
+
+.dash-media-movil span {
+    margin-left: 4px;
+}
+
+.dash-comp {
+    margin-top: 4px;
+}
+
+.dash-comp-metricas {
+    margin-bottom: 10px;
+}
+
+.dash-comp-filtros {
+    margin: 0 0 14px;
+}
+
+.dash-comp-filtro + .dash-comp-filtro {
+    margin-top: 5px;
+}
+
+.dash-comp-filtro__etiqueta {
+    min-width: 42px;
+    margin: 0;
+}
+
+.dash-anomalias {
+    color: var(--danger);
+    border-color: var(--danger);
+}
+
+.presup-marca {
+    --color: var(--success);
+    margin-right: 4px;
+    vertical-align: middle;
+}

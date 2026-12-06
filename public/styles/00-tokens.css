@@ -100,6 +100,43 @@
     --perfiles-fondo: #141414;
     --perfiles-acento: #e87c03;
     --perfiles-acento-rgb: 232, 124, 3;
+    /* Color de fondo de cada avatar (se reparte por orden de perfil) */
+    --avatar-1: #16532e;
+    --avatar-2: #1a4e8b;
+    --avatar-3: #6b1b8b;
+    --avatar-4: #8b3a0e;
+    --avatar-5: #0e6b6b;
+    --avatar-6: #8b1a3a;
+    --avatar-7: #3a6b0e;
+    --avatar-8: #6b5a0e;
+    --avatar-9: #1a3a8b;
+    --avatar-10: #5a1a8b;
+    --avatar-11: #8b1a6b;
+    --avatar-12: #0e4e6b;
+
+    /* ---------- Series de gráficos ----------
+       Colores categóricos para series sin significado propio (años,
+       posiciones, categorías). Chart.js pinta en canvas y no entiende var():
+       los lee UI.paleta() (js/ui/componentes.js). */
+    --serie-1: #6366f1;
+    --serie-2: #22c55e;
+    --serie-3: #f59e0b;
+    --serie-4: #ef4444;
+    --serie-5: #06b6d4;
+    --serie-6: #8b5cf6;
+    --serie-7: #f97316;
+    --serie-8: #ec4899;
+    --serie-9: #14b8a6;
+    --serie-10: #a855f7;
+    /* Lo que no es ninguna serie concreta ("Otros", sin categoría) */
+    --serie-resto: var(--gray-400);
+    /* Series con significado fijo en el Dashboard */
+    --serie-retencion-cr: #9b59b6;
+    --serie-impuestos-otros: #e7a33c;
+    /* Minigráficos de las tarjetas KPI (sobre fondo de color: tonos claros) */
+    --sparkline-sube-rgb: 74, 222, 128;
+    --sparkline-baja-rgb: 248, 113, 113;
+    --sparkline-igual-rgb: 125, 211, 252;
 
     /* ---------- Espaciado ---------- */
     --spacing-xs: 0.4rem;

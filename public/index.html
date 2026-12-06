@@ -35,6 +35,7 @@
     <link rel="stylesheet" href="styles/02-dashboard.css">
     <link rel="stylesheet" href="styles/03-modals-import.css">
     <link rel="stylesheet" href="styles/04-layout-refinements.css">
+    <link rel="stylesheet" href="styles/05-componentes.css">
 </head>
 <body>
 
@@ -65,7 +66,7 @@
     </aside>
 
     <div class="app-body">
-        <div id="windowTitlebar" class="window-titlebar" aria-label="Controles de ventana" style="display:none">
+        <div id="windowTitlebar" class="window-titlebar" aria-label="Controles de ventana" hidden>
             <div class="window-controls" role="group" aria-label="Controles de ventana">
                 <button id="windowMinimizeBtn" class="window-control-btn" type="button" title="Minimizar" aria-label="Minimizar">
                     <i class="fas fa-minus"></i>
@@ -84,7 +85,7 @@
 </div>
 
 <!-- Selector de usuarios (Netflix style) -->
-<div id="userOverlay" class="user-overlay hidden">
+<div id="userOverlay" class="user-overlay" hidden>
 
     <!-- Pantalla 1: Picker de perfiles -->
     <div id="nfPickerScreen" class="nf-screen">
@@ -98,7 +99,7 @@
     </div>
 
     <!-- Pantalla 2: Introducir PIN -->
-    <div id="nfPinScreen" class="nf-screen hidden">
+    <div id="nfPinScreen" class="nf-screen" hidden>
         <div class="nf-pin-avatar" id="nfPinAvatar"><i class="fas fa-user"></i></div>
         <p class="nf-pin-name" id="nfPinName"></p>
         <p class="nf-pin-label" data-i18n="usuarios.introducePIN">Introduce tu PIN</p>
@@ -108,7 +109,7 @@
             <span class="nf-pin-dot"></span>
             <span class="nf-pin-dot"></span>
         </div>
-        <p class="nf-pin-error hidden" id="nfPinError" data-i18n="usuarios.pinIncorrecto">PIN incorrecto. Inténtalo de nuevo.</p>
+        <p class="nf-pin-error" hidden id="nfPinError" data-i18n="usuarios.pinIncorrecto">PIN incorrecto. Inténtalo de nuevo.</p>
         <div class="nf-numpad">
             <button class="nf-numkey" data-num="1" type="button">1</button>
             <button class="nf-numkey" data-num="2" type="button">2</button>
@@ -127,8 +128,8 @@
     </div>
 
     <!-- Pantalla 3: Gestionar perfiles -->
-    <div id="nfManageScreen" class="nf-screen hidden">
-        <h2 class="nf-title" style="font-size:1.6rem;" data-i18n="usuarios.gestionarPerfiles">Gestionar perfiles</h2>
+    <div id="nfManageScreen" class="nf-screen" hidden>
+        <h2 class="nf-title nf-title--seccion" data-i18n="usuarios.gestionarPerfiles">Gestionar perfiles</h2>
         <div id="nfManageList" class="nf-manage-list"></div>
         <div class="nf-manage-new">
             <h3 data-i18n="usuarios.nuevoUsuario">Nuevo usuario</h3>
@@ -143,7 +144,7 @@
 </div>
 
 <!-- Panel explicativo de métricas -->
-<div id="metricsInfoOverlay" class="metrics-overlay hidden" aria-hidden="true">
+<div id="metricsInfoOverlay" class="metrics-overlay" hidden aria-hidden="true">
     <div class="metrics-card" role="dialog" aria-modal="true" aria-labelledby="metricsInfoTitle">
         <div class="metrics-card-header">
             <h2 id="metricsInfoTitle">Definición de métricas y gráficos</h2>
@@ -198,7 +199,7 @@
         </div>
         <div class="custom-modal-footer">
             <button id="customModalConfirm" class="modal-btn modal-btn-confirm">Aceptar</button>
-            <button id="customModalCancel" class="modal-btn modal-btn-cancel" style="display:none;">Cancelar</button>
+            <button id="customModalCancel" class="modal-btn modal-btn-cancel" hidden>Cancelar</button>
         </div>
     </div>
 </div>
@@ -224,6 +225,9 @@
 
 <!-- 5. Sistema de modales personalizados -->
 <script src="js/customModal.js"></script>
+
+<!-- 5.0 Componentes de interfaz (styles/05-componentes.css, libro en /libro/) -->
+<script src="js/ui/componentes.js"></script>
 
 <!-- 5.1 localStorage por usuario -->
 <script src="js/userStorage.js"></script>

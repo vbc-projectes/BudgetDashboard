@@ -84,7 +84,21 @@
 .inv-2col-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
     min-width: 0;
+}
+
+/* Resultado del periodo sobre el gráfico de evolución */
+.inv-evol-resumen {
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.inv-evol-etiqueta {
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--text-primary);
 }
 
 .inv-chart-card h4 {
@@ -603,6 +617,7 @@ main {
 .inicio-categoria-bar {
     height: 100%;
     border-radius: inherit;
+    background: var(--color, var(--primary));
 }
 
 .inicio-categoria-pct {
@@ -735,10 +750,6 @@ main {
     justify-content: center;
     z-index: var(--z-superpuesto);
     padding: 1.25rem;
-}
-
-.metrics-overlay.hidden {
-    display: none;
 }
 
 .metrics-card {
@@ -919,8 +930,9 @@ main {
     justify-content: flex-end;
 }
 
+/* Se oculta con el atributo hidden (UI.abrirModal / UI.cerrarModal) */
 .modal-overlay {
-    display: none;
+    display: flex;
     position: fixed;
     top: 0;
     left: 0;
@@ -1598,10 +1610,6 @@ table tbody tr:hover {
     background: var(--bg-white);
 }
 
-.fraccionar-gasto-parts.is-hidden {
-    display: none;
-}
-
 .fraccionar-gasto-multiplier {
     color: var(--text-muted);
     font-size: var(--text-xs);
@@ -1842,4 +1850,97 @@ tr.table-filter-row td.table-filter-cell.is-action {
 #chartPorcentajes {
     border-radius: 12px;
     background: linear-gradient(170deg, rgba(var(--white-rgb), 0.98) 0%, var(--surface-tint) 100%);
+}
+
+/* Tabla de presupuestos de Inicio (UI.progreso + UI.insignia por fila) */
+.tabla-presupuestos {
+    font-size: var(--text-sm);
+}
+
+.tabla-presupuestos th,
+.tabla-presupuestos td {
+    padding: 8px 10px;
+}
+
+/* La regla global pinta la cabecera con el degradado del tema: texto claro */
+.tabla-presupuestos th {
+    padding-block: 6px;
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-inverse);
+}
+
+.tabla-presupuestos tbody tr:nth-child(even) {
+    background: var(--gray-50);
+}
+
+.tabla-presupuestos .presup-categoria {
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.tabla-presupuestos .presup-progreso {
+    min-width: 110px;
+}
+
+.tabla-presupuestos .presup-progreso .progreso {
+    height: 10px;
+}
+
+/* Progreso de una sub-hucha hacia su objetivo (UI.progreso + tono-*) */
+.subhucha-progreso {
+    min-width: 80px;
+}
+
+.subhucha-progreso .progreso {
+    height: 7px;
+    margin-bottom: 2px;
+}
+
+.subhucha-pct {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--tono, var(--primary));
+}
+
+.subhucha-objetivo {
+    font-size: var(--text-sm);
+}
+
+.subhucha-icono {
+    margin-right: 4px;
+}
+
+/* Panel de presupuestos de Inicio: alto según su tabla, no el mínimo de panel */
+.inicio-panel--libre {
+    min-height: 0;
+}
+
+.inicio-presupuestos-cabecera {
+    margin-bottom: 0.9rem;
+}
+
+.inicio-presupuestos-cabecera > h3 {
+    font-size: var(--text-md);
+}
+
+/* Botón Vincular / Vinculada de la cuenta remunerada (tabla de Ingresos) */
+.btn-cr-vincular {
+    padding: 3px 8px;
+    min-height: 0;
+    white-space: nowrap;
+    cursor: pointer;
+    background: none;
+    color: var(--text-muted);
+    border: 1px dashed var(--border-medium);
+    border-radius: var(--border-radius-sm);
+    box-shadow: none;
+}
+
+.btn-cr-vincular.cr-linked {
+    font-weight: 600;
+    color: var(--serie-1);
+    background: color-mix(in srgb, var(--serie-1) 10%, transparent);
+    border: none;
 }
