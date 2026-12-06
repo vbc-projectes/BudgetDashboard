@@ -188,3 +188,24 @@ test('copia de seguridad: el fichero SQLite del usuario de la sesión', async ()
     expect(r.status).toBe(200);
     expect(r.datos.subarray(0, 15).toString()).toBe('SQLite format 3');
 });
+
+test('BUG-45: los datos inválidos de hucha, sub-huchas, importación y dashboard son 400, no 500', async () => {
+    const casos = [
+        ['POST', '/add/hucha', { concepto: 'x', cantidad: 0 }],
+        ['POST', '/update/hucha', { concepto: 'x' }],
+        ['POST', '/delete/hucha', {}],
+        ['POST', '/add/sub_hucha', { nombre: 'x', desde: '2026-05', hasta: '2026-01' }],
+        ['POST', '/add/sub_hucha_puntual', { sub_hucha_id: 1, fecha: '2026-11-01' }],
+        ['POST', '/delete/sub_hucha_puntual', {}],
+        ['POST', '/import/gasto_puntual', { gastos: [] }],
+        ['GET', '/ahorros-mes'],
+        ['GET', '/impuestos-mes?desde=2026-01-01'],
+        ['GET', '/categorias-periodo'],
+    ];
+    const resultado = [];
+    for (const [m, url, body] of casos) {
+        const r = await pedir(m, url, body);
+        resultado.push(`${m} ${url} → ${r.status}${r.datos?.error ? '' : ' (sin mensaje)'}`);
+    }
+    expect(resultado).toEqual(casos.map(([m, url]) => `${m} ${url} → 400`));
+});

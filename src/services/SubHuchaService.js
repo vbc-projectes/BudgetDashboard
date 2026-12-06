@@ -1,5 +1,6 @@
 const db = require('../config/database');
 const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
+const { badRequest } = require('../utils/validation');
 
 class SubHuchaService {
     async getAll() {
@@ -13,10 +14,10 @@ class SubHuchaService {
     async add(data) {
         const { nombre, aportacion_inicial, aportacion_mensual, desde, hasta } = data;
         if (!nombre || !desde || !hasta) {
-            throw new Error('nombre, desde y hasta son requeridos');
+            throw badRequest('nombre, desde y hasta son requeridos');
         }
         if (String(desde) > String(hasta)) {
-            throw new Error('desde no puede ser posterior a hasta');
+            throw badRequest('desde no puede ser posterior a hasta');
         }
         await dbRun(db, `
             INSERT INTO sub_huchas (nombre, aportacion_inicial, aportacion_mensual, desde, hasta)
@@ -27,10 +28,10 @@ class SubHuchaService {
     async update(data) {
         const { id, nombre, aportacion_inicial, aportacion_mensual, desde, hasta } = data;
         if (!id || !nombre || !desde || !hasta) {
-            throw new Error('id, nombre, desde y hasta son requeridos');
+            throw badRequest('id, nombre, desde y hasta son requeridos');
         }
         if (String(desde) > String(hasta)) {
-            throw new Error('desde no puede ser posterior a hasta');
+            throw badRequest('desde no puede ser posterior a hasta');
         }
         await dbRun(db, `
             UPDATE sub_huchas SET nombre = ?, aportacion_inicial = ?, aportacion_mensual = ?, desde = ?, hasta = ?
@@ -39,7 +40,7 @@ class SubHuchaService {
     }
 
     async delete(id) {
-        if (!id) throw new Error('ID requerido');
+        if (!id) throw badRequest('ID requerido');
         await dbRun(db, `DELETE FROM sub_huchas WHERE id = ?`, [id]);
     }
 
@@ -58,9 +59,9 @@ class SubHuchaService {
     async addPuntual(data) {
         const { sub_hucha_id, fecha, descripcion, monto } = data;
         if (!sub_hucha_id || !fecha || !monto || isNaN(monto)) {
-            throw new Error('sub_hucha_id, fecha y monto son requeridos');
+            throw badRequest('sub_hucha_id, fecha y monto son requeridos');
         }
-        if (parseFloat(monto) <= 0) throw new Error('El monto debe ser mayor que cero');
+        if (parseFloat(monto) <= 0) throw badRequest('El monto debe ser mayor que cero');
         await dbRun(db, `
             INSERT INTO sub_huchas_puntuales (sub_hucha_id, fecha, descripcion, monto)
             VALUES (?, ?, ?, ?)
@@ -68,7 +69,7 @@ class SubHuchaService {
     }
 
     async deletePuntual(id) {
-        if (!id) throw new Error('ID requerido');
+        if (!id) throw badRequest('ID requerido');
         await dbRun(db, `DELETE FROM sub_huchas_puntuales WHERE id = ?`, [id]);
     }
 

@@ -15,6 +15,7 @@
 const db = require('../config/database');
 const { fechaLocal } = require('../utils/dates');
 const { dbRun, dbGet, dbAll } = require('../utils/dbHelpers');
+const { badRequest } = require('../utils/validation');
 const { withTransaction } = require('../utils/transaction');
 const { crearCache, claveBd } = require('../utils/ttlCache');
 
@@ -44,7 +45,7 @@ class CuentaRemuneradaService {
      * o desvincula todas si `linked` es falso.
      */
     static async setLinkedToBolsa(id, linked) {
-        if (!id) throw new Error('ID requerido');
+        if (!id) throw badRequest('ID requerido');
         await withTransaction(async (conn) => {
             await dbRun(conn, 'UPDATE cuenta_remunerada SET linked_to_bolsa = 0');
             if (linked) {

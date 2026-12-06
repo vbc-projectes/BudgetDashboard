@@ -6,6 +6,7 @@
 const db = require('../config/database');
 const config = require('../config/config');
 const { dbAll, dbGet } = require('../utils/dbHelpers');
+const { badRequest } = require('../utils/validation');
 const PuntualService = require('../services/PuntualService');
 const MensualService = require('../services/MensualService');
 const CuentaRemuneradaService = require('../services/CuentaRemuneradaService');
@@ -176,7 +177,7 @@ async function getDashboardRangoFechas() {
  */
 async function getImpuestosMes(desde, hasta) {
     if (!desde || !hasta) {
-        throw new Error("Debes enviar desde y hasta en formato YYYY-MM-DD");
+        throw badRequest("Debes enviar desde y hasta en formato YYYY-MM-DD");
     }
 
     const hastaDate = new Date(hasta);
@@ -223,7 +224,7 @@ async function getImpuestosMes(desde, hasta) {
  */
 async function getImpuestosMesReal(desde, hasta) {
     if (!desde || !hasta) {
-        throw new Error("Debes enviar desde y hasta en formato YYYY-MM-DD");
+        throw badRequest("Debes enviar desde y hasta en formato YYYY-MM-DD");
     }
 
     return generarArrayMeses(desde, hasta, { impuestos: 0 });
@@ -234,7 +235,7 @@ async function getImpuestosMesReal(desde, hasta) {
  */
 async function getAhorrosMes(desde, hasta, categoria_id = null) {
     if (!desde || !hasta) {
-        throw new Error("Debes enviar desde y hasta en formato YYYY-MM-DD");
+        throw badRequest("Debes enviar desde y hasta en formato YYYY-MM-DD");
     }
 
     const hastaDate = new Date(hasta);
@@ -415,7 +416,7 @@ async function getAhorrosMes(desde, hasta, categoria_id = null) {
  */
 async function getAhorrosMesReal(desde, hasta, categoria_id = null) {
     if (!desde || !hasta) {
-        throw new Error("Debes enviar desde y hasta en formato YYYY-MM-DD");
+        throw badRequest("Debes enviar desde y hasta en formato YYYY-MM-DD");
     }
 
     const meses = generarArrayMeses(desde, hasta, {
@@ -514,7 +515,7 @@ async function getAhorrosMesReal(desde, hasta, categoria_id = null) {
  */
 async function getCategoriasPeriodo(desde, hasta) {
     if (!desde || !hasta) {
-        throw new Error("Debes enviar desde y hasta en formato YYYY-MM-DD");
+        throw badRequest("Debes enviar desde y hasta en formato YYYY-MM-DD");
     }
 
     const hastaDate = new Date(hasta);
@@ -601,7 +602,7 @@ async function getCategoriasPeriodo(desde, hasta) {
  */
 async function getCategoriasPeriodoReal(desde, hasta) {
     if (!desde || !hasta) {
-        throw new Error("Debes enviar desde y hasta en formato YYYY-MM-DD");
+        throw badRequest("Debes enviar desde y hasta en formato YYYY-MM-DD");
     }
 
     const gastos = await dbAll(db, `
@@ -633,7 +634,7 @@ async function getCategoriasPeriodoReal(desde, hasta) {
  */
 async function getGastosCategoriaMes(desde, hasta) {
     if (!desde || !hasta) {
-        throw new Error("Debes enviar desde y hasta en formato YYYY-MM-DD");
+        throw badRequest("Debes enviar desde y hasta en formato YYYY-MM-DD");
     }
 
     const hastaDate = new Date(hasta);
@@ -710,7 +711,7 @@ async function getGastosCategoriaMes(desde, hasta) {
  */
 async function getGastosCategoriaMesReal(desde, hasta) {
     if (!desde || !hasta) {
-        throw new Error("Debes enviar desde y hasta en formato YYYY-MM-DD");
+        throw badRequest("Debes enviar desde y hasta en formato YYYY-MM-DD");
     }
 
     const meses = generarArrayMeses(desde, hasta);
