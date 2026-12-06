@@ -16,7 +16,8 @@
     "lint": "eslint .",
     "scriptVersion": "node scriptVersion.js",
     "sample-db": "node scripts/generate_sample_db.js",
-    "vendor-libs": "node scripts/vendor-libs.js"
+    "vendor-libs": "node scripts/vendor-libs.js",
+    "docs:api": "node scripts/generar-api-doc.js"
   },
   "dependencies": {
     "express": "^4.22.3",

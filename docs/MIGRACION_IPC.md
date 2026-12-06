@@ -35,11 +35,12 @@ Los tests avisan si falta alguna pieza:
 
 | Test | Comprueba |
 |---|---|
-| `tests/apiParidad.test.js` | cada fila de `RUTAS` existe en Express y llama a una función de `preload.js`; cada ruta de Express está en `RUTAS` o en `SOLO_WEB` con su motivo; ningún módulo del frontend usa `electronAPI` directamente |
+| `tests/apiParidad.test.js` | cada fila de `RUTAS` existe en Express y llama a una función de `preload.js`; cada ruta de Express está en `RUTAS` o en `src/routes/soloWeb.js` con su motivo; ningún módulo del frontend usa `electronAPI` directamente |
 | `tests/ipcCanales.test.js` | cada función de `preload.js` tiene su canal registrado, y no hay canales duplicados |
 | `tests/apiContract.test.js` | casos concretos de punta a punta: `fetch` → apiConfig → preload real → handler real → BD en memoria |
+| `tests/apiDoc.test.js` | `docs/API.md` está al día con la tabla (`npm run docs:api` lo regenera) |
 
-Si una ruta solo tiene sentido en web (sesión por cookie, push del navegador, salud del servidor), va en `SOLO_WEB` de `tests/apiParidad.test.js` con el motivo.
+Si una ruta solo tiene sentido en web (sesión por cookie, push del navegador, salud del servidor), va en `src/routes/soloWeb.js` con el motivo.
 
 ## Seguridad en Electron
 

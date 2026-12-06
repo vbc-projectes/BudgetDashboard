@@ -16,21 +16,7 @@ const { JSDOM } = require('jsdom');
 const electron = require('electron');
 
 /** Rutas de Express que Electron no necesita, con el motivo. */
-const SOLO_WEB = {
-    'POST /users/logout': 'la sesión por cookie solo existe en web',
-    'GET /users/has-pin': 'sin uso en el frontend (el perfil ya trae hasPin)',
-    'GET /widget/summary': 'widget externo con token propio',
-    'GET /api/health': 'salud del servidor detrás del proxy',
-    'GET /push/vapid-public-key': 'notificaciones push del navegador (PWA)',
-    'POST /push/subscribe': 'notificaciones push del navegador (PWA)',
-    'POST /push/unsubscribe': 'notificaciones push del navegador (PWA)',
-    'POST /push/test': 'notificaciones push del navegador (PWA)',
-    'GET /push/status': 'notificaciones push del navegador (PWA)',
-    'POST /import/impuesto_puntual': 'sin uso en el frontend; solo para clientes de la API web',
-    'POST /bolsa/dividendos': 'sin uso en el frontend (los dividendos se sincronizan)',
-    'PUT /bolsa/dividendos/:': 'sin uso en el frontend',
-    'DELETE /bolsa/dividendos/:': 'sin uso en el frontend',
-};
+const SOLO_WEB = require('../src/routes/soloWeb');
 
 const forma = p => p.replace(/:[A-Za-z_]+/g, ':');
 

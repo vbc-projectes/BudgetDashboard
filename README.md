@@ -80,6 +80,7 @@ npx jest --coverage    # with coverage threshold
 npm run lint           # ESLint
 npm run sample-db      # sample database with the current migrations
 npm run vendor-libs    # copy Chart.js, its plugins and Font Awesome from node_modules to public/libs
+npm run docs:api       # regenerate docs/API.md (every route, its preload function and IPC channel)
 ```
 
 The third-party browser libraries are pinned in `devDependencies` and the copies in `public/libs` are committed, so neither the desktop app nor the Docker image needs network access or a build step. To upgrade one, change its version, run `npm install` and `npm run vendor-libs`.

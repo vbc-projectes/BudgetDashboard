@@ -26,6 +26,9 @@ npm run lint
 # Copy Chart.js, its plugins and Font Awesome from node_modules to public/libs
 npm run vendor-libs
 
+# Regenerate docs/API.md from the RUTAS table, preload.js and src/routes/soloWeb.js
+npm run docs:api
+
 # Build distributables (Windows NSIS, Linux AppImage/deb, macOS DMG)
 npm run dist
 
@@ -46,7 +49,7 @@ The app ships as **two runtimes from one codebase**:
 
 `public/js/apiConfig.js` is the frontend adapter that makes this transparent: it detects `window.electronAPI` and routes calls through IPC; otherwise it falls through to native `fetch`. Every frontend API call goes through `window.fetch` (overridden by apiConfig) so no frontend code knows which runtime it is on. Do not call `window.electronAPI.*` from frontend modules (a test enforces it; only window controls and `typeof window.electronAPI` runtime checks are allowed).
 
-In Electron, apiConfig maps routes with a single table `RUTAS` of `[method, Express-style path, (api, { body, query, params }) => api.fn(...)]`. **Adding an endpoint means four places:** the service, the Express route, the IPC channel in `src/ipc/canales/` + its `preload.js` function, and a row in `RUTAS`. `tests/apiParidad.test.js` fails if Express and the table disagree, if a row calls a function preload does not expose, or if an Express route is missing from the table without an entry in its `SOLO_WEB` list; `tests/ipcCanales.test.js` checks preload ↔ registered channels.
+In Electron, apiConfig maps routes with a single table `RUTAS` of `[method, Express-style path, (api, { body, query, params }) => api.fn(...)]`. **Adding an endpoint means four places:** the service, the Express route, the IPC channel in `src/ipc/canales/` + its `preload.js` function, and a row in `RUTAS`. `tests/apiParidad.test.js` fails if Express and the table disagree, if a row calls a function preload does not expose, or if an Express route is missing from the table without an entry in `src/routes/soloWeb.js`; `tests/ipcCanales.test.js` checks preload ↔ registered channels. Then run `npm run docs:api`: `tests/apiDoc.test.js` fails if `docs/API.md` is out of date.
 
 The same **service layer** (`src/services/`) is called by both `src/ipc/canales/` (Electron) and `src/routes/` (web). Never duplicate logic between them.
 
