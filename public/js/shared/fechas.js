@@ -25,5 +25,18 @@
         return `${date.getFullYear()}-${dos(date.getMonth() + 1)}`;
     }
 
-    return { fechaLocal, mesLocal };
+    /**
+     * 'YYYY-MM-DD' + n meses. Si el día no existe en el mes de destino, el
+     * último del mes (31 ene + 1 → 28 o 29 feb). Sin pasar por Date/UTC.
+     */
+    function sumarMeses(fecha, n) {
+        const [a, m, d] = String(fecha).split('-').map(Number);
+        const total = a * 12 + (m - 1) + n;
+        const anio = Math.floor(total / 12);
+        const mes = total - anio * 12 + 1;
+        const ultimo = new Date(anio, mes, 0).getDate();
+        return `${anio}-${dos(mes)}-${dos(Math.min(d, ultimo))}`;
+    }
+
+    return { fechaLocal, mesLocal, sumarMeses };
 });

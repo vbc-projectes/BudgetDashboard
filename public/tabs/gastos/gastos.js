@@ -79,35 +79,20 @@ function initGastos() {
         if (!fraccionar || partes <= 1) {
             peticiones.push({ url: '/add/gasto_puntual', body: { fecha, descripcion: desc, monto, categoria_id: selectCatP.value, notas } });
         } else {
-            // Distribuir el monto en 'partes' respetando dos decimales
-            const totalCents = Math.round(monto * 100);
-            const base = Math.floor(totalCents / partes);
-            const remainder = totalCents - base * partes;
-
-            function addMonthsToDate(dateStr, months) {
-                const d = new Date(dateStr);
-                const day = d.getDate();
-                d.setMonth(d.getMonth() + months);
-                if (d.getDate() !== day) d.setDate(0);
-                const y = d.getFullYear();
-                const m = String(d.getMonth() + 1).padStart(2, '0');
-                const dd = String(d.getDate()).padStart(2, '0');
-                return `${y}-${m}-${dd}`;
-            }
-
-            for (let i = 0; i < partes; i++) {
-                const cents = base + (i < remainder ? 1 : 0);
+            // Una parte al mes desde la fecha; los céntimos cuadran con el total
+            // (el mismo reparto que el fraccionado de la versión móvil)
+            window.Importes.repartir(monto, partes).forEach((parte, i) => {
                 peticiones.push({
                     url: '/add/gasto_puntual',
                     body: {
-                        fecha: addMonthsToDate(fecha, i),
+                        fecha: window.Fechas.sumarMeses(fecha, i),
                         descripcion: desc + gastosManager.t('gastos.parteFraccion', ` (parte ${i + 1}/${partes})`)
                             .replace('{parte}', i + 1).replace('{total}', partes),
-                        monto: cents / 100,
+                        monto: parte,
                         categoria_id: selectCatP.value
                     }
                 });
-            }
+            });
         }
 
         await window.TabUiCommonUtils.guardarAlta({

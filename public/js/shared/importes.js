@@ -53,5 +53,21 @@
         return negativo ? -Math.abs(numero) : numero;
     }
 
-    return { parsear };
+    /**
+     * Reparte un importe en partes iguales que suman exactamente el total: los
+     * céntimos que sobran van a las primeras (100 / 3 → 33,34 + 33,33 + 33,33).
+     * Lo usan el fraccionado de la pestaña Gastos y la versión móvil.
+     * @param {number} total
+     * @param {number} partes entero ≥ 1
+     * @returns {number[]}
+     */
+    function repartir(total, partes) {
+        const n = Math.max(1, Math.floor(partes) || 1);
+        const centimos = Math.round(Number(total) * 100);
+        const base = Math.trunc(centimos / n);
+        const resto = centimos - base * n;
+        return Array.from({ length: n }, (_, i) => (base + (i < resto ? 1 : 0)) / 100);
+    }
+
+    return { parsear, repartir };
 });
