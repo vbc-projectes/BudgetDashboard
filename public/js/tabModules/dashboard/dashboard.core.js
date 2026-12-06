@@ -379,14 +379,14 @@ const setupQuickPeriodListener = () => {
     }
 
     if (dashboardConfig.hideCategoryFilter && filtroGastoCategoria) {
-        filtroGastoCategoria.style.display = 'none';
+        filtroGastoCategoria.hidden = true;
     }
 
     const hideChartCard = (canvasId) => {
         const canvas = document.getElementById(canvasId);
         const card = canvas ? canvas.closest('.chart-card') : null;
         if (card) {
-            card.style.display = 'none';
+            card.hidden = true;
         }
     };
 
@@ -420,8 +420,7 @@ const setupQuickPeriodListener = () => {
         temasGraficos.warning,
         temasGraficos.primaryDark,
         temasGraficos.danger,
-        '#667eea', '#764ba2', '#f093fb', '#f5576c',
-        '#4facfe', '#00f2fe', '#fa709a', '#fee140'
+        ...window.UI.paleta()
     ];
 
     
@@ -435,11 +434,7 @@ const setupQuickPeriodListener = () => {
 
     // ===== Aclarar color para fondos semitransparentes =====
     function aclararColor(color, porcentaje = 0.2) {
-        const hex = color.replace('#', '');
-        const r = parseInt(hex.substr(0, 2), 16);
-        const g = parseInt(hex.substr(2, 2), 16);
-        const b = parseInt(hex.substr(4, 2), 16);
-        return `rgba(${r}, ${g}, ${b}, ${porcentaje})`;
+        return window.UI.conAlfa(color, porcentaje);
     }
 
 // ===== FUNCIONES AUXILIARES PARA CREAR GRÁFICOS =====
@@ -509,7 +504,7 @@ function construirDatasetsGastosMes({ labelsMeses, dataGastoMes, dataGastoMesRea
 
         if (catSel) {
             const realData = labelsMeses.map(m => dataGastoMesReal?.[m]?.[catSel] || 0);
-            const color = coloresCategorias[catSel] || temasGraficos.primaryDark || '#475569';
+            const color = coloresCategorias[catSel] || temasGraficos.primaryDark;
             const labelCategoria = `${catSel} (${sufijoReal})`;
 
             datasetsMesCat.push({
@@ -585,15 +580,15 @@ function crearGraficoGastosMes(labelsMeses, datasetsMesCat, optComun, labelsTrad
         label: labelTotalMesLinea,
         data: totalesMes,
         type: 'line',
-        borderColor: '#0f172a',
-        backgroundColor: 'rgba(15, 23, 42, 0)',
+        borderColor: window.UI.token('--gray-900'),
+        backgroundColor: 'transparent',
         borderWidth: 2.2,
         tension: 0.35,
         fill: false,
         pointRadius: 2,
         pointHoverRadius: 4,
-        pointBackgroundColor: '#0f172a',
-        pointBorderColor: '#ffffff',
+        pointBackgroundColor: window.UI.token('--gray-900'),
+        pointBorderColor: window.UI.token('--bg-white'),
         pointBorderWidth: 1,
         order: 1,
         isOverlayTotalMes: true
@@ -874,6 +869,8 @@ function renderDashboardCategoriasLista(containerId, categorias, palette) {
             }
 
             // ===== GRÁFICO INGRESOS (SERIES INGRESO) =====
+            const colorRetencionCR = window.UI.token('--serie-retencion-cr');
+            const colorImpOtros = window.UI.token('--serie-impuestos-otros');
             const chartTotalesCanvas = document.getElementById('chartTotales');
             const chartTotalesCtx = chartTotalesCanvas?.getContext?.('2d');
             const crearGradienteTotales = (color, alphaTop, alphaBottom) => {
@@ -921,8 +918,8 @@ function renderDashboardCategoriasLista(containerId, categorias, palette) {
                         {
                             label: labelsTraducidos.retencionCR,
                             data: retencionCRMes,
-                            borderColor: '#9b59b6',
-                            backgroundColor: 'rgba(155, 89, 182, 0.12)',
+                            borderColor: colorRetencionCR,
+                            backgroundColor: aclararColor(colorRetencionCR, 0.12),
                             borderWidth: 2.1,
                             fill: false,
                             tension: 0.4,
@@ -999,14 +996,14 @@ function renderDashboardCategoriasLista(containerId, categorias, palette) {
                         },
                         x: {
                             ticks: { color: chartTextColor, font: { size: 10 }, maxRotation: 0, autoSkip: true, autoSkipPadding: 24, maxTicksLimit: xTicksLimit },
-                            grid: { color: 'rgba(148, 163, 184, 0.18)' }
+                            grid: { color: window.UI.rgba('--gray-400-rgb', 0.18) }
                         }
                     }
                 }
             });
 
             if (showReales) {
-                const realColor = temasGraficos.primaryDark || '#475569';
+                const realColor = temasGraficos.primaryDark;
                 const labelIngresosRealesTop = traducir('dashboard.ingresosReales', 'Ingresos Reales');
                 charts.totales.data.datasets.push({
                     label: labelIngresosRealesTop,
@@ -1064,8 +1061,8 @@ function renderDashboardCategoriasLista(containerId, categorias, palette) {
                         segments: [
                             { label: labelGastos, value: porcentajeGastosBruto, color: temasGraficos.danger },
                             { label: labelImpRetenciones, value: porcentajeImpSalarioBruto, color: temasGraficos.warning },
-                            { label: labelRetencionCR, value: porcentajeRetencionCRBruto, color: '#9b59b6' },
-                            { label: labelImpOtros, value: porcentajeImpOtrosBruto, color: '#e7a33c' },
+                            { label: labelRetencionCR, value: porcentajeRetencionCRBruto, color: colorRetencionCR },
+                            { label: labelImpOtros, value: porcentajeImpOtrosBruto, color: colorImpOtros },
                             { label: labelAhorro, value: porcentajeAhorroBruto, color: temasGraficos.info }
                         ]
                     },
@@ -1081,8 +1078,8 @@ function renderDashboardCategoriasLista(containerId, categorias, palette) {
                     { label: labelAhorro, color: temasGraficos.info },
                     { label: labelGastos, color: temasGraficos.danger },
                     { label: labelImpRetenciones, color: temasGraficos.warning },
-                    { label: labelRetencionCR, color: '#9b59b6' },
-                    { label: labelImpOtros, color: '#e7a33c' }
+                    { label: labelRetencionCR, color: colorRetencionCR },
+                    { label: labelImpOtros, color: colorImpOtros }
                 ]
             });
 

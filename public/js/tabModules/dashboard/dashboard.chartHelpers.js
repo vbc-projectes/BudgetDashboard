@@ -59,36 +59,21 @@
         };
     }
 
+    // Colores en 00-tokens.css (--sparkline-*-rgb): la tarjeta KPI es de color
     function obtenerEstiloSparklinePorTendencia(data) {
-        if (!Array.isArray(data) || data.length < 2) {
-            return {
-                lineColor: 'rgba(148, 163, 184, 0.95)',
-                fillColor: 'rgba(148, 163, 184, 0.2)'
-            };
-        }
+        const estilo = (rgb, linea, relleno) => ({
+            lineColor: global.UI.rgba(rgb, linea),
+            fillColor: global.UI.rgba(rgb, relleno)
+        });
+        if (!Array.isArray(data) || data.length < 2) return estilo('--gray-400-rgb', 0.95, 0.2);
 
         const primerValor = Number(data.find(v => Number.isFinite(v)) ?? 0);
         const ultimoValor = Number([...data].reverse().find(v => Number.isFinite(v)) ?? primerValor);
         const delta = ultimoValor - primerValor;
 
-        if (delta > 0) {
-            return {
-                lineColor: 'rgba(74, 222, 128, 0.98)',
-                fillColor: 'rgba(74, 222, 128, 0.22)'
-            };
-        }
-
-        if (delta < 0) {
-            return {
-                lineColor: 'rgba(248, 113, 113, 0.98)',
-                fillColor: 'rgba(248, 113, 113, 0.22)'
-            };
-        }
-
-        return {
-            lineColor: 'rgba(125, 211, 252, 0.98)',
-            fillColor: 'rgba(125, 211, 252, 0.22)'
-        };
+        if (delta > 0) return estilo('--sparkline-sube-rgb', 0.98, 0.22);
+        if (delta < 0) return estilo('--sparkline-baja-rgb', 0.98, 0.22);
+        return estilo('--sparkline-igual-rgb', 0.98, 0.22);
     }
 
     function crearSparklineKpi(canvasId, chartKey, data) {
@@ -152,10 +137,6 @@
         });
     }
 
-    function escaparHtml(valor) {
-        return global.TabTextUtils.escapeHtml(valor);
-    }
-
     function renderCilindrosPorcentajes(containerId, config) {
         const container = document.getElementById(containerId);
         if (!container) return null;
@@ -181,8 +162,8 @@
                     const seg_el = document.createElement('div');
                     seg_el.className = 'cylinder-seg';
                     seg_el.title = `${String(seg.label || '')}: ${valor.toFixed(1)}%`;
-                    seg_el.style.height = `${valor}%`;
-                    seg_el.style.background = String(seg.color || '#94a3b8');
+                    seg_el.dataset.alto = valor;
+                    if (seg.color) seg_el.dataset.color = String(seg.color);
                     if (valor >= 10) {
                         const lbl = document.createElement('span');
                         lbl.className = 'cylinder-seg-label';
@@ -212,7 +193,7 @@
         legendItems.forEach(item => {
             const dot = document.createElement('span');
             dot.className = 'porcentajes-3d-legend-dot';
-            dot.style.background = String(item.color || '#94a3b8');
+            if (item.color) dot.dataset.color = String(item.color);
             const span = document.createElement('span');
             span.className = 'porcentajes-3d-legend-item';
             span.appendChild(dot);
@@ -246,40 +227,11 @@
         const container = document.getElementById(containerId);
         if (!container) return null;
 
-        const entries = Object.entries(categorias || {})
-            .map(([categoria, total]) => ({ categoria, total: Number(total) || 0 }))
-            .filter(item => item.total > 0)
-            .sort((a, b) => b.total - a.total)
-            .slice(0, 8);
-
-        const total = entries.reduce((acc, item) => acc + item.total, 0);
-        if (entries.length === 0 || total <= 0) {
-            const emptyText = traducir('inicio.sinDatosPeriodo', 'Sin datos para este período');
-            container.innerHTML = `<p class="inicio-empty">${escaparHtml(emptyText)}</p>`;
-            return {
-                destroy() {
-                    container.innerHTML = '';
-                }
-            };
-        }
-
-        const colores = Array.isArray(palette) && palette.length > 0
-            ? palette
-            : ['#4f8ef7', '#3fcf77', '#f472b6', '#fbbf24', '#a78bfa', '#9ca3af'];
-
-        container.innerHTML = entries.map((item, idx) => {
-            const percentage = (item.total / total) * 100;
-            const color = colores[idx % colores.length];
-            return `
-                <div class="inicio-categoria-row">
-                    <span class="inicio-categoria-name">${escaparHtml(item.categoria)}</span>
-                    <div class="inicio-categoria-bar-wrap">
-                        <div class="inicio-categoria-bar" style="width:${Math.max(4, percentage)}%; background:${escaparHtml(color)};"></div>
-                    </div>
-                    <span class="inicio-categoria-pct">${percentage.toFixed(0)}%</span>
-                </div>
-            `;
-        }).join('');
+        container.innerHTML = global.UI.listaCategorias(categorias, {
+            colores: palette,
+            maximo: 8,
+            vacio: traducir('inicio.sinDatosPeriodo', 'Sin datos para este período')
+        });
 
         return {
             destroy() {
@@ -292,8 +244,9 @@
     function leerEstiloGraficos() {
         const css = getComputedStyle(document.documentElement);
         return {
-            chartTextColor: (css.getPropertyValue('--text-secondary') || '#475569').trim(),
-            chartGridSoft: (css.getPropertyValue('--border-light') || '#e2e8f0').trim(),
+            chartTextColor: css.getPropertyValue('--text-secondary').trim(),
+            chartGridSoft: css.getPropertyValue('--border-light').trim(),
+            chartGridX: global.UI.rgba('--gray-400-rgb', 0.18),
             // Menos etiquetas en pantallas estrechas: con maxRotation:0, "8" no cabe
             // sin solaparse en un móvil, aunque autoSkip lo permita en desktop.
             xTicksLimit: window.innerWidth < 480 ? 4 : (window.innerWidth < 768 ? 6 : 8)
@@ -302,7 +255,7 @@
 
     function crearOpcionesComunesGraficos() {
         const { formatearEuro } = global.DashboardCoreUtils;
-        const { chartTextColor, chartGridSoft, xTicksLimit } = leerEstiloGraficos();
+        const { chartTextColor, chartGridSoft, chartGridX, xTicksLimit } = leerEstiloGraficos();
 
         return {
             responsive: true,
@@ -329,11 +282,11 @@
                     }
                 },
                 tooltip: {
-                    backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                    backgroundColor: global.UI.rgba('--gray-900-rgb', 0.92),
                     padding: 10,
                     titleFont: { size: 12, weight: '700' },
                     bodyFont: { size: 11 },
-                    borderColor: 'rgba(148, 163, 184, 0.45)',
+                    borderColor: global.UI.rgba('--gray-400-rgb', 0.45),
                     borderWidth: 1,
                     callbacks: {
                         label: function(ctx) {
@@ -355,7 +308,7 @@
                 },
                 x: {
                     ticks: { color: chartTextColor, font: { size: 11 }, maxRotation: 0, autoSkip: true, autoSkipPadding: 24, maxTicksLimit: xTicksLimit },
-                    grid: { color: 'rgba(148, 163, 184, 0.18)' }
+                    grid: { color: chartGridX }
                 }
             }
         };

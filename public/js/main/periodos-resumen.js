@@ -126,9 +126,11 @@ async function cargarResumenPeriodos() {
                 if (portfolio) {
                     const portfolioTotalLabel = traducir('resumen.portfolioValorTotal', 'Valor total');
 
-                    const updatePortfolioCard = (textContent, color = '', totalValue = 0) => {
+                    // signo: el rendimiento (verde si ≥ 0, rojo si < 0) o null si no hay cartera
+                    const updatePortfolioCard = (textContent, signo = null, totalValue = 0) => {
                         portfolio.textContent = textContent;
-                        portfolio.style.color = color;
+                        if (signo === null) portfolio.classList.remove('text-green', 'text-red');
+                        else window.UI.marcarSigno(portfolio, signo);
                         if (portfolioTotalValue) {
                             portfolioTotalValue.textContent = `${portfolioTotalLabel}: ${formatearEuro(totalValue)}`;
                         }
@@ -139,7 +141,7 @@ async function cargarResumenPeriodos() {
                     if (portfolioResultCache && portfolioResultCache.key === portfolioCacheKey && (now - portfolioResultCache.timestamp) < PORTFOLIO_CACHE_TTL) {
                         updatePortfolioCard(
                             portfolioResultCache.textContent,
-                            portfolioResultCache.color,
+                            portfolioResultCache.signo,
                             Number(portfolioResultCache.totalValue) || 0
                         );
                     } else {
@@ -151,8 +153,8 @@ async function cargarResumenPeriodos() {
                             const resumen = resResumen.ok ? await resResumen.json() : {};
 
                             if (!posiciones.length && !resumen.ganancia_realizada && !resumen.total_dividendos) {
-                                portfolioResultCache = { key: portfolioCacheKey, textContent: '€0 (0%)', color: '', totalValue: 0, timestamp: now };
-                                updatePortfolioCard('€0 (0%)', '', 0);
+                                portfolioResultCache = { key: portfolioCacheKey, textContent: '€0 (0%)', signo: null, totalValue: 0, timestamp: now };
+                                updatePortfolioCard('€0 (0%)', null, 0);
                             } else {
                                 // Calcular valor actual de posiciones abiertas
                                 const totalValor = await valorMercadoPosiciones(posiciones);
@@ -166,14 +168,12 @@ async function cargarResumenPeriodos() {
 
                                 const sign = rendTotal >= 0 ? '+' : '';
                                 const textContent = `${sign}${formatearEuro(rendTotal)} (${(rentPct >= 0 ? '+' : '')}${rentPct.toFixed(2)}%)`;
-                                const color = rendTotal >= 0 ? 'var(--success)' : 'var(--danger)';
-
-                                portfolioResultCache = { key: portfolioCacheKey, textContent, color, totalValue: totalValor, timestamp: now };
-                                updatePortfolioCard(textContent, color, totalValor);
+                                portfolioResultCache = { key: portfolioCacheKey, textContent, signo: rendTotal, totalValue: totalValor, timestamp: now };
+                                updatePortfolioCard(textContent, rendTotal, totalValor);
                             }
                         } catch (e) {
                             console.error('Error calculando rendimiento del portfolio:', e);
-                            updatePortfolioCard('€0 (0%)', '', 0);
+                            updatePortfolioCard('€0 (0%)', null, 0);
                         }
                     }
                 }
@@ -250,8 +250,8 @@ async function cargarResumenPeriodos() {
             banner.textContent = reintentar
                 ? `Error cargando datos. Reintentando en ${Math.round(esperaMs / 1000)} s…`
                 : 'Error cargando datos.';
-            banner.style.display = 'block';
-            setTimeout(() => { banner.style.display = 'none'; }, RESUMEN_REINTENTO_BASE_MS);
+            banner.hidden = false;
+            setTimeout(() => { banner.hidden = true; }, RESUMEN_REINTENTO_BASE_MS);
         }
 
         // Mostrar valores por defecto si hay error

@@ -122,31 +122,10 @@ function renderInicioCategorias(gastosPorCategoria = {}) {
     const container = document.getElementById('inicioCategoriasList');
     if (!container) return;
 
-    const entries = Object.entries(gastosPorCategoria)
-        .map(([categoria, total]) => ({ categoria, total: Number(total) || 0 }))
-        .sort((a, b) => b.total - a.total)
-        .slice(0, 6);
-
-    const total = entries.reduce((acc, item) => acc + item.total, 0);
-    if (entries.length === 0 || total <= 0) {
-        const emptyText = traducir('inicio.sinDatosPeriodo', 'Sin datos para este período');
-        container.innerHTML = `<p class="inicio-empty">${emptyText}</p>`;
-        return;
-    }
-
-    const palette = ['#4f8ef7', '#3fcf77', '#f472b6', '#fbbf24', '#a78bfa', '#9ca3af'];
-    container.innerHTML = entries.map((item, idx) => {
-        const percentage = (item.total / total) * 100;
-        return `
-            <div class="inicio-categoria-row">
-                <span class="inicio-categoria-name">${window.TabTextUtils.escapeHtml(item.categoria)}</span>
-                <div class="inicio-categoria-bar-wrap">
-                    <div class="inicio-categoria-bar" style="width:${Math.max(4, percentage)}%; background:${palette[idx % palette.length]};"></div>
-                </div>
-                <span class="inicio-categoria-pct">${percentage.toFixed(0)}%</span>
-            </div>
-        `;
-    }).join('');
+    container.innerHTML = window.UI.listaCategorias(gastosPorCategoria, {
+        maximo: 6,
+        vacio: traducir('inicio.sinDatosPeriodo', 'Sin datos para este período')
+    });
 }
 
 function renderInicioEvolucion(ahorrosMes = [], ahorrosPrev = []) {
@@ -155,22 +134,12 @@ function renderInicioEvolucion(ahorrosMes = [], ahorrosPrev = []) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const css = getComputedStyle(document.documentElement);
-    const successColor = (css.getPropertyValue('--success') || '#22c55e').trim();
-    const dangerColor = (css.getPropertyValue('--danger') || '#ef4444').trim();
-    const primaryColor = (css.getPropertyValue('--primary') || '#3b82f6').trim();
-    const textColor = (css.getPropertyValue('--text-secondary') || '#4b5563').trim();
-
-    const hexToRgba = (hex, alpha) => {
-        const clean = String(hex || '').replace('#', '').trim();
-        if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
-            return `rgba(59,130,246,${alpha})`;
-        }
-        const r = parseInt(clean.slice(0, 2), 16);
-        const g = parseInt(clean.slice(2, 4), 16);
-        const b = parseInt(clean.slice(4, 6), 16);
-        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    };
+    const successColor = window.UI.token('--success');
+    const dangerColor = window.UI.token('--danger');
+    const primaryColor = window.UI.token('--primary');
+    const textColor = window.UI.token('--text-secondary');
+    const blanco = window.UI.token('--bg-white');
+    const hexToRgba = window.UI.conAlfa;
 
     const monthCount = getMonthCountForPeriod(periodoActual);
 
@@ -227,7 +196,7 @@ function renderInicioEvolucion(ahorrosMes = [], ahorrosPrev = []) {
                     borderColor: successColor,
                     backgroundColor: ingresosGradient,
                     pointBackgroundColor: successColor,
-                    pointBorderColor: '#ffffff',
+                    pointBorderColor: blanco,
                     pointBorderWidth: 1,
                     tension: 0.38,
                     borderWidth: 2.4,
@@ -241,7 +210,7 @@ function renderInicioEvolucion(ahorrosMes = [], ahorrosPrev = []) {
                     borderColor: dangerColor,
                     backgroundColor: gastosGradient,
                     pointBackgroundColor: dangerColor,
-                    pointBorderColor: '#ffffff',
+                    pointBorderColor: blanco,
                     pointBorderWidth: 1,
                     tension: 0.38,
                     borderWidth: 2.4,
@@ -255,7 +224,7 @@ function renderInicioEvolucion(ahorrosMes = [], ahorrosPrev = []) {
                     borderColor: primaryColor,
                     backgroundColor: ahorrosGradient,
                     pointBackgroundColor: primaryColor,
-                    pointBorderColor: '#ffffff',
+                    pointBorderColor: blanco,
                     pointBorderWidth: 1,
                     tension: 0.38,
                     borderWidth: 2.4,
@@ -275,8 +244,8 @@ function renderInicioEvolucion(ahorrosMes = [], ahorrosPrev = []) {
             },
             plugins: {
                 tooltip: {
-                    backgroundColor: 'rgba(15, 23, 42, 0.9)',
-                    borderColor: 'rgba(148, 163, 184, 0.45)',
+                    backgroundColor: window.UI.rgba('--gray-900-rgb', 0.9),
+                    borderColor: window.UI.rgba('--gray-400-rgb', 0.45),
                     borderWidth: 1,
                     padding: 10,
                     titleFont: { size: 12, weight: '700' },
@@ -540,8 +509,9 @@ async function renderInicioPresupuestos(desde, hasta) {
         });
     }
 
+    const mensaje = (texto) => { container.innerHTML = '<p class="nota nota--suelta">' + window.UI.esc(texto) + '</p>'; };
     if (!desde || !hasta) {
-        container.innerHTML = '<p style="color:var(--text-secondary);font-size:0.85rem;margin:0;">' + traducir('presupuestos.sinRango','Sin rango de fechas.') + '</p>';
+        mensaje(traducir('presupuestos.sinRango', 'Sin rango de fechas.'));
         return;
     }
 
@@ -550,71 +520,46 @@ async function renderInicioPresupuestos(desde, hasta) {
         const data = res.ok ? await res.json() : [];
 
         if (!data.length) {
-            container.innerHTML =
-                '<p style="color:var(--text-secondary);font-size:0.85rem;margin:0;">' +
-                traducir('presupuestos.sinPresupuestos','Sin presupuestos configurados.') + '</p>';
+            mensaje(traducir('presupuestos.sinPresupuestos', 'Sin presupuestos configurados.'));
             return;
         }
 
         const fmt = (v) => v == null || isNaN(v) ? '—'
             : new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(v);
 
-        const rows = data.map(function (item, idx) {
-            const realPct = item.porcentaje || 0;
-            const barPct  = Math.min(100, realPct);
-            const color   = realPct >= 100 ? 'var(--danger,#ef4444)'
-                          : realPct >= 80  ? 'var(--warning,#eab308)'
-                          :                  'var(--success,#22c55e)';
-            const colorBg = realPct >= 100 ? 'rgba(239,68,68,0.09)'
-                          : realPct >= 80  ? 'rgba(234,179,8,0.09)'
-                          :                  'rgba(34,197,94,0.09)';
-            const restante      = (item.limite_periodo || 0) - (item.gasto_real || 0);
-            const restanteColor = restante < 0 ? 'var(--danger,#ef4444)' : 'var(--success,#22c55e)';
-            const rowBg         = idx % 2 === 1 ? 'background:var(--gray-50,#f9fafb);' : '';
+        const rows = data.map(function (item) {
+            const realPct  = item.porcentaje || 0;
+            const tono     = realPct >= 100 ? 'peligro' : realPct >= 80 ? 'aviso' : 'exito';
+            const restante = (item.limite_periodo || 0) - (item.gasto_real || 0);
 
             // Límite: total en línea principal + fórmula en texto pequeño debajo
-            const limiteMain = '<span style="font-weight:600;">' + fmt(item.limite_periodo) + '</span>';
             const limiteHint = item.num_meses > 1
-                ? '<div style="font-size:0.74rem;color:var(--text-tertiary,#94a3b8);margin-top:1px;">' +
-                  fmt(item.limite_mensual) + '/mes × ' + item.num_meses + '</div>'
+                ? '<span class="subdato">' + fmt(item.limite_mensual) + '/mes × ' + item.num_meses + '</span>'
                 : '';
+            const pctTxt = realPct > 999 ? '>999%' : realPct.toFixed(0) + '%';
 
-            // Estado: badge con % + icono fusionados
-            const pctTxt   = realPct > 999 ? '>999%' : realPct.toFixed(0) + '%';
-            const icono    = item.superado ? ' ⚠' : ' ✓';
-            const badge    = '<span style="display:inline-flex;align-items:center;background:' + colorBg + ';' +
-                'color:' + color + ';border-radius:999px;padding:3px 10px;' +
-                'font-size:0.8rem;font-weight:700;white-space:nowrap;">' +
-                pctTxt + icono + '</span>';
-
-            return '<tr style="' + rowBg + '">' +
-                '<td style="padding:8px 10px;font-weight:500;white-space:nowrap;">' + window.TabTextUtils.escapeHtml(item.categoria || '') + '</td>' +
-                '<td style="text-align:right;padding:8px 10px;">' + limiteMain + limiteHint + '</td>' +
-                '<td style="text-align:right;padding:8px 10px;">' + fmt(item.gasto_real) + '</td>' +
-                '<td style="text-align:right;padding:8px 10px;font-weight:600;color:' + restanteColor + ';">' + fmt(restante) + '</td>' +
-                '<td style="padding:8px 10px;min-width:110px;">' +
-                    '<div style="background:var(--border-light,#e2e8f0);border-radius:6px;height:10px;overflow:hidden;">' +
-                    '<div style="height:10px;border-radius:6px;background:' + color + ';width:' + barPct + '%;transition:width 0.4s ease;"></div>' +
-                    '</div></td>' +
-                '<td style="padding:8px 10px;">' + badge + '</td>' +
+            return '<tr>' +
+                '<td class="presup-categoria">' + window.UI.esc(item.categoria || '') + '</td>' +
+                '<td class="num"><strong>' + fmt(item.limite_periodo) + '</strong>' + limiteHint + '</td>' +
+                '<td class="num">' + fmt(item.gasto_real) + '</td>' +
+                '<td class="num ' + window.UI.claseSigno(restante) + '"><strong>' + fmt(restante) + '</strong></td>' +
+                '<td class="presup-progreso">' + window.UI.progreso(Math.min(100, realPct), { tono }) + '</td>' +
+                '<td>' + window.UI.insignia(pctTxt + (item.superado ? ' ⚠' : ' ✓'), tono) + '</td>' +
                 '</tr>';
         }).join('');
 
-        // La regla global pinta la cabecera con el degradado azul: el texto va
-        // en blanco. Con el gris original quedaba ilegible sobre el azul.
-        var thStyle = 'padding:6px 10px;font-size:0.75rem;letter-spacing:.04em;text-transform:uppercase;color:#ffffff;';
         container.innerHTML =
-            '<table style="width:100%;border-collapse:collapse;font-size:0.87rem;">' +
-            '<thead><tr style="border-bottom:2px solid var(--border-light,#e2e8f0);">' +
-            '<th style="text-align:left;' + thStyle + '">' + traducir('presupuestos.categoria','Categoría') + '</th>' +
-            '<th style="text-align:right;' + thStyle + '">' + traducir('presupuestos.limite','Límite') + '</th>' +
-            '<th style="text-align:right;' + thStyle + '">' + traducir('presupuestos.gastado','Gastado') + '</th>' +
-            '<th style="text-align:right;' + thStyle + '">' + traducir('presupuestos.restante','Restante') + '</th>' +
-            '<th style="' + thStyle + '">' + traducir('presupuestos.progreso','Progreso') + '</th>' +
-            '<th style="' + thStyle + '">' + traducir('presupuestos.estado','Estado') + '</th>' +
+            '<table class="tabla-compacta tabla-presupuestos">' +
+            '<thead><tr>' +
+            '<th>' + traducir('presupuestos.categoria', 'Categoría') + '</th>' +
+            '<th class="num">' + traducir('presupuestos.limite', 'Límite') + '</th>' +
+            '<th class="num">' + traducir('presupuestos.gastado', 'Gastado') + '</th>' +
+            '<th class="num">' + traducir('presupuestos.restante', 'Restante') + '</th>' +
+            '<th>' + traducir('presupuestos.progreso', 'Progreso') + '</th>' +
+            '<th>' + traducir('presupuestos.estado', 'Estado') + '</th>' +
             '</tr></thead><tbody>' + rows + '</tbody></table>';
     } catch (_) {
-        container.innerHTML = '<p style="color:var(--text-secondary);font-size:0.85rem;margin:0;">' + traducir('presupuestos.errorCargando','Error cargando presupuestos.') + '</p>';
+        mensaje(traducir('presupuestos.errorCargando', 'Error cargando presupuestos.'));
     }
 }
 
