@@ -8,7 +8,7 @@
  *
  * - Sin CDN: Chart.js, sus plugins y Font Awesome se sirven desde public/libs
  *   (scripts/vendor-libs.js).
- * - script-src aún con 'unsafe-inline': quedan tres onclick="" (SEG-07).
+ * - script-src sin 'unsafe-inline': no hay <script> en línea ni onclick="".
  * - style-src mantiene 'unsafe-inline' por los style="" que aún generan
  *   varios módulos; se quita cuando pasen a clases (fase de UI).
  */
@@ -16,7 +16,7 @@
 
 const DIRECTIVAS = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
     "img-src 'self' data:",

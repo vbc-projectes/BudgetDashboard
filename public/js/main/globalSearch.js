@@ -24,7 +24,7 @@
             'style="flex:1;background:var(--bg-white,#ffffff);border:2px solid var(--border-light,#e0e0e0);' +
             'border-radius:var(--border-radius,8px);padding:7px 12px;color:var(--text-primary,#333);font-size:0.9rem;outline:none;">' +
             '<span id="globalSearchCount" style="font-size:0.8rem;color:var(--text-secondary,#475569);white-space:nowrap;"></span>' +
-            '<button onclick="window._globalSearch.close()" class="btn-secondary" ' +
+            '<button id="globalSearchClose" type="button" class="btn-secondary" aria-label="Cerrar" ' +
             'style="min-height:unset;padding:4px 10px;font-size:0.9rem;border-radius:50%;">✕</button>' +
             '</div>';
 
@@ -32,6 +32,8 @@
         searchInput = overlay.querySelector('#globalSearchInput');
         resultCount = overlay.querySelector('#globalSearchCount');
 
+        // SEG-07: sin onclick en línea (la CSP ya no permite 'unsafe-inline' en scripts)
+        overlay.querySelector('#globalSearchClose').addEventListener('click', close);
         searchInput.addEventListener('input', performSearch);
         searchInput.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') close();

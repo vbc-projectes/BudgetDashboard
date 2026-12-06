@@ -497,7 +497,7 @@
                     'style="width:120px;padding:5px 8px;border:1px solid var(--border-light,#e0e0e0);border-radius:6px;font-size:0.9rem;">' +
                 '</td>' +
                 '<td style="padding:6px 8px;white-space:nowrap;">' +
-                    (ex ? '<button onclick="window._dashExt.delPresp(' + ex.id + ',this)" class="btn-eliminar" ' +
+                    (ex ? '<button type="button" data-accion="quitar-presupuesto" data-id="' + ex.id + '" class="btn-eliminar" ' +
                           'style="padding:3px 8px;min-height:unset;font-size:0.76rem;">✕ Quitar</button>' : '') +
                 '</td></tr>';
         }
@@ -584,13 +584,20 @@
                 'box-shadow:var(--shadow-xl,-4px 0 24px rgba(0,0,0,0.18));' +
                 'z-index:9998;overflow-y:auto;padding:24px;box-sizing:border-box;' +
                 'transform:translateX(100%);transition:transform 0.25s ease;';
+            // SEG-07: botones del panel por delegación, sin onclick en línea
+            panel.addEventListener('click', function (e) {
+                const btn = e.target.closest('[data-accion]');
+                if (!btn) return;
+                if (btn.dataset.accion === 'cerrar-panel') closeInfoPanel();
+                else if (btn.dataset.accion === 'quitar-presupuesto') window._dashExt.delPresp(Number(btn.dataset.id), btn);
+            });
             document.body.appendChild(panel);
         }
         panel.innerHTML =
             '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;' +
             'border-bottom:3px solid var(--primary,#16a34a);padding-bottom:12px;">' +
             '<h3 style="margin:0;font-size:1rem;color:var(--text-primary,#333);">' + title + '</h3>' +
-            '<button onclick="window._dashExt.closePanel()" class="btn-secondary" ' +
+            '<button type="button" data-accion="cerrar-panel" class="btn-secondary" aria-label="Cerrar" ' +
             'style="min-height:unset;padding:4px 10px;font-size:0.9rem;border-radius:50%;">✕</button>' +
             '</div>' + html;
         requestAnimationFrame(function () {
