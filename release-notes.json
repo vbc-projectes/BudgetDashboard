@@ -1,5 +1,13 @@
 {
   "Instructions": "UPDATE: Remember to copy the usuarios folder from the app's root directory and paste it back after the update.",
-  "newFeatures": [],
-  "bugFixes": []
+  "newFeatures": [
+    "Mobile: change month with the arrows in the header; tapping the month goes back to the current one",
+    "Mobile: spending by category for the month, with budget warnings (from 80% of the limit, and when exceeded)",
+    "Mobile: upcoming planned entries, including the future parts of split expenses",
+    "Mobile: split a planned expense into monthly parts, the same split as the Expenses tab"
+  ],
+  "bugFixes": [
+    "Expenses tab: split parts no longer depend on the UTC conversion of the start date",
+    "Section labels no longer show an underline inside sections"
+  ]
 }
