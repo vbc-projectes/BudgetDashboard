@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- La misma CSP que la aplicación (src/config/csp.js): el libro demuestra
+         que los componentes funcionan sin estilos en línea. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title>Libro de estilo · Dashboard Económico</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+
+    <!-- Las mismas hojas que index.html, en el mismo orden (tests/estilos.test.js) -->
+    <link rel="stylesheet" href="../libs/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="../styles/00-tokens.css">
+    <link rel="stylesheet" href="../styles/01-base.css">
+    <link rel="stylesheet" href="../styles/02-dashboard.css">
+    <link rel="stylesheet" href="../styles/03-modals-import.css">
+    <link rel="stylesheet" href="../styles/04-layout-refinements.css">
+    <link rel="stylesheet" href="../styles/05-componentes.css">
+    <!-- Solo la maquetación del propio libro -->
+    <link rel="stylesheet" href="libro.css">
+</head>
+<body class="libro">
+
+<header class="libro-cabecera">
+    <div class="cabecera-seccion">
+        <div>
+            <h1>Libro de estilo</h1>
+            <p class="nota nota--suelta">Tokens y componentes de la interfaz, pintados con las hojas y el código reales de la aplicación.</p>
+        </div>
+        <label class="campo libro-tema">Tema
+            <select id="libroTema"></select>
+        </label>
+    </div>
+    <nav class="fila libro-indice" aria-label="Secciones">
+        <a href="#reglas">Reglas</a>
+        <a href="#tokens">Tokens</a>
+        <a href="#disposicion">Disposición</a>
+        <a href="#texto">Texto</a>
+        <a href="#botones">Botones</a>
+        <a href="#formularios">Formularios</a>
+        <a href="#estado">Estado</a>
+        <a href="#tablas">Tablas</a>
+        <a href="#graficos">Gráficos</a>
+        <a href="#capas">Paneles, modales y avisos</a>
+    </nav>
+</header>
+
+<main class="libro-contenido">
+
+<section id="reglas" class="libro-seccion">
+    <h2>Reglas</h2>
+    <p>Lo que comprueba <code>tests/estilos.test.js</code> en cada ejecución de la suite:</p>
+    <ul class="libro-reglas">
+        <li><strong>Sin atributos <code>style</code></strong>, ni en el HTML ni en el que pinta JavaScript. La CSP de la aplicación no permite estilos en línea.</li>
+        <li><strong>Una variante es una clase</strong> (<code>.progreso--aviso</code>, <code>.kpis--grandes</code>). Un valor que solo se conoce al pintar, como el ancho de una barra o el color que eligió el usuario, va en <code>data-ancho</code>, <code>data-alto</code> o <code>data-color</code>; <code>js/ui/componentes.js</code> lo aplica.</li>
+        <li><strong>Los colores solo se escriben en <code>styles/00-tokens.css</code></strong> (y los temas, en <code>Temas/temas.js</code>). Chart.js no entiende <code>var()</code>: usa <code>UI.token()</code>, <code>UI.rgba()</code> y <code>UI.paleta()</code>.</li>
+        <li><strong>Las capas son variables</strong> <code>--z-*</code>. Un z-index de 1 a 9 dentro de un componente puede ir en número.</li>
+        <li><strong>Mostrar y ocultar es el atributo <code>hidden</code></strong>, que manda sobre cualquier <code>display</code>.</li>
+        <li><strong>El HTML de un componente se escribe en un solo sitio</strong>: si lo pinta JavaScript, es una función de <code>UI</code>; si es estático, sus clases están en <code>styles/05-componentes.css</code>.</li>
+    </ul>
+</section>
+
+<section id="tokens" class="libro-seccion">
+    <h2>Tokens</h2>
+    <p class="nota">Leídos de <code>styles/00-tokens.css</code> en ejecución: al cambiar de tema arriba se ven los valores del tema.</p>
+    <div id="libroTokens"></div>
+</section>
+
+<section id="disposicion" class="libro-seccion">
+    <h2>Disposición</h2>
+
+    <article class="libro-ejemplo">
+        <h3><code>.cabecera-seccion</code></h3>
+        <p class="nota">Título a la izquierda y acciones a la derecha; bajan de renglón si no caben.</p>
+        <div class="libro-ejemplo__vista">
+            <div class="cabecera-seccion">
+                <h3>Operaciones</h3>
+                <button type="button" class="btn-con-icono"><i class="fas fa-file-import"></i> <span>Importar CSV</span></button>
+            </div>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+
+    <article class="libro-ejemplo">
+        <h3><code>.fila</code>, <code>.pila</code>, <code>.pie-acciones</code></h3>
+        <div class="libro-ejemplo__vista">
+            <div class="fila">
+                <span class="insignia">uno</span><span class="insignia">dos</span><span class="insignia">tres</span>
+            </div>
+            <div class="pila mt-10">
+                <span class="nota nota--suelta">Primero</span>
+                <span class="nota nota--suelta">Segundo</span>
+            </div>
+            <div class="pie-acciones">
+                <button type="button" class="btn-modal-cancel">Cancelar</button>
+                <button type="button">Guardar</button>
+            </div>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+
+    <article class="libro-ejemplo">
+        <h3><code>.kpis</code> con <code>.kpi-card</code></h3>
+        <p class="nota"><code>.kpis--repartidas</code> reparte el ancho; <code>.kpis--grandes</code> agranda la cifra.</p>
+        <div class="libro-ejemplo__vista">
+            <div class="kpis kpis--repartidas kpis--grandes">
+                <div class="kpi-card"><div class="kpi-label">Saldo disponible</div><div class="kpi-value">12.480,00 €</div></div>
+                <div class="kpi-card"><div class="kpi-label">Invertido</div><div class="kpi-value kpi-value--acento">8.200,00 €</div></div>
+                <div class="kpi-card"><div class="kpi-label">Interés neto</div><div class="kpi-value text-green">312,40 €</div></div>
+            </div>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+
+    <article class="libro-ejemplo">
+        <h3><code>.rejilla-2</code></h3>
+        <p class="nota">Dos columnas que pasan a una cuando no caben 420 px por columna.</p>
+        <div class="libro-ejemplo__vista">
+            <div class="rejilla-2">
+                <div class="inv-chart-card"><h4>Izquierda</h4></div>
+                <div class="inv-chart-card"><h4>Derecha</h4></div>
+            </div>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+</section>
+
+<section id="texto" class="libro-seccion">
+    <h2>Texto</h2>
+    <article class="libro-ejemplo">
+        <div class="libro-ejemplo__vista">
+            <p class="rotulo">Rótulo</p>
+            <h4 class="rotulo-bloque"><i class="fas fa-percentage"></i>Rótulo de bloque</h4>
+            <p class="nota">Nota: texto de ayuda junto a un bloque.</p>
+            <p><strong>AAPL</strong><span class="subdato">Apple Inc.</span></p>
+            <p><span class="cifra-destacada text-green">+1.204,50 €</span> · <span class="cifra-destacada text-red">−87,10 €</span> · <span class="text-muted">sin datos</span></p>
+            <h3 class="titulo-con-icono"><i class="fas fa-cog"></i>Título con icono</h3>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+</section>
+
+<section id="botones" class="libro-seccion">
+    <h2>Botones</h2>
+    <article class="libro-ejemplo">
+        <div class="libro-ejemplo__vista">
+            <div class="fila">
+                <button type="button">Principal</button>
+                <button type="button" class="btn-secondary">Secundario</button>
+                <button type="button" class="btn-con-icono"><i class="fas fa-sync-alt"></i> <span>Con icono</span></button>
+                <button type="button" class="btn-editar"><i class="fas fa-edit"></i></button>
+                <button type="button" class="btn-eliminar"><i class="fas fa-trash"></i></button>
+                <button type="button" class="btn-success"><i class="fas fa-check"></i></button>
+                <button type="button" class="btn-secondary btn-compacto">Compacto</button>
+                <button type="button" class="btn-secondary btn-cerrar" aria-label="Cerrar">✕</button>
+            </div>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+</section>
+
+<section id="formularios" class="libro-seccion">
+    <h2>Formularios</h2>
+    <article class="libro-ejemplo">
+        <h3><code>.campo</code></h3>
+        <p class="nota">Etiqueta encima del control; <code>.campo--doble</code> ocupa el doble.</p>
+        <div class="libro-ejemplo__vista">
+            <div class="fila fila--ancha">
+                <label class="campo">Ticker<input type="text" value="AAPL" readonly></label>
+                <label class="campo campo--doble">Empresa<input type="text" placeholder="Opcional"></label>
+            </div>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+
+    <article class="libro-ejemplo">
+        <h3><code>.fila-alta</code></h3>
+        <p class="nota">Dar de alta un elemento bajo una tabla.</p>
+        <div class="libro-ejemplo__vista">
+            <div class="fila fila-alta">
+                <input type="date">
+                <div class="input-euro"><span>€</span><input type="number" step="0.01" placeholder="0.00"></div>
+                <input type="text" placeholder="Descripción (opcional)" class="crece-2">
+                <button type="button"><i class="fas fa-plus"></i> Añadir</button>
+            </div>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+
+    <article class="libro-ejemplo">
+        <h3>Anchos y controles pequeños</h3>
+        <p class="nota">En una fila de tabla, <code>.w-70</code> … <code>.w-200</code> y <code>.w-completo</code>.</p>
+        <div class="libro-ejemplo__vista">
+            <div class="fila">
+                <input type="text" class="w-80 mayusculas" placeholder="AAPL">
+                <input type="number" class="w-120" placeholder="Límite">
+                <input type="text" maxlength="4" placeholder="🏠" class="entrada-icono">
+                <label class="switch"><input type="checkbox" checked><span class="slider"></span><span class="switch-label">Interruptor</span></label>
+            </div>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+</section>
+
+<section id="estado" class="libro-seccion">
+    <h2>Estado</h2>
+
+    <article class="libro-ejemplo">
+        <h3><code>UI.pildora(texto, { activa, tono, atributos })</code></h3>
+        <div class="libro-ejemplo__vista" data-demo="pildoras"></div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+
+    <article class="libro-ejemplo">
+        <h3><code>UI.insignia(texto, tono)</code></h3>
+        <div class="libro-ejemplo__vista" data-demo="insignias"></div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+
+    <article class="libro-ejemplo">
+        <h3><code>UI.progreso(pct, { tono, color })</code></h3>
+        <p class="nota">El ancho va en <code>data-ancho</code>; un color propio, en <code>data-color</code>.</p>
+        <div class="libro-ejemplo__vista pila" data-demo="progreso"></div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+
+    <article class="libro-ejemplo">
+        <h3><code>UI.listaCategorias(valores, { maximo, colores })</code></h3>
+        <p class="nota">Inicio y Dashboard pintan con ella el reparto por categoría.</p>
+        <div class="libro-ejemplo__vista" data-demo="categorias"></div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+
+    <article class="libro-ejemplo">
+        <h3><code>UI.leyenda([{ color, texto }])</code> dentro de <code>.leyenda</code></h3>
+        <div class="libro-ejemplo__vista"><div class="leyenda" data-demo="leyenda"></div></div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+</section>
+
+<section id="tablas" class="libro-seccion">
+    <h2>Tablas</h2>
+
+    <article class="libro-ejemplo">
+        <h3>Tabla de la aplicación</h3>
+        <p class="nota">Las cifras van en <code>td.num</code>: alineadas a la derecha y con dígitos de ancho fijo.</p>
+        <div class="libro-ejemplo__vista">
+            <div class="table-container">
+                <table>
+                    <thead><tr><th>Fecha</th><th>Descripción</th><th class="num">Monto</th></tr></thead>
+                    <tbody>
+                        <tr><td>2026-11-10</td><td>Compra</td><td class="num"><strong>42,50 €</strong></td></tr>
+                        <tr><td>2026-11-01</td><td>Nómina</td><td class="num"><strong>2.000,00 €</strong></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+
+    <article class="libro-ejemplo">
+        <h3><code>.tabla-compacta</code> con <code>UI.filaVacia(columnas, texto)</code></h3>
+        <p class="nota">Para paneles y modales; <code>tr.fila-grupo</code> agrupa y <code>tr.is-destacada</code> marca.</p>
+        <div class="libro-ejemplo__vista" data-demo="tablaCompacta"></div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+</section>
+
+<section id="graficos" class="libro-seccion">
+    <h2>Gráficos</h2>
+    <article class="libro-ejemplo">
+        <h3><code>.grafico</code> y <code>UI.estadoGrafico(contenedor, estado)</code></h3>
+        <p class="nota">El contenedor enseña el <code>&lt;canvas&gt;</code> o el <code>.grafico__estado</code> que toque.</p>
+        <div class="fila">
+            <button type="button" class="btn-secondary btn-compacto" data-libro="grafico" data-estado="listo">Listo</button>
+            <button type="button" class="btn-secondary btn-compacto" data-libro="grafico" data-estado="cargando">Cargando</button>
+            <button type="button" class="btn-secondary btn-compacto" data-libro="grafico" data-estado="vacio">Sin datos</button>
+        </div>
+        <div class="libro-ejemplo__vista">
+            <div class="grafico grafico--bajo" id="libroGrafico">
+                <canvas></canvas>
+                <div class="grafico__estado" data-estado="cargando" hidden><i class="fas fa-spinner fa-spin"></i><span>Cargando datos…</span></div>
+                <div class="grafico__estado" data-estado="vacio" hidden><i class="fas fa-chart-line"></i><span>Sin datos</span></div>
+            </div>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+    <article class="libro-ejemplo">
+        <h3>Series: <code>--serie-1</code> … <code>--serie-10</code></h3>
+        <p class="nota">Colores para series sin significado propio. Ingresos, gastos y ahorro usan <code>--success</code>, <code>--danger</code> e <code>--info</code>.</p>
+        <div class="libro-ejemplo__vista"><div class="leyenda" data-demo="series"></div></div>
+    </article>
+</section>
+
+<section id="capas" class="libro-seccion">
+    <h2>Paneles, modales y avisos</h2>
+    <article class="libro-ejemplo">
+        <div class="fila">
+            <button type="button" data-libro="panel">UI.abrirPanel()</button>
+            <button type="button" data-libro="modal">UI.abrirModal()</button>
+            <button type="button" data-libro="confirmar">showConfirm()</button>
+            <button type="button" class="btn-secondary" data-libro="toast" data-tipo="success">Aviso de éxito</button>
+            <button type="button" class="btn-secondary" data-libro="toast" data-tipo="error">Aviso de error</button>
+            <button type="button" class="btn-secondary" data-libro="toast" data-tipo="info">Aviso informativo</button>
+            <button type="button" class="btn-secondary" data-libro="toast" data-tipo="tema">Aviso de tema</button>
+        </div>
+    </article>
+
+    <article class="libro-ejemplo">
+        <h3>Modal: <code>.modal-overlay</code> + <code>.modal-content--estrecho | --medio | --ancho</code></h3>
+        <p class="nota">Empieza con <code>hidden</code>. <code>UI.abrirModal</code> lo cierra al pulsar fuera y con los botones <code>[data-cerrar-modal]</code>.</p>
+        <div class="libro-ejemplo__vista">
+            <div id="libroModal" class="modal-overlay" hidden>
+                <div class="modal-content modal-content--estrecho">
+                    <div class="cabecera-seccion">
+                        <h3 class="modal-title">Cerrar posición</h3>
+                        <button type="button" class="btn-secondary btn-cerrar" aria-label="Cerrar" data-cerrar-modal><i class="fas fa-times"></i></button>
+                    </div>
+                    <p class="nota">Se registrará una operación de venta con los datos indicados.</p>
+                    <div class="pila">
+                        <div class="fila fila--ancha">
+                            <label class="campo">Cantidad<input type="number" value="10"></label>
+                            <label class="campo">Precio venta<input type="number" value="182.40"></label>
+                        </div>
+                    </div>
+                    <div class="pie-acciones">
+                        <button type="button" class="btn-modal-cancel" data-cerrar-modal>Cancelar</button>
+                        <button type="button" class="btn-eliminar" data-cerrar-modal>Confirmar venta</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+</section>
+
+</main>
+
+<!-- Diálogo de js/customModal.js: el mismo marcado que index.html
+     (tests/estilos.test.js comprueba que no se separen). -->
+<div id="customModal" class="custom-modal">
+    <div class="custom-modal-content">
+        <div class="custom-modal-header">
+            <h3 id="customModalTitle"></h3>
+        </div>
+        <div class="custom-modal-body">
+            <p id="customModalMessage"></p>
+            <input id="customModalInput" type="text" class="custom-modal-input" hidden>
+        </div>
+        <div class="custom-modal-footer">
+            <button id="customModalConfirm" class="modal-btn modal-btn-confirm">Aceptar</button>
+            <button id="customModalCancel" class="modal-btn modal-btn-cancel" hidden>Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<script src="../Temas/temas.js"></script>
+<script src="../js/customModal.js"></script>
+<script src="../js/ui/componentes.js"></script>
+<script src="libro.js"></script>
+</body>
+</html>

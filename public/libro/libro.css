@@ -1,0 +1,179 @@
+/* Maquetación del libro de estilo. Solo tokens de styles/00-tokens.css:
+   tests/estilos.test.js vigila esta hoja igual que las de la aplicación. */
+
+body.libro {
+    margin: 0;
+    color: var(--text-primary);
+    background: var(--gradient-app);
+}
+
+.libro-cabecera {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-barra-titulo);
+    padding: 16px 32px 8px;
+    background: var(--bg-white);
+    border-bottom: 1px solid var(--border-light);
+    box-shadow: var(--shadow-sm);
+}
+
+.libro-cabecera h1 {
+    margin: 0;
+    font-size: var(--text-xl);
+}
+
+.libro-tema {
+    flex: 0 0 220px;
+}
+
+.libro-indice {
+    gap: 4px 16px;
+    font-size: var(--text-sm);
+}
+
+.libro-indice a {
+    color: var(--primary);
+    text-decoration: none;
+}
+
+.libro-indice a:hover {
+    text-decoration: underline;
+}
+
+.libro-contenido {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 32px 64px;
+}
+
+.libro-seccion {
+    margin-bottom: 40px;
+    scroll-margin-top: 120px;
+}
+
+.libro-seccion > h2 {
+    margin: 0 0 12px;
+    padding-bottom: 6px;
+    font-size: var(--text-lg);
+    border-bottom: 3px solid var(--primary);
+}
+
+.libro-reglas li {
+    margin-bottom: 6px;
+}
+
+/* ---------- Ejemplo: vista + su código ---------- */
+.libro-ejemplo {
+    margin-bottom: 20px;
+    padding: 16px;
+    background: var(--bg-white);
+    border: 1px solid var(--border-light);
+    border-radius: var(--border-radius);
+}
+
+.libro-ejemplo > h3 {
+    margin: 0 0 6px;
+    font-size: var(--text-base);
+}
+
+.libro-ejemplo__vista {
+    padding: 16px;
+    background: var(--surface-tint);
+    border-radius: var(--border-radius-sm);
+}
+
+.libro-ejemplo__codigo {
+    max-height: 260px;
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    overflow: auto;
+    font-size: var(--text-xs);
+    color: var(--gray-100);
+    background: var(--gray-900);
+    border-radius: var(--border-radius-sm);
+}
+
+.libro-ejemplo__codigo:empty,
+.libro-ejemplo__codigo code:empty {
+    display: none;
+}
+
+/* ---------- Tokens ----------
+   Cada muestra recibe su token en data-color="var(--x)" (js/ui/componentes.js
+   lo pone en --color). Vale para colores, degradados, medidas y sombras. */
+.libro-grupo > h3 {
+    margin: 20px 0 8px;
+    font-size: var(--text-base);
+}
+
+.libro-tokens {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 8px;
+}
+
+.libro-token {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 10px;
+    align-items: center;
+    padding: 8px;
+    background: var(--bg-white);
+    border: 1px solid var(--border-light);
+    border-radius: var(--border-radius-sm);
+}
+
+.libro-token > :first-child {
+    grid-row: span 2;
+}
+
+.libro-token code {
+    font-size: var(--text-xs);
+    font-weight: 600;
+}
+
+.libro-token__valor {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    word-break: break-all;
+}
+
+.libro-token__color {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--border-radius-sm);
+    border: 1px solid var(--border-light);
+    background: var(--color);
+}
+
+.libro-token__espacio {
+    width: var(--color);
+    height: 12px;
+    background: var(--primary);
+}
+
+.libro-token__radio {
+    width: 44px;
+    height: 44px;
+    border: 2px solid var(--primary);
+    border-radius: var(--color);
+}
+
+.libro-token__sombra {
+    width: 44px;
+    height: 44px;
+    background: var(--bg-white);
+    box-shadow: var(--color);
+}
+
+.libro-token__texto {
+    font-size: var(--color);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.libro-token__capa {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+}

@@ -51,6 +51,14 @@ describe('service worker', () => {
         expect(cache.get('/index.html').cuerpo).toBe('shell bueno');
     });
 
+    test('otra página (el libro de estilo) no se guarda como index.html', async () => {
+        const { handlers, cache } = cargarSw({ red: async () => resp(true, 'libro') });
+        cache.set('/index.html', resp(true, 'shell bueno'));
+        expect(await pedir(handlers, 'https://app.test/libro/', 'navigate')).toBeUndefined();
+        await tick();
+        expect(cache.get('/index.html').cuerpo).toBe('shell bueno');
+    });
+
     test('el JS propio va primero a la red (no mezcla versiones) y la caché es el respaldo sin conexión', async () => {
         let online = true;
         const { handlers, cache } = cargarSw({ red: async () => { if (!online) throw new Error('offline'); return resp(true, 'nuevo'); } });

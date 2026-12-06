@@ -85,6 +85,9 @@ self.addEventListener('fetch', (event) => {
     // Full page navigations: network-first so users always get the latest
     // shell when online, with the cached shell as an offline fallback.
     if (request.mode === 'navigate') {
+        // Solo la aplicación es el shell. Otra página (el libro de estilo en
+        // /libro/) se guardaría como /index.html y sustituiría a la app sin red.
+        if (url.pathname !== '/' && url.pathname !== '/index.html') return;
         event.respondWith(
             fetch(request)
                 .then((response) => guardarSiOk('/index.html', response)) // un 500 no sustituye al shell bueno
