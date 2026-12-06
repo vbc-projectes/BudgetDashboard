@@ -129,7 +129,7 @@ function _colorAvatar(idx) {
 // Renderiza el interior de un avatar: emoji o icono FA legacy.
 // tam: 'grande' (selector de perfil), 'pin', 'opcion' (selector de icono) o 'fila'.
 // SEG-03: el icono viene del perfil (editable por API); nunca se inserta sin escapar.
-const TAMANOS_AVATAR = ['grande', 'pin', 'opcion', 'fila'];
+const TAMANOS_AVATAR = ['grande', 'pin', 'opcion', 'fila', 'barra'];
 function _renderAvatarInner(icon, tam) {
     if (typeof icon !== 'string' || !icon) icon = DEFAULT_USER_ICON;
     const clase = 'nf-avatar-icono nf-avatar-icono--' + (TAMANOS_AVATAR.includes(tam) ? tam : 'grande');
@@ -240,7 +240,7 @@ function setUserLabel(name) {
 function updateUserIconUI(iconClass) {
     const icon = iconClass || DEFAULT_USER_ICON;
     const button = document.getElementById('changeUserBtn');
-    const html = _renderAvatarInner(icon, '1.1rem');
+    const html = _renderAvatarInner(icon, 'barra');
     if (button)  button.innerHTML  = html;
 }
 

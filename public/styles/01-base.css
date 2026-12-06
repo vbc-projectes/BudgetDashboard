@@ -328,6 +328,7 @@ span.nf-avatar-icono { display: block; text-align: center; }
 .nf-avatar-icono--pin { font-size: 2.8rem; }
 .nf-avatar-icono--opcion { font-size: 1.9rem; }
 .nf-avatar-icono--fila { font-size: 1.4rem; }
+.nf-avatar-icono--barra { font-size: 1.1rem; }
 
 .nf-avatar-candado {
     position: absolute;
