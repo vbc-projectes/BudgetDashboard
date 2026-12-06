@@ -8,7 +8,9 @@
    - Sin style="" ni cssText. Una variante es una clase (--modificador); un
      valor que solo se conoce al pintar va en data-ancho / data-color.
    - Colores y capas, solo con los tokens de 00-tokens.css.
-   - Mostrar y ocultar, con el atributo hidden. */
+   - Mostrar y ocultar, con el atributo hidden.
+   - Sin !important (salvo [hidden] y el tamaño de los <canvas> de Chart.js):
+     se gana con especificidad. */
 
 /* ---------- hidden manda ----------
    Sin esto, cualquier regla con display (.modal-overlay, .fila…) le gana al

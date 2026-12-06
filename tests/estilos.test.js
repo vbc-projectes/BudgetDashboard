@@ -9,6 +9,7 @@
  *   Temas/temas.js); el resto usa var(--token) o UI.token().
  * - Las capas (z-index de 10 en adelante) son variables --z-*.
  * - Mostrar y ocultar es el atributo hidden, no style.display.
+ * - Sin !important salvo [hidden] y el tamaño de los <canvas> de Chart.js.
  * - Cada var(--x) que se usa está declarada en alguna hoja o la pone el código.
  */
 const fs = require('fs');
@@ -95,6 +96,19 @@ test('ningún color literal fuera de 00-tokens.css y de los temas', () => {
 test('las capas (z-index ≥ 10) son variables --z-*', () => {
     expect(informe(HOJAS, /z-index\s*:\s*-?\d{2,}/)).toEqual({});
     expect(informe(CODIGO, /zIndex\s*=|z-index\s*:\s*\d/)).toEqual({});
+});
+
+test('!important solo en [hidden] y en los <canvas> de Chart.js (que ponen su tamaño en línea)', () => {
+    const r = {};
+    for (const f of HOJAS) {
+        const css = leer(f).replace(/\/\*[\s\S]*?\*\//g, '');
+        for (const m of css.matchAll(/([^{}]+)\{([^{}]*!important[^{}]*)\}/g)) {
+            const selector = m[1].trim().replace(/\s+/g, ' ');
+            if (/^\[hidden\]$/.test(selector) || selector.split(',').every(s => /\bcanvas\b/.test(s))) continue;
+            (r[rel(f)] = r[rel(f)] || []).push(selector);
+        }
+    }
+    expect(r).toEqual({});
 });
 
 test('cada var(--x) que se usa está declarada', () => {

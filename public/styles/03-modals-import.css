@@ -263,38 +263,38 @@
 
 .btn-cargar {
     background: var(--gradient-success);
-    color: var(--text-inverse) !important;
+    color: var(--text-inverse);
     border-color: rgba(var(--white-rgb), 0.2);
 }
 
 .btn-cargar:hover {
     transform: var(--lift-sm);
     box-shadow: 0 4px 8px rgba(var(--success-rgb), 0.3);
-    color: var(--text-inverse) !important;
+    color: var(--text-inverse);
 }
 
 .btn-descargar {
     background: var(--gradient-info);
-    color: var(--text-inverse) !important;
+    color: var(--text-inverse);
     border-color: rgba(var(--white-rgb), 0.2);
 }
 
 .btn-descargar:hover {
     transform: var(--lift-sm);
     box-shadow: 0 4px 8px rgba(var(--info-rgb), 0.3);
-    color: var(--text-inverse) !important;
+    color: var(--text-inverse);
 }
 
 .btn-archivo.btn-eliminar {
     background: var(--gradient-danger);
-    color: var(--text-inverse) !important;
+    color: var(--text-inverse);
     border-color: rgba(var(--white-rgb), 0.2);
 }
 
 .btn-archivo.btn-eliminar:hover {
     transform: var(--lift-sm);
     box-shadow: 0 4px 8px rgba(var(--danger-rgb), 0.3);
-    color: var(--text-inverse) !important;
+    color: var(--text-inverse);
 }
 
 .importacion-container {
@@ -751,7 +751,7 @@
 .chart-box canvas {
     height: 300px;
     max-height: 300px;
-    width: 100% !important;
+    width: 100% !important; /* gana al ancho en línea que pone Chart.js */
     flex: 0 0 300px;
 }
 
@@ -794,7 +794,7 @@
 
 .btn-primary {
     background: var(--gradient-primary);
-    color: var(--text-inverse) !important;
+    color: var(--text-inverse);
     border-color: rgba(var(--white-rgb), 0.2);
 }
 
@@ -813,7 +813,7 @@
 
 .btn-secondary {
     background: var(--bg-white);
-    color: var(--text-secondary) !important;
+    color: var(--text-secondary);
     border: 2px solid var(--primary);
 }
 
@@ -821,7 +821,7 @@
     transform: var(--lift-sm);
     box-shadow: 0 6px 12px rgba(var(--bg-primary-rgb), 0.3);
     background: var(--bg-white);
-    color: var(--text-secondary) !important;
+    color: var(--text-secondary);
 }
 
 .btn-secondary:active {
