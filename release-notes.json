@@ -1,5 +1,13 @@
 {
   "Instructions": "UPDATE: Remember to copy the usuarios folder from the app's root directory and paste it back after the update.",
-  "newFeatures": [],
-  "bugFixes": []
+  "newFeatures": [
+    "Simplified mobile version (/movil/): month summary, big buttons to add an expense or income, and the latest transactions with swipe to delete and undo. Phones open it automatically",
+    "Mobile: choose actual or planned on each entry; entries made offline are queued and sent when the connection returns",
+    "App shortcuts (installed PWA) to add an expense or an income",
+    "UI review: design tokens, reusable components and a live style book at /libro/"
+  ],
+  "bugFixes": [
+    "Full code audit (AUDIT.md): refactor, bug fixes and hardening across services, import, caches and frontend",
+    "Service worker no longer mixes old and new code after an update"
+  ]
 }
