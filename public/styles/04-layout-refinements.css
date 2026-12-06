@@ -1,3 +1,9 @@
+/* Disposición de la aplicación (barra lateral, barra de título, contenido) y
+   piezas propias de las pestañas: Inicio, Ajustes, Inversiones, selección de
+   conceptos, fraccionar gasto y buscador de tablas. Cada selector tiene aquí
+   su única regla: no se reescriben reglas de 01-03 (si hace falta cambiar una,
+   se cambia en su sitio). */
+
 /* ==================== INVERSIONES — KPI CARDS ==================== */
 .kpi-card {
     display: inline-flex;
@@ -89,6 +95,13 @@
     min-width: 0;
 }
 
+@media (max-width: 980px) {
+
+    .inv-2col-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* Resultado del periodo sobre el gráfico de evolución */
 .inv-evol-resumen {
     gap: 16px;
@@ -158,6 +171,8 @@
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
     border-right: 1px solid rgba(var(--gray-400-rgb), 0.22);
+    width: 74px;
+    background: var(--gradient-sidebar);
 }
 
 .sidebar-nav {
@@ -181,6 +196,11 @@
     cursor: pointer;
     transition: var(--transition);
     box-shadow: none;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--border-radius-lg);
+    background: rgba(var(--gray-400-rgb), 0.14);
+    color: var(--gray-200);
 }
 
 .sidebar .tablink i,
@@ -225,6 +245,9 @@
 .app-body {
     min-width: 0;
     overflow-y: auto;
+    margin-left: 74px;
+    margin-top: 40px;
+    min-height: calc(100vh - 40px);
 }
 
 .no-titlebar .app-body {
@@ -285,6 +308,10 @@
     align-items: center;
     padding: 0 4px;
     -webkit-app-region: drag;
+    left: 74px;
+    height: 40px;
+    border-bottom: 1px solid rgba(var(--gray-400-rgb), 0.2);
+    background: linear-gradient(120deg, rgba(var(--bg-primary-rgb), 0.12) 0%, rgba(var(--bg-primary-dark-rgb), 0.2) 100%);
 }
 
 .window-controls {
@@ -322,10 +349,6 @@
     font-size: var(--text-sm);
 }
 
-main {
-    min-height: 100%;
-}
-
 .inicio-landing {
     display: flex;
     flex-direction: column;
@@ -350,6 +373,8 @@ main {
 
 .inicio-cards-grid {
     display: grid;
+    grid-template-columns: minmax(260px, 1.7fr) minmax(210px, 1fr) minmax(210px, 1fr);
+    gap: 1.1rem;
 }
 
 .inicio-card {
@@ -359,6 +384,23 @@ main {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    border-radius: 16px;
+    border: 1px solid rgba(var(--gray-400-rgb), 0.24);
+}
+
+.inicio-card-dark {
+    background: var(--gradient-primary);
+    color: var(--text-inverse);
+}
+
+.inicio-card-green {
+    background: var(--gradient-success);
+    color: var(--text-inverse);
+}
+
+.inicio-card-red {
+    background: var(--gradient-danger);
+    color: var(--text-inverse);
 }
 
 .inicio-card-label {
@@ -483,6 +525,15 @@ main {
     display: grid;
     gap: 1rem;
     grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 980px) {
+
+    .inicio-cards-grid,
+    .inicio-mini-grid,
+    .inicio-panels-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 .inicio-panel {
@@ -832,6 +883,11 @@ main {
         padding: 0 0.4rem;
         gap: 0.4rem;
         border-top: 1px solid rgba(var(--gray-400-rgb), 0.3);
+        width: 100%;
+        height: 72px;
+        border-right: 0;
+        background: linear-gradient(160deg, rgba(var(--bg-primary-dark-rgb), 0.95) 0%, rgba(var(--bg-primary-rgb), 0.88) 100%);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
     }
     .metrics-overlay {
         padding: 0.75rem;
@@ -873,6 +929,30 @@ main {
     .sidebar-info-btn,
     .sidebar-user-btn {
         flex-shrink: 0;
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+    }
+
+    .app-body {
+        margin-left: 0;
+        margin-top: 40px;
+        margin-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .window-titlebar {
+        left: 0;
+    }
+
+    #tab-progress-bar {
+        top: 40px;
+        left: 0;
+    }
+
+    .no-titlebar #tab-progress-bar {
+        top: 0;
+        left: 0;
     }
 
 
@@ -1097,71 +1177,8 @@ main {
     overflow-y: auto;
 }
 
-/* ==================== UI REFINEMENT FINAL ==================== */
-
-body {
-    font-family: 'Trebuchet MS', 'Avenir Next', 'Gill Sans', 'Segoe UI', sans-serif;
-    color: var(--text-primary);
-    background: var(--gradient-app);
-}
-
-.sidebar {
-    width: 74px;
-    background: var(--gradient-sidebar);
-}
-
-.sidebar .tablink,
-.sidebar-info-btn,
-.sidebar-user-btn {
-    width: 48px;
-    height: 48px;
-    border-radius: var(--border-radius-lg);
-    background: rgba(var(--gray-400-rgb), 0.14);
-    color: var(--gray-200);
-}
-
-.app-body {
-    margin-left: 74px;
-    margin-top: 40px;
-    min-height: calc(100vh - 40px);
-}
-
-.window-titlebar {
-    left: 74px;
-    height: 40px;
-    border-bottom: 1px solid rgba(var(--gray-400-rgb), 0.2);
-    background: linear-gradient(120deg, rgba(var(--bg-primary-rgb), 0.12) 0%, rgba(var(--bg-primary-dark-rgb), 0.2) 100%);
-}
-
-main {
-    padding: clamp(1rem, 1.6vw, 1.4rem);
-}
-
-.inicio-cards-grid {
-    grid-template-columns: minmax(260px, 1.7fr) minmax(210px, 1fr) minmax(210px, 1fr);
-    gap: 1.1rem;
-}
-
-.inicio-card {
-    border-radius: 16px;
-    border: 1px solid rgba(var(--gray-400-rgb), 0.24);
-}
-
-.inicio-card-dark {
-    background: var(--gradient-primary);
-    color: var(--text-inverse);
-}
-
-.inicio-card-green {
-    background: var(--gradient-success);
-    color: var(--text-inverse);
-}
-
-.inicio-card-red {
-    background: var(--gradient-danger);
-    color: var(--text-inverse);
-}
-
+/* ==================== SUPERFICIE COMÚN DE TARJETAS ====================
+   Radio, borde y fondo compartidos por las tarjetas de Inicio y del panel. */
 .inicio-mini-card,
 .inicio-panel,
 .chart-card,
@@ -1169,380 +1186,6 @@ main {
     border-radius: 16px;
     border: 1px solid rgba(var(--gray-400-rgb), 0.24);
     background: var(--gradient-surface);
-}
-
-.dashboard-kpi.kpi-1 {
-    background: var(--gradient-primary);
-}
-
-.dashboard-kpi.kpi-2 {
-    background: var(--gradient-danger);
-}
-
-.dashboard-kpi.kpi-3 {
-    background: var(--gradient-warning);
-    color: var(--text-on-warning);
-}
-
-.dashboard-kpi.kpi-4 {
-    background: var(--gradient-info);
-}
-
-@media (max-width: 980px) {
-    .inicio-cards-grid,
-    .inicio-mini-grid,
-    .inicio-panels-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .inv-2col-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-@media (max-width: 768px) {
-    .sidebar {
-        width: 100%;
-        height: 72px;
-        border-right: 0;
-        background: linear-gradient(160deg, rgba(var(--bg-primary-dark-rgb), 0.95) 0%, rgba(var(--bg-primary-rgb), 0.88) 100%);
-    }
-
-    .sidebar .tablink,
-    .sidebar-info-btn,
-    .sidebar-user-btn {
-        width: 42px;
-        height: 42px;
-        border-radius: 12px;
-    }
-
-    .app-body {
-        margin-left: 0;
-        margin-top: 40px;
-        margin-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
-        padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-
-    .window-titlebar {
-        left: 0;
-    }
-
-    #tab-progress-bar {
-        top: 40px;
-        left: 0;
-    }
-
-    .no-titlebar #tab-progress-bar {
-        top: 0;
-        left: 0;
-    }
-
-    .sidebar {
-        padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-
-    .dashboard-kpis {
-        grid-template-columns: 1fr;
-    }
-
-    .inv-2col-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* ==================== TABLES & TOGGLES POLISH ==================== */
-.switch {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.65rem;
-    padding: 0.3rem 0.5rem;
-    border-radius: 12px;
-    border: 1px solid rgba(var(--bg-primary-rgb), 0.22);
-    background: var(--gradient-surface);
-}
-
-.switch-label {
-    color: var(--text-secondary);
-    font-weight: 600;
-}
-
-.switch .slider {
-    width: 44px;
-    height: 24px;
-    background: var(--gray-300);
-    border: 1px solid var(--gray-400);
-    box-shadow: inset 0 1px 2px rgba(var(--gray-900-rgb), 0.14);
-}
-
-.switch .slider::before {
-    width: 18px;
-    height: 18px;
-    background: var(--bg-white);
-    box-shadow: 0 1px 3px rgba(var(--gray-900-rgb), 0.25);
-}
-
-.switch input:checked + .slider {
-    background: var(--gradient-primary);
-    border-color: var(--primary-dark);
-}
-
-.switch input:checked + .slider::before {
-    transform: translateX(20px);
-}
-
-.switch input:focus-visible + .slider {
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(var(--bg-primary-rgb), 0.24), inset 0 1px 2px rgba(var(--gray-900-rgb), 0.14);
-}
-
-.table-container {
-    border: 1px solid rgba(var(--bg-primary-rgb), 0.18);
-    border-radius: var(--border-radius-lg);
-    box-shadow: var(--shadow-sm);
-}
-
-.table-container table {
-    margin-top: 0;
-}
-
-table {
-    border-radius: var(--border-radius-lg);
-}
-
-table thead {
-    background: transparent;
-}
-
-table thead tr:first-child th {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    background: var(--gradient-primary);
-    color: var(--gray-50);
-}
-
-table th {
-    padding: 0.6rem 1rem;
-}
-
-table td {
-    padding: 0.9rem 1rem;
-}
-
-table thead tr.insert-row td {
-    background: var(--gray-50);
-    border-top: 1px solid rgba(var(--bg-primary-rgb), 0.2);
-    border-bottom: 1px solid rgba(var(--bg-primary-rgb), 0.16);
-    padding: 0.65rem 0.8rem;
-}
-
-table thead tr.insert-row td input,
-table thead tr.insert-row td select {
-    background: var(--bg-white);
-    border-color: var(--gray-300);
-    color: var(--text-secondary);
-}
-
-table thead tr.insert-row td button {
-    min-height: 34px;
-}
-
-table tbody tr:hover {
-    transform: none;
-    box-shadow: inset 0 0 0 1px rgba(var(--bg-primary-rgb), 0.16);
-    background: var(--surface-tint);
-}
-
-/* 1620px obligaba a desplazamiento horizontal incluso en portátiles de
-   1440px, dejando la columna de acciones fuera de alcance. Con las columnas
-   numéricas ajustadas cabe en menos; si aun así desborda, table-filters.js
-   marca el contenedor y aparece el aviso de deslizar. */
-
-#tablaCuentaRemunerada th,
-#tablaCuentaRemunerada td {
-    padding-left: 0.6rem;
-    padding-right: 0.6rem;
-    white-space: nowrap;
-}
-
-/* La columna de acciones queda siempre visible al desplazarse en horizontal. */
-#tablaCuentaRemunerada th:last-child,
-#tablaCuentaRemunerada td:last-child {
-    position: sticky;
-    right: 0;
-    background: var(--bg-white);
-    box-shadow: -2px 0 4px rgba(var(--gray-900-rgb), 0.06);
-}
-
-#tablaCuentaRemunerada thead tr:first-child th:last-child {
-    background: var(--gradient-primary);
-    z-index: 4;
-}
-
-#tablaCuentaRemunerada th:first-child,
-#tablaCuentaRemunerada td:first-child {
-    position: sticky;
-}
-
-#tablaCuentaRemunerada thead tr:first-child th:first-child {
-    z-index: 5;
-    background: var(--gradient-primary);
-}
-
-#tablaCuentaRemunerada thead tr.insert-row td:first-child {
-    z-index: 4;
-    background: var(--gray-50);
-}
-
-#tablaCuentaRemunerada tbody tr td:first-child {
-    background: var(--bg-white);
-}
-
-#tablaCuentaRemunerada tbody tr:nth-child(even) td:first-child {
-    background: var(--light);
-}
-
-#tablaCuentaRemunerada tbody tr:hover td:first-child {
-    background: var(--surface-tint-strong);
-}
-
-@media (max-width: 1024px) {
-    .table-container.has-x-overflow::after {
-        content: 'Desliza para ver mas columnas';
-        position: absolute;
-        right: 10px;
-        bottom: 6px;
-        font-size: var(--text-xs);
-        color: var(--text-muted);
-        pointer-events: none;
-    }
-}
-
-/* ==================== COMPACT DENSITY PASS ==================== */
-:is(
-    #tablaGastosPuntuales,
-    #tablaGastosMensuales,
-    #tablaGastosReales,
-    #tablaIngresosPuntuales,
-    #tablaIngresosMensuales,
-    #tablaIngresosReales,
-    #tabla-impuestos-puntuales,
-    #tabla-impuestos-mensuales,
-    #tablaCategoriasGasto,
-    #tablaCategoriasIngreso,
-    #tablaCategoriasImpuestos,
-    #tablaCuentaRemunerada
-) th {
-    padding: 0.72rem 0.8rem;
-    font-size: var(--text-sm);
-    letter-spacing: 0.28px;
-}
-
-:is(
-    #tablaGastosPuntuales,
-    #tablaGastosMensuales,
-    #tablaGastosReales,
-    #tablaIngresosPuntuales,
-    #tablaIngresosMensuales,
-    #tablaIngresosReales,
-    #tabla-impuestos-puntuales,
-    #tabla-impuestos-mensuales,
-    #tablaCategoriasGasto,
-    #tablaCategoriasIngreso,
-    #tablaCategoriasImpuestos,
-    #tablaCuentaRemunerada
-) td {
-    padding: 0.7rem 0.8rem;
-    font-size: var(--text-base);
-    line-height: 1.25;
-}
-
-#tablaCuentaRemunerada th {
-    text-transform: none;
-    font-weight: 700;
-    line-height: 1.2;
-}
-
-:is(
-    #tablaGastosPuntuales,
-    #tablaGastosMensuales,
-    #tablaGastosReales,
-    #tablaIngresosPuntuales,
-    #tablaIngresosMensuales,
-    #tablaIngresosReales,
-    #tabla-impuestos-puntuales,
-    #tabla-impuestos-mensuales,
-    #tablaCategoriasGasto,
-    #tablaCategoriasIngreso,
-    #tablaCategoriasImpuestos,
-    #tablaCuentaRemunerada
-) thead tr.insert-row td {
-    padding: 0.5rem 0.65rem;
-}
-
-:is(
-    #tablaGastosPuntuales,
-    #tablaGastosMensuales,
-    #tablaGastosReales,
-    #tablaIngresosPuntuales,
-    #tablaIngresosMensuales,
-    #tablaIngresosReales,
-    #tabla-impuestos-puntuales,
-    #tabla-impuestos-mensuales,
-    #tablaCategoriasGasto,
-    #tablaCategoriasIngreso,
-    #tablaCategoriasImpuestos,
-    #tablaCuentaRemunerada
-) input,
-:is(
-    #tablaGastosPuntuales,
-    #tablaGastosMensuales,
-    #tablaGastosReales,
-    #tablaIngresosPuntuales,
-    #tablaIngresosMensuales,
-    #tablaIngresosReales,
-    #tabla-impuestos-puntuales,
-    #tabla-impuestos-mensuales,
-    #tablaCategoriasGasto,
-    #tablaCategoriasIngreso,
-    #tablaCategoriasImpuestos,
-    #tablaCuentaRemunerada
-) select {
-    min-height: 34px;
-    font-size: var(--text-sm);
-    padding-top: 0.35rem;
-    padding-bottom: 0.35rem;
-}
-
-#tablaCuentaRemunerada .input-euro span {
-    left: 8px;
-    font-size: var(--text-base);
-}
-
-#tablaCuentaRemunerada .input-euro input {
-    padding-left: 24px;
-}
-
-#tablaCuentaRemunerada {
-    min-width: 1520px;
-}
-
-#tablaCuentaRemunerada th:nth-child(3),
-#tablaCuentaRemunerada td:nth-child(3) {
-    white-space: normal;
-    min-width: 180px;
-}
-
-@media (max-width: 1280px) {
-    #tablaCuentaRemunerada th {
-        font-size: var(--text-xs);
-        padding: 0.64rem 0.66rem;
-    }
-
-    #tablaCuentaRemunerada td {
-        font-size: var(--text-sm);
-        padding: 0.62rem 0.66rem;
-    }
 }
 
 /* ==================== FRACCIONAR GASTO ==================== */
@@ -1846,11 +1489,6 @@ tr.table-filter-row td.table-filter-cell.is-action {
 .inicio-panel canvas,
 #dashboard .chart-card canvas {
     padding: 4px 0;
-}
-
-#chartPorcentajes {
-    border-radius: 12px;
-    background: linear-gradient(170deg, rgba(var(--white-rgb), 0.98) 0%, var(--surface-tint) 100%);
 }
 
 /* Tabla de presupuestos de Inicio (UI.progreso + UI.insignia por fila) */

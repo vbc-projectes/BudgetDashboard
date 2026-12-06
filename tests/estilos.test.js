@@ -111,6 +111,44 @@ test('!important solo en [hidden] y en los <canvas> de Chart.js (que ponen su ta
     expect(r).toEqual({});
 });
 
+/** Reglas de una hoja: [{ contexto, selectores }] (contexto = @media y reglas que la anidan) */
+function reglasDe(css) {
+    const out = [];
+    const texto = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    let i = 0;
+    const bloque = (contexto) => {
+        let preludio = '';
+        while (i < texto.length) {
+            const c = texto[i++];
+            if (c === '{') {
+                const p = preludio.trim().replace(/\s+/g, ' ');
+                preludio = '';
+                if (/^@(-\w+-)?keyframes/.test(p)) { let n = 1; while (n && i < texto.length) { const d = texto[i++]; if (d === '{') n++; else if (d === '}') n--; } continue; }
+                if (!p.startsWith('@')) out.push({ contexto: contexto.join(' | '), selectores: p.split(/,(?![^(]*\))/).map(s => s.trim()).sort().join(', ') });
+                bloque([...contexto, p]);
+            } else if (c === '}') return;
+            else if (c === ';') preludio = '';
+            else preludio += c;
+        }
+    };
+    bloque([]);
+    return out;
+}
+
+test('cada lista de selectores tiene una sola regla por contexto (sin pasadas que reescriben reglas)', () => {
+    const vistas = new Map();
+    const repetidas = [];
+    for (const f of ficheros(path.join(PUBLIC, 'styles'), ['.css'])) {
+        for (const r of reglasDe(leer(f))) {
+            const k = `${r.contexto} ¦ ${r.selectores}`;
+            if (vistas.has(k)) repetidas.push(`${rel(f)}: ${r.selectores} (ya en ${vistas.get(k)})`);
+            else vistas.set(k, rel(f));
+        }
+    }
+    expect(repetidas).toEqual([]);
+    expect(vistas.size).toBeGreaterThan(500);
+});
+
 test('cada var(--x) que se usa está declarada', () => {
     const declaradas = new Set();
     for (const f of HOJAS) for (const m of leer(f).matchAll(/(--[\w-]+)\s*:/g)) declaradas.add(m[1]);

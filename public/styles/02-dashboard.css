@@ -114,6 +114,23 @@
     overflow: hidden;
 }
 
+.dashboard-kpi.kpi-1 {
+    background: var(--gradient-primary);
+}
+
+.dashboard-kpi.kpi-2 {
+    background: var(--gradient-danger);
+}
+
+.dashboard-kpi.kpi-3 {
+    background: var(--gradient-warning);
+    color: var(--text-on-warning);
+}
+
+.dashboard-kpi.kpi-4 {
+    background: var(--gradient-info);
+}
+
 .dashboard-kpi::after {
     content: '';
     position: absolute;
@@ -497,6 +514,8 @@
     min-height: 340px;
     border: 1px solid rgba(var(--bg-primary-rgb), 0.12);
     padding: 0.4rem;
+    border-radius: 12px;
+    background: linear-gradient(170deg, rgba(var(--white-rgb), 0.98) 0%, var(--surface-tint) 100%);
 }
 
 .porcentajes-3d {
@@ -750,6 +769,7 @@
 @media (max-width: 768px) {
     .dashboard-kpis {
         gap: var(--spacing-md);
+        grid-template-columns: 1fr;
     }
 
     .dashboard-kpi-value {
