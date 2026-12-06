@@ -139,7 +139,7 @@
     padding: 0.7rem 0.4rem;
     gap: 0.5rem;
     box-shadow: var(--shadow-lg);
-    z-index: 100;
+    z-index: var(--z-barra-lateral);
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
@@ -225,7 +225,7 @@
     left: 69px;
     right: 0;
     height: 3px;
-    z-index: 99;
+    z-index: var(--z-barra-progreso);
     pointer-events: none;
     overflow: hidden;
 }
@@ -265,7 +265,7 @@
     position: fixed;
     top: 0;
     right: 0;
-    z-index: 130;
+    z-index: var(--z-barra-titulo);
     display: flex;
     justify-content: flex-end;
     align-items: center;
@@ -733,7 +733,7 @@ main {
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1200;
+    z-index: var(--z-superpuesto);
     padding: 1.25rem;
 }
 
@@ -927,7 +927,7 @@ main {
     width: 100%;
     height: 100%;
     background: rgba(0, 0, 0, 0.7);
-    z-index: 9999;
+    z-index: var(--z-modal);
     justify-content: center;
     align-items: center;
 }
@@ -1090,10 +1090,7 @@ main {
 body {
     font-family: 'Trebuchet MS', 'Avenir Next', 'Gill Sans', 'Segoe UI', sans-serif;
     color: #102a43;
-    background:
-    radial-gradient(circle at 10% 8%, rgba(var(--bg-primary-rgb), 0.22) 0%, rgba(var(--bg-primary-rgb), 0) 35%),
-    radial-gradient(circle at 92% 12%, rgba(var(--bg-primary-dark-rgb), 0.16) 0%, rgba(var(--bg-primary-dark-rgb), 0) 32%),
-        linear-gradient(170deg, #f8fbfd 0%, #eef5f9 55%, #f7fbfe 100%);
+    background: var(--gradient-app);
 }
 
 .sidebar {

@@ -12,7 +12,7 @@
         overlay = document.createElement('div');
         overlay.id = 'globalSearchOverlay';
         overlay.style.cssText =
-            'position:fixed;top:0;left:0;right:0;z-index:99999;display:none;' +
+            'position:fixed;top:0;left:0;right:0;z-index:var(--z-busqueda);display:none;' +
             'background:var(--bg-white,#ffffff);' +
             'border-bottom:3px solid var(--primary,#16a34a);' +
             'padding:10px 20px;box-shadow:var(--shadow-md,0 4px 8px rgba(0,0,0,0.1));';

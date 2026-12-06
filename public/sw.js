@@ -14,6 +14,7 @@ const CACHE_NAME = `dashboard-shell-${CACHE_VERSION}`;
 const APP_SHELL = [
     '/',
     '/index.html',
+    '/styles/00-tokens.css',
     '/styles/01-base.css',
     '/styles/02-dashboard.css',
     '/styles/03-modals-import.css',

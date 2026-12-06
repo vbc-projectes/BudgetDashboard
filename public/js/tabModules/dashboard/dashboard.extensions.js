@@ -582,7 +582,7 @@
                 'background:var(--bg-white,#ffffff);' +
                 'border-left:1px solid var(--border-light,#e0e0e0);' +
                 'box-shadow:var(--shadow-xl,-4px 0 24px rgba(0,0,0,0.18));' +
-                'z-index:9998;overflow-y:auto;padding:24px;box-sizing:border-box;' +
+                'z-index:var(--z-panel);overflow-y:auto;padding:24px;box-sizing:border-box;' +
                 'transform:translateX(100%);transition:transform 0.25s ease;';
             // SEG-07: botones del panel por delegación, sin onclick en línea
             panel.addEventListener('click', function (e) {

@@ -449,9 +449,6 @@ class GestorTemas {
 
         // Aplicar todas las propiedades CSS del tema
         this._aplicarPropiedadesCss(root, tema);
-        
-        // Actualizar fondo del body
-        document.body.style.background = `linear-gradient(135deg, ${tema.bgPrimary} 0%, ${tema.bgPrimaryDark} 100%)`;
 
         console.debug(`🎨 Tema "${tema.nombre}" aplicado exitosamente`);
     }
@@ -483,15 +480,10 @@ class GestorTemas {
         const primaryDarkRgb = this._hexToRgbString(tema.primaryDark, '21, 128, 61');
         root.style.setProperty('--bg-primary-rgb', primaryRgb);
         root.style.setProperty('--bg-primary-dark-rgb', primaryDarkRgb);
-
-        // Aplicar gradientes derivados del tema
-        root.style.setProperty('--gradient-primary', `linear-gradient(135deg, ${tema.primary} 0%, ${tema.primaryDark} 100%)`);
-        root.style.setProperty('--gradient-success', `linear-gradient(135deg, ${tema.success} 0%, rgba(34, 197, 94, 0.8) 100%)`);
-        root.style.setProperty('--gradient-danger', `linear-gradient(135deg, ${tema.danger} 0%, rgba(239, 68, 68, 0.8) 100%)`);
-        root.style.setProperty('--gradient-warning', `linear-gradient(135deg, ${tema.warning} 0%, rgba(245, 158, 11, 0.8) 100%)`);
-        root.style.setProperty('--gradient-info', `linear-gradient(135deg, ${tema.info} 0%, #0891b2 100%)`);
-        root.style.setProperty('--gradient-hucha', `linear-gradient(135deg, ${tema.info} 0%, #0369a1 100%)`);
-        root.style.setProperty('--gradient-bruto', `linear-gradient(135deg, ${tema.warning} 0%, ${tema.info} 100%)`);
+        ['success', 'danger', 'warning', 'info'].forEach((clave) => {
+            const rgb = this._hexToRgbString(tema[clave], null);
+            if (rgb) root.style.setProperty(`--${clave}-rgb`, rgb);
+        });
     }
 
     /**
@@ -549,7 +541,7 @@ class GestorTemas {
             border-radius: 8px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
             animation: slideIn 0.3s ease;
-            z-index: 9999;
+            z-index: var(--z-modal);
             font-weight: 600;
             font-size: 0.9rem;
         `;

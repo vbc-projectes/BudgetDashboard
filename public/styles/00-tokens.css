@@ -1,0 +1,135 @@
+/* ==================== TOKENS DE DISEÑO ====================
+   La única fuente de colores, tamaños, sombras y capas de la interfaz.
+   Ningún otro fichero escribe un color literal ni un z-index de capa: usa
+   estas variables (tests/estilos.test.js lo comprueba). El catálogo visual
+   está en /libro/ (public/libro/index.html).
+
+   Los colores de marca (--primary … --bg-primary-dark y sus -rgb) son los
+   valores por defecto: Temas/temas.js los sobrescribe en <html> con los del
+   tema elegido. Lo que se deriva de ellos (degradados, fondos suaves) se
+   declara aquí con var(), así que cambia solo al cambiar de tema. */
+
+:root {
+    /* ---------- Marca (los sobrescribe el tema) ---------- */
+    --primary: #0f766e;
+    --primary-dark: #0a4f57;
+    --success: #0e9f6e;
+    --danger: #dc2626;
+    --danger-dark: #dc2626;
+    --warning: #d97706;
+    --info: #0284c7;
+    --light: #f8fafc;
+    --bg-primary: rgba(22, 163, 74, 0.08);
+    --bg-primary-dark: rgba(21, 128, 61, 0.12);
+    /* Componentes r, g, b para transparencias: rgba(var(--x-rgb), 0.3) */
+    --bg-primary-rgb: 15, 118, 110;
+    --bg-primary-dark-rgb: 10, 79, 87;
+    --success-rgb: 14, 159, 110;
+    --danger-rgb: 220, 38, 38;
+    --warning-rgb: 217, 119, 6;
+    --info-rgb: 2, 132, 199;
+
+    /* ---------- Colores fijos ---------- */
+    --info-dark: #0891b2;
+    --dark: #1f2937;
+
+    /* ---------- Neutros ---------- */
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-400: #9ca3af;
+    --gray-500: #6b7280;
+    --gray-600: #4b5563;
+    --gray-700: #374151;
+    --gray-800: #1f2937;
+    --gray-900: #111827;
+
+    /* ---------- Texto, bordes y fondos ---------- */
+    --text-primary: #333333;
+    --text-secondary: #334155;
+    --text-tertiary: #475569;
+    --border-light: #e0e0e0;
+    --border-medium: #ddd;
+    --bg-light: #f8f8f8;
+    --bg-white: #ffffff;
+    --background-secondary: #f9fafb;
+
+    /* ---------- Degradados ---------- */
+    --gradient-primary: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    --gradient-success: linear-gradient(135deg, var(--success) 0%, rgba(34, 197, 94, 0.8) 100%);
+    --gradient-danger: linear-gradient(135deg, var(--danger) 0%, rgba(239, 68, 68, 0.8) 100%);
+    --gradient-warning: linear-gradient(135deg, var(--warning) 0%, rgba(245, 158, 11, 0.8) 100%);
+    --gradient-info: linear-gradient(135deg, var(--info) 0%, var(--info-dark) 100%);
+    --gradient-light-hover: linear-gradient(135deg, var(--light) 0%, var(--bg-white) 100%);
+    /* Fondo de la aplicación: tinte suave del color del tema */
+    --gradient-app: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-primary-dark) 100%);
+
+    /* ---------- Espaciado ---------- */
+    --spacing-xs: 0.4rem;
+    --spacing-sm: 0.6rem;
+    --spacing-md: 0.8rem;
+    --spacing-lg: 1rem;
+    --spacing-xl: 1.2rem;
+    --spacing-2xl: 1.5rem;
+    --spacing-3xl: 2rem;
+
+    /* ---------- Tipografía ----------
+       Había 230 declaraciones de font-size con 55 valores distintos: 0.85 y
+       0.88 y 0.9rem conviviendo sin que la diferencia significara nada. Estos
+       siete pasos cubren desde una etiqueta hasta la cifra de una tarjeta KPI. */
+    --text-xs: 0.72rem;
+    --text-sm: 0.82rem;
+    --text-base: 0.94rem;
+    --text-md: 1.05rem;
+    --text-lg: 1.3rem;
+    --text-xl: 1.75rem;
+    --text-2xl: 2.2rem;
+
+    /* ---------- Controles ---------- */
+    --control-height-md: 38px;
+
+    /* ---------- Bordes redondeados ----------
+       Tres valores, no seis: antes convivían 6/8/10/12/14/16px y ningún borde
+       parecía intencionado. */
+    --border-radius-sm: 6px;
+    --border-radius: 10px;
+    --border-radius-md: 10px;
+    --border-radius-lg: 12px;
+
+    /* ---------- Sombras ----------
+       Una de reposo y otra de elevación; la escala de cuatro solo servía para
+       que cada componente eligiera una distinta. */
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 4px 12px rgba(15, 23, 42, 0.10);
+    --shadow-xl: 0 12px 24px rgba(0, 0, 0, 0.25);
+
+    /* ---------- Foco ---------- */
+    --focus-ring-primary: 0 0 0 4px rgba(22, 163, 74, 0.15);
+    --focus-ring-info: 0 0 0 4px rgba(6, 182, 212, 0.15);
+
+    /* ---------- Movimiento ----------
+       150ms y sobre propiedades concretas: `all 0.3s` animaba también el
+       layout y la interfaz se sentía pastosa al pasar el ratón. */
+    --transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease, opacity 150ms ease;
+    --transition-fast: color 100ms ease, background-color 100ms ease, border-color 100ms ease, box-shadow 100ms ease;
+    /* Elevación al pasar el ratón: con tarjetas grandes, saltar 6px hacía que
+       la pantalla pareciera inquieta. La sombra ya comunica el estado. */
+    --lift-sm: translate3d(0, -1px, 0);
+
+    /* ---------- Capas (z-index) ----------
+       De abajo arriba. Un z-index de 1 a 9 dentro de un componente es un
+       apilado local y puede ir en número; todo lo que se superpone a la
+       aplicación usa una de estas capas. */
+    --z-barra-progreso: 99;
+    --z-barra-lateral: 100;
+    --z-barra-titulo: 130;
+    --z-cargando: 1000;
+    --z-superpuesto: 1200;
+    --z-panel: 9998;
+    --z-modal: 9999;
+    --z-dialogo: 10000;
+    --z-aviso: 10020;
+    --z-busqueda: 99999;
+}

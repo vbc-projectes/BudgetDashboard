@@ -107,8 +107,13 @@ describe('servidor', () => {
     });
 });
 
-test('index.html enlaza las cuatro hojas de estilo sin @import intermedio', () => {
+test('index.html enlaza cada hoja de styles/ sin @import intermedio, y el service worker las guarda todas', () => {
     const html = leer('public/index.html');
     expect(html).not.toContain('href="style.css"');
-    expect(html.match(/<link rel="stylesheet" href="styles\/0\d-[\w-]+\.css">/g)).toHaveLength(4);
+    const enlazadas = [...html.matchAll(/<link rel="stylesheet" href="styles\/([\w-]+\.css)">/g)].map(m => m[1]);
+    const enDisco = fs.readdirSync(path.join(__dirname, '..', 'public', 'styles')).filter(f => f.endsWith('.css')).sort();
+    // En orden: los tokens (00) primero, y ninguna hoja huérfana
+    expect(enlazadas).toEqual(enDisco);
+    const sw = leer('public/sw.js');
+    for (const hoja of enDisco) expect(sw).toContain(`'/styles/${hoja}'`);
 });

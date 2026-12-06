@@ -7,119 +7,6 @@
     touch-action: manipulation;
 }
 
-/* ==================== VARIABLES Y COLORES ==================== */
-:root {
-    /* Colores primarios */
-    --danger-dark: #dc2626;
-    --info-dark: #0891b2;
-    --light: #f8fafc;
-    --dark: #1f2937;
-
-    /* Colores neutrales */
-    --gray-50: #f9fafb;
-    --gray-100: #f3f4f6;
-    --gray-200: #e5e7eb;
-    --gray-300: #d1d5db;
-    --gray-400: #9ca3af;
-    --gray-500: #6b7280;
-    --gray-600: #4b5563;
-    --gray-700: #374151;
-    --gray-800: #1f2937;
-    --gray-900: #111827;
-    --text-primary: #333333;
-    --border-light: #e0e0e0;
-    --border-medium: #ddd;
-    --bg-light: #f8f8f8;
-    --bg-white: #ffffff;
-
-    /* Tamaños de control (consistencia global) */
-
-    /* Espaciamientos */
-    --spacing-xs: 0.4rem;
-    --spacing-sm: 0.6rem;
-    --spacing-md: 0.8rem;
-    --spacing-lg: 1rem;
-    --spacing-xl: 1.2rem;
-    --spacing-2xl: 1.5rem;
-    --spacing-3xl: 2rem;
-
-    /* Escala tipográfica. Había 230 declaraciones de font-size con 55 valores
-       distintos: 0.85 y 0.88 y 0.9rem conviviendo sin que la diferencia
-       significara nada. Estos siete pasos cubren desde una etiqueta hasta la
-       cifra de una tarjeta KPI. */
-    --text-xs: 0.72rem;
-    --text-sm: 0.82rem;
-    --text-base: 0.94rem;
-    --text-md: 1.05rem;
-    --text-lg: 1.3rem;
-    --text-xl: 1.75rem;
-    --text-2xl: 2.2rem;
-
-    /* Border radius — tres valores, no seis. Antes convivían 6/8/10/12/14/16px
-       y el resultado era que ningún borde parecía intencionado. */
-    --border-radius-sm: 6px;
-    --border-radius: 10px;
-    --border-radius-md: 10px;
-    --border-radius-lg: 12px;
-
-    /* Colores de fondo adicionales */
-    --background-secondary: #f9fafb;
-    --background-tertiary: #f3f4f6;
-    --success-dark: #16a34a;
-
-    /* Transiciones — 150ms y sobre propiedades concretas. `all 0.3s` animaba
-       también layout (width/height/padding), que es lo que hacía que la
-       interfaz se sintiera pastosa al pasar el ratón. */
-    --transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease, opacity 150ms ease;
-    --transition-fast: color 100ms ease, background-color 100ms ease, border-color 100ms ease, box-shadow 100ms ease;
-    --transition-slow: color 250ms ease, background-color 250ms ease, box-shadow 250ms ease, transform 250ms ease;
-
-    /* Fondos */
-    --bg-primary: rgba(22, 163, 74, 0.08);
-    --bg-primary-dark: rgba(21, 128, 61, 0.12);
-
-    /* Sombras */
-    /* Dos sombras reales: una de reposo y otra de elevación. La escala de
-       cuatro solo servía para que cada componente eligiera una distinta. */
-    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-    --shadow-md: 0 1px 2px rgba(15, 23, 42, 0.06);
-    --shadow-lg: 0 4px 12px rgba(15, 23, 42, 0.10);
-    --shadow-xl: 0 12px 24px rgba(0, 0, 0, 0.25);
-
-    /* Gradientes */
-    --gradient-primary: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-    --gradient-success: linear-gradient(135deg, var(--success) 0%, rgba(34, 197, 94, 0.8) 100%);
-    --gradient-danger: linear-gradient(135deg, var(--danger) 0%, rgba(239, 68, 68, 0.8) 100%);
-    --gradient-warning: linear-gradient(135deg, var(--warning) 0%, rgba(245, 158, 11, 0.8) 100%);
-    --gradient-info: linear-gradient(135deg, var(--info) 0%, var(--info-dark) 100%);
-    --gradient-light-hover: linear-gradient(135deg, var(--light) 0%, var(--bg-white) 100%);
-    --gradient-hucha: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);
-    --gradient-bruto: linear-gradient(135deg, var(--warning) 0%, var(--info) 100%);
-
-    /* Focus states */
-    --focus-ring-primary: 0 0 0 4px rgba(22, 163, 74, 0.15);
-    --focus-ring-info: 0 0 0 4px rgba(6, 182, 212, 0.15);
-
-    /* Hover lift effect */
-    /* Elevación al hover reducida: con tarjetas grandes, saltar 6px hace que
-       la pantalla parezca inquieta. La sombra ya comunica el estado. */
-    --lift-sm: translate3d(0, -1px, 0);
-    --lift-md: translate3d(0, -2px, 0);
-    --shift-right: translate3d(4px, 0, 0);
-    --primary: #0f766e;
-    --primary-dark: #0a4f57;
-    --success: #0e9f6e;
-    --danger: #dc2626;
-    --warning: #d97706;
-    --info: #0284c7;
-    --text-secondary: #334155;
-    --text-tertiary: #475569;
-    --control-height-md: 38px;
-    --control-height-sm: 32px;
-    --bg-primary-rgb: 15, 118, 110;
-    --bg-primary-dark-rgb: 10, 79, 87;
-}
-
 html {
     overscroll-behavior-y: none;
 }
@@ -149,7 +36,7 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 9999;
+    z-index: var(--z-modal);
     overflow-y: auto;
 }
 
@@ -1842,7 +1729,7 @@ table tbody tr:hover .nombre-categoria {
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 9999;
+    z-index: var(--z-modal);
     animation: fadeIn 0.15s ease;
 }
 

@@ -2,7 +2,7 @@
 .custom-modal {
     display: none;
     position: fixed;
-    z-index: 10000;
+    z-index: var(--z-dialogo);
     left: 0;
     top: 0;
     width: 100%;
@@ -98,7 +98,7 @@
     position: fixed;
     right: 14px;
     bottom: 16px;
-    z-index: 10020;
+    z-index: var(--z-aviso);
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
