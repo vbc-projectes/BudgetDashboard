@@ -590,5 +590,20 @@ TRADUCCIONES.fr.movil = {
     ingresoGuardado: 'Revenu enregistré',
     errorGuardar: 'Enregistrement impossible',
     colaEnviada: '{n} saisies hors ligne envoyées',
-    errorUsuario: 'Impossible d’ouvrir le profil'
+    errorUsuario: 'Impossible d’ouvrir le profil',
+    mesAnterior: 'Mois précédent',
+    mesSiguiente: 'Mois suivant',
+    porCategoria: 'Dépenses par catégorie',
+    sinGastosMes: 'Aucune dépense ce mois-ci.',
+    verTodas: 'Tout voir ({n})',
+    verMenos: 'Voir moins',
+    impuestos: 'Impôts',
+    deLimite: 'sur {limite}',
+    proximos: 'À venir',
+    manana: 'Demain',
+    fraccionar: 'Fractionner',
+    parteMenos: 'Une partie de moins',
+    parteMas: 'Une partie de plus',
+    fraccionResumen: '{n} échéances de {importe}, de {desde} à {hasta}',
+    fraccionGuardado: 'Dépense fractionnée en {n} parties'
 };

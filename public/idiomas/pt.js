@@ -590,5 +590,20 @@ TRADUCCIONES.pt.movil = {
     ingresoGuardado: 'Receita guardada',
     errorGuardar: 'Não foi possível guardar',
     colaEnviada: 'Enviados {n} registos guardados sem ligação',
-    errorUsuario: 'Não foi possível abrir o perfil'
+    errorUsuario: 'Não foi possível abrir o perfil',
+    mesAnterior: 'Mês anterior',
+    mesSiguiente: 'Mês seguinte',
+    porCategoria: 'Despesa por categoria',
+    sinGastosMes: 'Nenhuma despesa este mês.',
+    verTodas: 'Ver todas ({n})',
+    verMenos: 'Ver menos',
+    impuestos: 'Impostos',
+    deLimite: 'de {limite}',
+    proximos: 'Próximos',
+    manana: 'Amanhã',
+    fraccionar: 'Fracionar',
+    parteMenos: 'Uma parte a menos',
+    parteMas: 'Uma parte a mais',
+    fraccionResumen: '{n} prestações de {importe}, de {desde} a {hasta}',
+    fraccionGuardado: 'Despesa fracionada em {n} partes'
 };

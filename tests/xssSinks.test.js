@@ -12,7 +12,7 @@ const path = require('path');
 const PUBLIC = path.join(__dirname, '../public');
 const CAMPOS = ['ticker', 'empresa', 'concepto', 'nombre', 'descripcion', 'notas', 'categoria', 'isin', 'icono', 'importeOriginal', 'errores'];
 const CAMPO_RE = new RegExp(`(?:\\.|\\b)(?:${CAMPOS.join('|')})\\b`);
-const ESCAPADO_RE = /^\s*(?:escapeHtml|esc|escH|escHtml|escAttr|escHucha|traducir|_esc|escaparHtml|window\.TabTextUtils\.escapeHtml|global\.TabTextUtils\.escapeHtml|TabTextUtils\.escapeHtml|this\.escapeHtml)\s*\(/;
+const ESCAPADO_RE = /^\s*(?:escapeHtml|esc|escH|escHtml|escAttr|escHucha|traducir|_esc|escaparHtml|window\.TabTextUtils\.escapeHtml|global\.TabTextUtils\.escapeHtml|TabTextUtils\.escapeHtml|this\.escapeHtml|UI\.(?:progreso|insignia|pildora))\s*\(/;
 
 function ficheros(dir, out = []) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -59,4 +59,6 @@ test('el detector encuentra los patrones inseguros', () => {
     expect(sinEscapar('el.innerHTML = `<td>${op.empresa}</td>`;')).toHaveLength(1);
     expect(sinEscapar("html = '<td>' + (a.categoria || '') + '</td>';")).toHaveLength(1);
     expect(sinEscapar('el.innerHTML = `<td>${_esc(op.empresa)}</td>`;')).toHaveLength(0);
+    // Las piezas de window.UI que escapan su texto (componentes.js)
+    expect(sinEscapar('el.innerHTML = `<li>${UI.progreso(pct, { etiqueta: c.nombre })}</li>`;')).toHaveLength(0);
 });

@@ -599,5 +599,20 @@ TRADUCCIONES.ca.movil = {
     ingresoGuardado: 'Ingrés desat',
     errorGuardar: 'No s’ha pogut desar',
     colaEnviada: 'Enviats {n} apunts desats sense connexió',
-    errorUsuario: 'No s’ha pogut obrir el perfil'
+    errorUsuario: 'No s’ha pogut obrir el perfil',
+    mesAnterior: 'Mes anterior',
+    mesSiguiente: 'Mes següent',
+    porCategoria: 'Despesa per categoria',
+    sinGastosMes: 'Cap despesa aquest mes.',
+    verTodas: 'Veure-les totes ({n})',
+    verMenos: 'Veure’n menys',
+    impuestos: 'Impostos',
+    deLimite: 'de {limite}',
+    proximos: 'Propers',
+    manana: 'Demà',
+    fraccionar: 'Fraccionar',
+    parteMenos: 'Una part menys',
+    parteMas: 'Una part més',
+    fraccionResumen: '{n} quotes de {importe}, de {desde} a {hasta}',
+    fraccionGuardado: 'Despesa fraccionada en {n} parts'
 };

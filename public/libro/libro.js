@@ -170,6 +170,17 @@
             if (!opcion) return;
             opcion.parentElement.querySelectorAll('[aria-pressed]').forEach(o => o.setAttribute('aria-pressed', String(o === opcion)));
         });
+        // .contador de ejemplo: − y + dentro de data-min / data-max
+        document.addEventListener('click', (e) => {
+            const boton = e.target.closest('[data-libro-contador] [data-paso]');
+            if (!boton) return;
+            const contador = boton.closest('[data-libro-contador]');
+            const valor = contador.querySelector('.contador__valor');
+            const n = Math.min(Number(contador.dataset.max), Math.max(Number(contador.dataset.min), Number(valor.textContent) + Number(boton.dataset.paso)));
+            valor.textContent = n;
+            contador.querySelector('[data-paso="-1"]').disabled = n <= Number(contador.dataset.min);
+            contador.querySelector('[data-paso="1"]').disabled = n >= Number(contador.dataset.max);
+        });
         const movimientos = $('#libroMovimientos');
         UI.deslizable(movimientos, {
             // En el libro la fila vuelve sola: es un ejemplo

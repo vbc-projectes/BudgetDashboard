@@ -632,5 +632,20 @@ TRADUCCIONES.en.movil = {
     ingresoGuardado: 'Income saved',
     errorGuardar: 'Could not save',
     colaEnviada: 'Sent {n} entries saved while offline',
-    errorUsuario: 'Could not open the profile'
+    errorUsuario: 'Could not open the profile',
+    mesAnterior: 'Previous month',
+    mesSiguiente: 'Next month',
+    porCategoria: 'Spending by category',
+    sinGastosMes: 'No spending this month.',
+    verTodas: 'See all ({n})',
+    verMenos: 'See less',
+    impuestos: 'Taxes',
+    deLimite: 'of {limite}',
+    proximos: 'Upcoming',
+    manana: 'Tomorrow',
+    fraccionar: 'Split',
+    parteMenos: 'One part less',
+    parteMas: 'One part more',
+    fraccionResumen: '{n} payments of {importe}, from {desde} to {hasta}',
+    fraccionGuardado: 'Expense split into {n} parts'
 };

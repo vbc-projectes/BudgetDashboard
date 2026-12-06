@@ -592,5 +592,20 @@ TRADUCCIONES.eu.movil = {
     ingresoGuardado: 'Sarrera gorde da',
     errorGuardar: 'Ezin izan da gorde',
     colaEnviada: 'Konexiorik gabe gordetako {n} idazpen bidali dira',
-    errorUsuario: 'Ezin izan da profila ireki'
+    errorUsuario: 'Ezin izan da profila ireki',
+    mesAnterior: 'Aurreko hilabetea',
+    mesSiguiente: 'Hurrengo hilabetea',
+    porCategoria: 'Gastua kategoriaka',
+    sinGastosMes: 'Ez dago gasturik hilabete honetan.',
+    verTodas: 'Ikusi denak ({n})',
+    verMenos: 'Ikusi gutxiago',
+    impuestos: 'Zergak',
+    deLimite: '{limite}-tik',
+    proximos: 'Hurrengoak',
+    manana: 'Bihar',
+    fraccionar: 'Zatikatu',
+    parteMenos: 'Zati bat gutxiago',
+    parteMas: 'Zati bat gehiago',
+    fraccionResumen: '{importe}-ko {n} kuota, {desde}-tik {hasta}-ra',
+    fraccionGuardado: 'Gastua {n} zatitan banatu da'
 };

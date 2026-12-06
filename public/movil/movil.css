@@ -1,6 +1,6 @@
 /* Versión móvil: solo la disposición de la página. Las piezas (.boton-grande,
-   .segmentos, .chips, .importe-grande, .hoja, .movimientos) están en
-   styles/05-componentes.css y en el libro de estilo. */
+   .segmentos, .chips, .contador, .importe-grande, .hoja, .movimientos,
+   .progreso) están en styles/05-componentes.css y en el libro de estilo. */
 
 body.movil {
     min-height: 100dvh;
@@ -12,19 +12,53 @@ body.movil {
 .movil-cabecera {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 14px 16px 6px;
+    gap: 4px;
+    padding: 14px 16px 6px 8px;
 }
 
+/* ‹ Mes › a la izquierda; lo demás (sin red, perfil) a la derecha */
 .movil-cabecera__mes {
-    flex: 1;
+    flex: 0 1 auto;
     min-width: 0;
     margin: 0;
-    overflow: hidden;
-    color: var(--text-primary);
     font-size: var(--text-lg);
+}
+
+.movil-cabecera__boton-mes {
+    display: block;
+    max-width: 100%;
+    min-height: 40px;
+    padding: 0 4px;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-weight: 700;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.movil-cabecera__flecha {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-secondary);
+}
+
+.movil-cabecera__flecha--fin {
+    margin-right: auto;
+}
+
+.movil-cabecera__boton-mes:hover,
+.movil-cabecera__flecha:hover {
+    transform: none;
+    box-shadow: none;
 }
 
 /* El avatar del perfil; lo rellena users-window.js (updateUserIconUI) */
@@ -86,9 +120,51 @@ body.movil {
     background: var(--tono);
 }
 
+/* Gasto por categoría: nombre e importe sobre su barra */
+.movil-categorias {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.movil-categoria {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.movil-categoria__nombre {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-primary);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.movil-categoria__importe {
+    flex: none;
+    color: var(--text-primary);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
 .movil-enlace {
     align-self: center;
+    min-height: 0;
     padding: 12px;
+    border: 0;
+    background: transparent;
     color: var(--text-muted);
     font-size: var(--text-sm);
+}
+
+.movil-enlace:hover {
+    transform: none;
+    box-shadow: none;
 }

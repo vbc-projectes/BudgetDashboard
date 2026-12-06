@@ -1,10 +1,15 @@
 /**
- * Versión móvil (public/movil/): el mes en curso, alta rápida de gastos e
- * ingresos y los últimos movimientos.
+ * Versión móvil (public/movil/): el resumen del mes (con ‹ › para cambiar de
+ * mes), el gasto por categoría, alta rápida de gastos e ingresos (también
+ * fraccionados), los próximos previstos y los últimos movimientos.
  *
  * - Usa las rutas de siempre: /ahorros-mes(-real) para el resumen (la misma
- *   fuente que Inicio), /add/* y /delete/* para apuntar y borrar,
- *   /movimientos/recientes para la lista y /categorias.
+ *   fuente que Inicio), /gastos-categoria-mes(-real) y /dashboard/presupuestos
+ *   para las categorías, /add/* y /delete/* para apuntar y borrar,
+ *   /movimientos/recientes para las listas y /categorias.
+ * - Un gasto previsto se puede fraccionar: una parte al mes desde la fecha,
+ *   con el mismo reparto que la pestaña Gastos (Importes.repartir,
+ *   Fechas.sumarMeses).
  * - «Previsto» o «Real» arriba elige qué resumen se ve y con qué tipo empieza
  *   cada alta; en la hoja de alta se puede cambiar para ese apunte.
  * - Sin red: las altas esperan en ColaMovil (movil.cola.js) y lo último que se
@@ -15,16 +20,25 @@
     const $ = id => document.getElementById(id);
     const t = (clave, respaldo) => traducir('movil.' + clave, respaldo);
     const esc = s => window.TabTextUtils.escapeHtml(s);
-    const { fechaLocal } = window.Fechas;
+    const { fechaLocal, mesLocal, sumarMeses } = window.Fechas;
 
     const CATEGORIAS_VISIBLES = 8;
+    const CATEGORIAS_MES = 5;
+    const PROXIMOS = 6;
+    const PARTES_MIN = 2;
+    const PARTES_MAX = 36;
     const ESPERA_BORRADO_MS = 5000;
     const PREFERENCIA_CLASE = 'movil.clase'; // del dispositivo, no del usuario
 
     const estado = {
         clase: localStorage.getItem(PREFERENCIA_CLASE) === 'real' ? 'real' : 'previsto',
+        mes: mesLocal(),
         categorias: { gastos: [], ingresos: [] },
+        gastoCategorias: {},
+        limites: {}, // nombre de categoría → límite mensual del presupuesto
+        verTodasCategorias: false,
         movimientos: [],
+        proximos: [],
         uso: {},
         borrando: new Map(), // clave de fila → { temporizador, enviar }
         alta: null
@@ -61,26 +75,35 @@
         return datos;
     }
 
-    function mesActual() {
-        const hoy = new Date();
-        return {
-            hoy,
-            desde: fechaLocal(new Date(hoy.getFullYear(), hoy.getMonth(), 1)),
-            hasta: fechaLocal(new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0))
-        };
+    /** 'YYYY-MM' → primer y último día */
+    function rangoMes(mes) {
+        const [a, m] = mes.split('-').map(Number);
+        return { desde: `${mes}-01`, hasta: fechaLocal(new Date(a, m, 0)) };
     }
 
     const idioma = () => (window.gestorIdiomas && window.gestorIdiomas.getIdioma()) || 'es';
 
+    /** 'YYYY-MM' → «diciembre de 2026» (o con las opciones de Intl que se pidan) */
+    function nombreMes(mes, opciones = { month: 'long', year: 'numeric' }) {
+        const [a, m] = mes.split('-').map(Number);
+        return new Intl.DateTimeFormat(idioma(), opciones).format(new Date(a, m - 1, 1));
+    }
+
+    const conMayuscula = texto => texto.charAt(0).toUpperCase() + texto.slice(1);
+
+    /** ¿Sigue siendo lo que se ve? (si se cambia de mes o de vista mientras se carga, se descarta) */
+    const vigente = ({ mes, clase }) => mes === estado.mes && clase === estado.clase;
+
     // ---------- Resumen del mes ----------
 
     async function cargarResumen() {
-        const { hoy, desde, hasta } = mesActual();
-        const mes = new Intl.DateTimeFormat(idioma(), { month: 'long', year: 'numeric' }).format(hoy);
-        $('movilMes').textContent = mes.charAt(0).toUpperCase() + mes.slice(1);
+        const pedido = { mes: estado.mes, clase: estado.clase };
+        $('movilMes').textContent = conMayuscula(nombreMes(pedido.mes));
 
-        const ruta = estado.clase === 'real' ? '/ahorros-mes-real' : '/ahorros-mes';
-        const filas = await pedir(`${ruta}?desde=${desde}&hasta=${hasta}`, 'resumen.' + estado.clase);
+        const { desde, hasta } = rangoMes(pedido.mes);
+        const ruta = pedido.clase === 'real' ? '/ahorros-mes-real' : '/ahorros-mes';
+        const filas = await pedir(`${ruta}?desde=${desde}&hasta=${hasta}`, `resumen.${pedido.clase}.${pedido.mes}`);
+        if (!vigente(pedido)) return;
         const m = (Array.isArray(filas) && filas[0]) || {};
         $('movilIngresado').textContent = formatCurrency(m.ingresos_netos);
         $('movilGastado').textContent = formatCurrency((m.total_gastos || 0) + (m.impuesto_otros || 0));
@@ -92,7 +115,77 @@
         marcar($('movilVista'), estado.clase);
     }
 
-    // ---------- Últimos movimientos ----------
+    // ---------- Gasto por categoría (con su presupuesto, si lo tiene) ----------
+
+    async function cargarGastoCategorias() {
+        const pedido = { mes: estado.mes, clase: estado.clase };
+        const { desde, hasta } = rangoMes(pedido.mes);
+        const ruta = pedido.clase === 'real' ? '/gastos-categoria-mes-real' : '/gastos-categoria-mes';
+        const [porMes, presupuestos] = await Promise.all([
+            pedir(`${ruta}?desde=${desde}&hasta=${hasta}`, `categoriasMes.${pedido.clase}.${pedido.mes}`),
+            pedir(`/dashboard/presupuestos?mes=${pedido.mes}`, `presupuestos.${pedido.mes}`).catch(() => [])
+        ]);
+        if (!vigente(pedido)) return;
+        estado.gastoCategorias = (porMes && porMes[pedido.mes]) || {};
+        estado.limites = Object.fromEntries((Array.isArray(presupuestos) ? presupuestos : [])
+            .map(p => [p.categoria, Number(p.limite_mensual) || 0]));
+        pintarGastoCategorias();
+    }
+
+    /** Con presupuesto, la barra es el % gastado del límite (aviso desde el 80 %); sin él, su parte del gasto del mes. */
+    function filaCategoria({ categoria, total }, gastoMes) {
+        const nombre = categoria === 'taxes' ? t('impuestos', 'Impuestos') : categoria;
+        const limite = estado.limites[categoria];
+        let pct = gastoMes > 0 ? (total / gastoMes) * 100 : 0;
+        let tono = null;
+        let deLimite = '';
+        if (limite > 0) {
+            pct = (total / limite) * 100;
+            tono = pct >= 100 ? 'peligro' : pct >= 80 ? 'aviso' : 'exito';
+            deLimite = `<span class="subdato">${esc(t('deLimite', 'de {limite}').replace('{limite}', formatCurrency(limite)))}</span>`;
+        }
+        return `<li class="movil-categoria">
+            <div class="fila fila--entre">
+                <span class="movil-categoria__nombre">${esc(nombre)}</span>
+                <span class="movil-categoria__importe">${esc(formatCurrency(total))}${deLimite}</span>
+            </div>
+            ${UI.progreso(pct, { tono, etiqueta: nombre })}
+        </li>`;
+    }
+
+    function pintarGastoCategorias() {
+        const entradas = Object.entries(estado.gastoCategorias)
+            .map(([categoria, total]) => ({ categoria, total: Number(total) || 0 }))
+            .filter(e => e.total > 0)
+            .sort((a, b) => b.total - a.total);
+        const visibles = estado.verTodasCategorias ? entradas : entradas.slice(0, CATEGORIAS_MES);
+        const gastoMes = entradas.reduce((suma, e) => suma + e.total, 0);
+        $('movilGastoCategorias').innerHTML = visibles.map(e => filaCategoria(e, gastoMes)).join('');
+        $('movilGastoCategorias').hidden = !entradas.length;
+        $('movilGastoCategoriasVacio').hidden = entradas.length > 0;
+        const boton = $('movilVerCategorias');
+        boton.hidden = entradas.length <= CATEGORIAS_MES;
+        boton.textContent = estado.verTodasCategorias
+            ? t('verMenos', 'Ver menos')
+            : t('verTodas', 'Ver todas ({n})').replace('{n}', entradas.length);
+    }
+
+    // ---------- Cambiar de mes ----------
+
+    async function cargarMes() {
+        const resultados = await Promise.allSettled([cargarResumen(), cargarGastoCategorias()]);
+        resultados.filter(r => r.status === 'rejected').forEach(r => console.warn('[movil]', r.reason));
+        return resultados;
+    }
+
+    function irAMes(mes) {
+        if (mes === estado.mes) return;
+        estado.mes = mes;
+        estado.verTodasCategorias = false;
+        cargarMes();
+    }
+
+    // ---------- Próximos y últimos movimientos ----------
 
     async function cargarCategorias() {
         estado.categorias = await pedir('/categorias', 'categorias');
@@ -101,6 +194,7 @@
     async function cargarMovimientos() {
         const datos = await pedir('/movimientos/recientes?limite=15', 'recientes');
         estado.movimientos = datos.movimientos || [];
+        estado.proximos = datos.proximos || [];
         estado.uso = datos.uso || {};
         pintarLista();
     }
@@ -130,12 +224,14 @@
     const claveFila = m => m.pendiente ? `p:${m.pendiente}` : `${m.origen}:${m.id}`;
 
     function fechaCorta(fecha) {
-        const hoy = fechaLocal();
-        const ayer = fechaLocal(new Date(Date.now() - 864e5));
-        if (fecha === hoy) return t('hoy', 'Hoy');
-        if (fecha === ayer) return t('ayer', 'Ayer');
+        const ahora = new Date();
+        const dia = n => fechaLocal(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + n));
+        if (fecha === dia(0)) return t('hoy', 'Hoy');
+        if (fecha === dia(-1)) return t('ayer', 'Ayer');
+        if (fecha === dia(1)) return t('manana', 'Mañana');
         const [a, m, d] = String(fecha).split('-').map(Number);
-        return new Intl.DateTimeFormat(idioma(), { day: 'numeric', month: 'short' }).format(new Date(a, m - 1, d));
+        const opciones = { day: 'numeric', month: 'short', ...(a !== ahora.getFullYear() ? { year: 'numeric' } : {}) };
+        return new Intl.DateTimeFormat(idioma(), opciones).format(new Date(a, m - 1, d));
     }
 
     function filaMovimiento(m) {
@@ -160,12 +256,23 @@
         </li>`;
     }
 
+    /** Pinta las dos listas: lo pendiente de enviar va a la suya según su fecha. */
     function pintarLista() {
-        const filas = [...movimientosPendientes(), ...estado.movimientos]
-            .filter(m => !estado.borrando.has(claveFila(m)));
-        $('movilLista').innerHTML = filas.map(filaMovimiento).join('');
-        $('movilLista').hidden = filas.length === 0;
-        $('movilListaVacia').hidden = filas.length > 0;
+        const hoy = fechaLocal();
+        const pendientes = movimientosPendientes();
+        const visible = m => !estado.borrando.has(claveFila(m));
+
+        const ultimos = [...pendientes.filter(m => m.fecha <= hoy), ...estado.movimientos].filter(visible);
+        $('movilLista').innerHTML = ultimos.map(filaMovimiento).join('');
+        $('movilLista').hidden = ultimos.length === 0;
+        $('movilListaVacia').hidden = ultimos.length > 0;
+
+        const proximos = [...estado.proximos, ...pendientes.filter(m => m.fecha > hoy)]
+            .filter(visible)
+            .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)))
+            .slice(0, PROXIMOS);
+        $('movilProximos').innerHTML = proximos.map(filaMovimiento).join('');
+        $('movilProximosSeccion').hidden = proximos.length === 0;
     }
 
     // ---------- Borrar deslizando, con «Deshacer» ----------
@@ -251,14 +358,43 @@
     }
 
     const importeDelAlta = () => Math.abs(window.Importes.parsear($('movilImporte').value));
+    const fechaValida = f => /^\d{4}-\d{2}-\d{2}$/.test(f);
+
+    /** Solo un gasto previsto se fracciona (como en la pestaña Gastos). */
+    const sePuedeFraccionar = () => estado.alta.tipo === 'gasto' && estado.alta.clase === 'previsto';
+    const partesDelAlta = () => (sePuedeFraccionar() && estado.alta.fraccionar ? estado.alta.partes : 1);
+
+    function pintarFraccion() {
+        const { partes } = estado.alta;
+        $('movilPartes').textContent = partes;
+        $('movilPartesCaja').querySelector('[data-paso="-1"]').disabled = partes <= PARTES_MIN;
+        $('movilPartesCaja').querySelector('[data-paso="1"]').disabled = partes >= PARTES_MAX;
+
+        const n = partesDelAlta();
+        const importe = importeDelAlta();
+        const fecha = fechaDelAlta();
+        const resumen = $('movilFraccionResumen');
+        resumen.hidden = n < 2 || !(importe > 0) || !fechaValida(fecha);
+        if (resumen.hidden) return;
+        const mesCorto = f => nombreMes(f.slice(0, 7), { month: 'short', year: 'numeric' });
+        resumen.textContent = t('fraccionResumen', '{n} cuotas de {importe}, de {desde} a {hasta}')
+            .replace('{n}', n)
+            .replace('{importe}', formatCurrency(window.Importes.repartir(importe, n)[0]))
+            .replace('{desde}', mesCorto(fecha))
+            .replace('{hasta}', mesCorto(sumarMeses(fecha, n - 1)));
+    }
 
     function actualizarGuardar() {
         const importe = importeDelAlta();
-        $('movilGuardar').disabled = !(importe > 0 && estado.alta.categoriaId && /^\d{4}-\d{2}-\d{2}$/.test(fechaDelAlta()));
+        $('movilGuardar').disabled = !(importe > 0 && estado.alta.categoriaId && fechaValida(fechaDelAlta()));
+        pintarFraccion();
     }
 
     function pintarAlta() {
         const { tipo, clase, fecha } = estado.alta;
+        $('movilFraccion').hidden = !sePuedeFraccionar();
+        $('movilFraccionar').setAttribute('aria-pressed', String(partesDelAlta() > 1));
+        $('movilPartesCaja').hidden = partesDelAlta() < 2;
         const formulario = $('movilFormulario');
         formulario.classList.toggle('tono-peligro', tipo === 'gasto');
         formulario.classList.toggle('tono-exito', tipo === 'ingreso');
@@ -271,7 +407,7 @@
     }
 
     function abrirAlta(tipo) {
-        estado.alta = { tipo, clase: estado.clase, categoriaId: null, fecha: 'hoy', todas: false };
+        estado.alta = { tipo, clase: estado.clase, categoriaId: null, fecha: 'hoy', todas: false, fraccionar: false, partes: PARTES_MIN };
         $('movilImporte').value = '';
         $('movilConcepto').value = '';
         $('movilFechaOtra').value = fechaLocal();
@@ -280,36 +416,61 @@
         $('movilImporte').focus(); // en el mismo toque: así el móvil abre el teclado
     }
 
-    async function guardar(e) {
-        e.preventDefault();
-        if ($('movilGuardar').disabled) return;
-        const { tipo, clase, categoriaId } = estado.alta;
-        const url = `/add/${tipo}_${clase === 'real' ? 'real' : 'puntual'}`;
-        const cuerpo = {
+    /** Los cuerpos a enviar: uno, o una parte al mes si se fracciona. */
+    function cuerposDelAlta() {
+        const { clase, categoriaId } = estado.alta;
+        const base = {
             fecha: fechaDelAlta(),
             descripcion: $('movilConcepto').value.trim() || nombreCategoria(categoriaId),
             monto: importeDelAlta(),
             categoria_id: categoriaId
         };
-        if (clase === 'real') cuerpo.archivo_origen = 'manual';
+        if (clase === 'real') base.archivo_origen = 'manual';
+        const partes = partesDelAlta();
+        if (partes < 2) return [base];
+        return window.Importes.repartir(base.monto, partes).map((monto, i) => ({
+            ...base,
+            fecha: sumarMeses(base.fecha, i),
+            monto,
+            descripcion: base.descripcion + traducir('gastos.parteFraccion', ' (parte {parte}/{total})')
+                .replace('{parte}', i + 1).replace('{total}', partes)
+        }));
+    }
+
+    async function guardar(e) {
+        e.preventDefault();
+        if ($('movilGuardar').disabled) return;
+        const { tipo, clase, categoriaId } = estado.alta;
+        const url = `/add/${tipo}_${clase === 'real' ? 'real' : 'puntual'}`;
+        const cuerpos = cuerposDelAlta();
 
         $('movilGuardar').disabled = true;
+        let enviados = 0;
+        let enCola = false;
         try {
-            const resultado = await ColaMovil.enviar(url, cuerpo);
-            UI.cerrarModal($('movilHoja'));
-            estado.uso[categoriaId] = (estado.uso[categoriaId] || 0) + 1;
-            if (resultado === 'en-cola') {
-                marcarSinRed(true);
-                showToast(t('guardadoSinRed', 'Sin conexión: se enviará al volver la red'), 'warning', 3500);
-                pintarLista();
-            } else {
-                notifySuccess(tipo === 'gasto' ? t('gastoGuardado', 'Gasto guardado') : t('ingresoGuardado', 'Ingreso guardado'));
-                await recargar();
+            for (const cuerpo of cuerpos) {
+                if (await ColaMovil.enviar(url, cuerpo) === 'en-cola') enCola = true;
+                enviados += 1;
             }
         } catch (err) {
             notifyError(err.message || t('errorGuardar', 'No se pudo guardar'));
-            actualizarGuardar();
+            // Si ya se guardó alguna parte, la hoja se cierra para no repetirlas
+            if (!enviados) { actualizarGuardar(); return; }
         }
+        UI.cerrarModal($('movilHoja'));
+        estado.uso[categoriaId] = (estado.uso[categoriaId] || 0) + 1;
+        if (enCola) {
+            marcarSinRed(true);
+            showToast(t('guardadoSinRed', 'Sin conexión: se enviará al volver la red'), 'warning', 3500);
+            pintarLista();
+            return;
+        }
+        if (enviados === cuerpos.length) {
+            notifySuccess(cuerpos.length > 1
+                ? t('fraccionGuardado', 'Gasto fraccionado en {n} partes').replace('{n}', cuerpos.length)
+                : (tipo === 'gasto' ? t('gastoGuardado', 'Gasto guardado') : t('ingresoGuardado', 'Ingreso guardado')));
+        }
+        await recargar();
     }
 
     function enlazarAlta() {
@@ -340,6 +501,16 @@
             pintarCategorias();
             actualizarGuardar();
         });
+        $('movilFraccionar').addEventListener('click', () => {
+            estado.alta.fraccionar = !estado.alta.fraccionar;
+            pintarAlta();
+        });
+        $('movilPartesCaja').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-paso]');
+            if (!b) return;
+            estado.alta.partes = Math.min(PARTES_MAX, Math.max(PARTES_MIN, estado.alta.partes + Number(b.dataset.paso)));
+            pintarFraccion();
+        });
         $('movilImporte').addEventListener('input', actualizarGuardar);
         $('movilFechaOtra').addEventListener('change', actualizarGuardar);
         $('movilFormulario').addEventListener('submit', guardar);
@@ -353,7 +524,7 @@
         } catch (err) {
             console.warn('[movil] categorías', err);
         }
-        const resultados = await Promise.allSettled([cargarResumen(), cargarMovimientos()]);
+        const resultados = [...await cargarMes(), ...await Promise.allSettled([cargarMovimientos()])];
         resultados.filter(r => r.status === 'rejected').forEach(r => console.warn('[movil]', r.reason));
         if (resultados.some(r => r.status === 'fulfilled') && navigator.onLine !== false && !ColaMovil.pendientes().length) {
             marcarSinRed(false);
@@ -395,13 +566,21 @@
         enlazarAlta();
         marcarVista();
         UI.deslizable($('movilLista'), { alBorrar: borrar });
+        UI.deslizable($('movilProximos'), { alBorrar: borrar });
+        $('movilMesAnterior').addEventListener('click', () => irAMes(sumarMeses(`${estado.mes}-01`, -1).slice(0, 7)));
+        $('movilMesSiguiente').addEventListener('click', () => irAMes(sumarMeses(`${estado.mes}-01`, 1).slice(0, 7)));
+        $('movilMes').addEventListener('click', () => irAMes(mesLocal()));
+        $('movilVerCategorias').addEventListener('click', () => {
+            estado.verTodasCategorias = !estado.verTodasCategorias;
+            pintarGastoCategorias();
+        });
         $('movilVista').addEventListener('click', (e) => {
             const b = e.target.closest('[data-valor]');
             if (!b || b.dataset.valor === estado.clase) return;
             estado.clase = b.dataset.valor;
             localStorage.setItem(PREFERENCIA_CLASE, estado.clase);
             marcarVista();
-            cargarResumen().catch(err => console.warn('[movil] resumen', err));
+            cargarMes();
         });
         $('movilCompleta').addEventListener('click', () => VersionMovil.preferir('completa'));
         window.addEventListener('online', async () => {
