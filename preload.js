@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // ============= CATEGORIAS =============
     addCategoria: (data) => ipcRenderer.invoke('add-categoria', data),
     getCategorias: () => ipcRenderer.invoke('get-categorias'),
+    getMovimientosRecientes: (params) => ipcRenderer.invoke('get-movimientos-recientes', params),
     updateCategoria: (data) => ipcRenderer.invoke('update-categoria', data),
     deleteCategoria: (data) => ipcRenderer.invoke('delete-categoria', data),
 

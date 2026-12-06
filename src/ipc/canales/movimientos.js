@@ -10,6 +10,7 @@ const MensualService = require('../../services/MensualService');
 const CategoriaService = require('../../services/CategoriaService');
 const { importBatch } = require('../../services/ImportService');
 const importFiles = require('../../services/importFilesService');
+const { getRecientes } = require('../../services/movimientosRecientesService');
 
 const servicios = {
     'gasto-puntual': new PuntualService('gastos_puntuales'),
@@ -31,6 +32,9 @@ module.exports = function registrar({ handle, getActiveUser }) {
         handle(`update-${entidad}`, async (event, data) => { await servicio.update(data); return OK(); });
         handle(`delete-${entidad}`, async (event, data) => { await servicio.delete(data.id); return OK(); });
     }
+
+    // Últimos apuntados (versión móvil), mismo servicio que routes/movimientos.js
+    handle('get-movimientos-recientes', async (event, params) => getRecientes(params));
 
     // Importación por lotes. Los reales descartan duplicados ya importados.
     handle('import-gastos-puntuales', async (event, data) => importBatch(servicios['gasto-puntual'], data?.datos));

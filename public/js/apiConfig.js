@@ -59,6 +59,7 @@ const RUTAS = [
     ...crud('ingreso_mensual', 'IngresoMensual'),
     ...crud('impuesto_puntual', 'ImpuestoPuntual'),
     ...crud('impuesto_mensual', 'ImpuestoMensual'),
+    ['GET', '/movimientos/recientes', (api, { query }) => api.getMovimientosRecientes({ limite: query.get('limite') })],
     // Importación de movimientos
     ['POST', '/import/gasto_puntual',   (api, { body }) => api.importGastosPuntuales(body)],
     ['POST', '/import/ingreso_puntual', (api, { body }) => api.importIngresosPuntuales(body)],

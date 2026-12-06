@@ -69,6 +69,7 @@ data.use('/', createRealEntityRoutes('ingreso_real', ingresosRealesService));
 
 // ── Domain routes ─────────────────────────────────────────────────────
 data.use('/', require('./categorias'));
+data.use('/', require('./movimientos'));
 data.use('/', require('./hucha'));
 data.use('/', require('./cuentaRemunerada'));
 data.use('/', require('./assets'));

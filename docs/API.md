@@ -12,7 +12,7 @@ llegan al mismo servicio de `src/services/`.
 - Un error llega como `{ error }` con estado 400 (datos no válidos) o 500.
 - En web, todas salvo `/users/*`, `/api/version`, `/api/health` y el widget (con su token) exigen sesión (cookie firmada).
 
-Total: 106 rutas compartidas y 13 solo web.
+Total: 107 rutas compartidas y 13 solo web.
 
 ## Categorías
 
@@ -51,6 +51,7 @@ Total: 106 rutas compartidas y 13 solo web.
 | POST | `/add/impuesto_mensual` | — | JSON | `addImpuestoMensual` | `add-impuesto-mensual` |
 | POST | `/update/impuesto_mensual` | — | JSON | `updateImpuestoMensual` | `update-impuesto-mensual` |
 | POST | `/delete/impuesto_mensual` | — | JSON | `deleteImpuestoMensual` | `delete-impuesto-mensual` |
+| GET | `/movimientos/recientes` | `limite` | — | `getMovimientosRecientes` | `get-movimientos-recientes` |
 
 ## Importación de movimientos
 
