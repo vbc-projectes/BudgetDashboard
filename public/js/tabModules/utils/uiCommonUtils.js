@@ -9,19 +9,6 @@
         return global.formatCurrency(monto, { convert: false });
     }
 
-    function parseLocaleAmount(str) {
-        if (!str) return 0;
-        let cleaned = String(str).replace(/[^\d.,-]/g, '');
-        const lastComma = cleaned.lastIndexOf(',');
-        const lastDot = cleaned.lastIndexOf('.');
-        if (lastComma > lastDot) {
-            cleaned = cleaned.replace(/\./g, '').replace(',', '.');
-        } else {
-            cleaned = cleaned.replace(/,/g, '');
-        }
-        return parseFloat(cleaned) || 0;
-    }
-
     /**
      * Sub-pestañas de una pestaña: botones `.subtab-btn[data-target]` que muestran
      * el panel `.subtab` con ese id y ocultan los demás. Activa el primer botón.
@@ -186,7 +173,6 @@
         postJson,
         initSubtabs,
         initOldToggle,
-        formatCurrencyNoConvert,
-        parseLocaleAmount
+        formatCurrencyNoConvert
     };
 }(window));

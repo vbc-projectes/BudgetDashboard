@@ -25,6 +25,7 @@ describe('tabModules shared utils', () => {
         require('../public/js/tabModules/utils/textUtils.js');
         global.Fechas = require('../public/js/shared/fechas.js');
         require('../public/js/tabModules/utils/dashboardCoreUtils.js');
+        global.Importes = require('../public/js/shared/importes.js');
         require('../public/js/tabModules/utils/importacionCoreUtils.js');
         require('../public/js/tabModules/utils/uiCommonUtils.js');
     });
@@ -38,6 +39,7 @@ describe('tabModules shared utils', () => {
         delete global.localStorage;
         delete global.TabTextUtils;
         delete global.DashboardCoreUtils;
+        delete global.Importes;
         delete global.ImportacionCoreUtils;
         delete global.TabUiCommonUtils;
         delete global.gestorIdiomas;
@@ -81,7 +83,6 @@ describe('tabModules shared utils', () => {
 
         expect(global.TabUiCommonUtils.getText('ok', 'fallback')).toBe('texto-ok');
         expect(global.TabUiCommonUtils.getText('missing.key', 'fallback')).toBe('fallback');
-        expect(global.TabUiCommonUtils.parseLocaleAmount('€ 9.876,50')).toBeCloseTo(9876.5, 2);
         delete global.traducir;
     });
 });

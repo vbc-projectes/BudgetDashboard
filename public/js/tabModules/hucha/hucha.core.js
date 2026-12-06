@@ -19,10 +19,8 @@ async function initHucha() {
         },
         
         parseAmount(str) {
-            if (typeof tabUiCommonUtils.parseLocaleAmount === 'function') {
-                return tabUiCommonUtils.parseLocaleAmount(str);
-            }
-            return parseFloat(str) || 0;
+            const importe = window.Importes.parsear(str);
+            return Number.isFinite(importe) ? importe : 0;
         },
         
         t(key, fallback = '') {

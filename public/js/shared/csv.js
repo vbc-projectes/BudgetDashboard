@@ -1,5 +1,9 @@
 /**
- * Generación y descarga de CSV para Excel.
+ * CSV: lectura (parsear) y generación y descarga para Excel.
+ *
+ * DUP-14: Importación e Inversiones leían CSV cada una con su parser, y
+ * ninguno admitía saltos de línea dentro de un campo entre comillas (una
+ * descripción de varias líneas partía la fila en dos).
  *
  * SEG-12: las celdas que empiezan por = + - @ (o tab / retorno de carro) Excel
  * las ejecuta como fórmula, y parte de los textos vienen de fuera (descripciones
@@ -52,5 +56,65 @@
         URL.revokeObjectURL(url);
     }
 
-    return { BOM, celda, generar, descargar };
+    const SEPARADORES = [';', '\t', ','];
+
+    /** Separador más frecuente fuera de comillas en la primera fila (empate: ; > tab > ,). */
+    function detectarSeparador(texto) {
+        const cuenta = { ';': 0, '\t': 0, ',': 0 };
+        let comillas = false;
+        for (const c of texto) {
+            if (c === '"') comillas = !comillas;
+            else if (!comillas && (c === '\n' || c === '\r')) break;
+            else if (!comillas && c in cuenta) cuenta[c]++;
+        }
+        return SEPARADORES.reduce((mejor, s) => (cuenta[s] > cuenta[mejor] ? s : mejor));
+    }
+
+    /**
+     * Texto CSV → { columnas, filas }, con cada fila como objeto columna → valor.
+     * Admite separadores y saltos de línea dentro de un campo entre comillas,
+     * comillas dobladas (""), finales de línea CRLF, LF o CR y BOM inicial.
+     * Cabeceras y valores se recortan; las filas vacías se descartan y a una
+     * fila corta le faltan valores como ''.
+     * @param {string} texto
+     * @param {{separador?: string}} [opciones] sin separador, se detecta (; tab ,)
+     */
+    function parsear(texto, { separador } = {}) {
+        const crudo = String(texto ?? '');
+        const t = crudo.startsWith(BOM) ? crudo.slice(BOM.length) : crudo;
+        const sep = separador || detectarSeparador(t);
+        const registros = [];
+        let fila = [];
+        let campo = '';
+        let comillas = false;
+        for (let i = 0; i < t.length; i++) {
+            const c = t[i];
+            if (comillas) {
+                if (c !== '"') campo += c;
+                else if (t[i + 1] === '"') { campo += '"'; i++; }
+                else comillas = false;
+            } else if (c === '"') {
+                comillas = true;
+            } else if (c === sep) {
+                fila.push(campo);
+                campo = '';
+            } else if (c === '\n' || c === '\r') {
+                if (c === '\r' && t[i + 1] === '\n') i++;
+                fila.push(campo);
+                registros.push(fila);
+                fila = [];
+                campo = '';
+            } else {
+                campo += c;
+            }
+        }
+        if (campo !== '' || fila.length) { fila.push(campo); registros.push(fila); }
+
+        const limpios = registros.map(r => r.map(v => v.trim())).filter(r => r.some(v => v !== ''));
+        if (!limpios.length) return { columnas: [], filas: [] };
+        const [columnas, ...resto] = limpios;
+        return { columnas, filas: resto.map(r => Object.fromEntries(columnas.map((col, i) => [col, r[i] ?? '']))) };
+    }
+
+    return { BOM, celda, generar, descargar, parsear };
 });

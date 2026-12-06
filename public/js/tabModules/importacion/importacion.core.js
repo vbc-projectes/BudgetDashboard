@@ -840,62 +840,14 @@
             try {
                 actualizarProgreso(40, 'Leyendo CSV');
                 const csv = e.target.result;
-                const lineas = csv.trim().split('\n').filter(l => l.trim());
-            
-                if (lineas.length < 2) {
+                // DUP-14: el parser CSV común; detecta el separador (; tab ,) y
+                // admite saltos de línea dentro de un campo entre comillas
+                const { columnas: headers, filas: jsonData } = window.Csv.parsear(csv);
+
+                if (headers.length === 0) {
                     showAlert(traducir('importacion.errorCSVInvalido', 'El archivo CSV no tiene datos válidos.'));
                     document.getElementById('fileProgress').hidden = true;
                     return;
-                }
-
-                // Detectar delimitador (coma, punto y coma, tabulación)
-                let delimitador = ',';
-                if (lineas[0].includes(';')) {
-                    delimitador = ';';
-                } else if (lineas[0].includes('\t')) {
-                    delimitador = '\t';
-                }
-
-                // Parsear CSV de forma más robusta
-                const parseCSVLine = (line) => {
-                    const result = [];
-                    let current = '';
-                    let insideQuotes = false;
-
-                    for (let i = 0; i < line.length; i++) {
-                        const char = line[i];
-                        const nextChar = line[i + 1];
-
-                        if (char === '"') {
-                            if (insideQuotes && nextChar === '"') {
-                                current += '"';
-                                i++;
-                            } else {
-                                insideQuotes = !insideQuotes;
-                            }
-                        } else if (char === delimitador && !insideQuotes) {
-                            result.push(current.trim().replace(/^"|"$/g, ''));
-                            current = '';
-                        } else {
-                            current += char;
-                        }
-                    }
-                    result.push(current.trim().replace(/^"|"$/g, ''));
-                    return result;
-                };
-
-                const headers = parseCSVLine(lineas[0]);
-                const jsonData = [];
-
-                for (let i = 1; i < lineas.length; i++) {
-                    const valores = parseCSVLine(lineas[i]);
-                    const obj = {};
-                    headers.forEach((h, idx) => {
-                        obj[h.trim()] = valores[idx] || '';
-                    });
-                    if (Object.values(obj).some(v => v.trim() !== '')) {
-                        jsonData.push(obj);
-                    }
                 }
 
                 if (jsonData.length === 0) {

@@ -1,45 +1,8 @@
 (function initImportacionCoreUtils(global) {
     if (global.ImportacionCoreUtils) return;
 
-    function parseImporte(valor) {
-        if (valor == null || valor === '') return NaN;
-        if (typeof valor === 'number') return Number.isFinite(valor) ? valor : NaN;
-
-        let texto = String(valor).trim();
-        if (!texto) return NaN;
-
-        const textoLower = texto.toLowerCase();
-        let negativo = false;
-        if (texto.includes('(') && texto.includes(')')) negativo = true;
-        if (texto.includes('-')) negativo = true;
-        if (/\b(debe|cargo|debito|debit|retirada|salida)\b/i.test(textoLower)) negativo = true;
-        if (/\b(haber|abono|credito|credit|ingreso|entrada)\b/i.test(textoLower)) negativo = false;
-
-        texto = texto
-            .replace(/\s+/g, '')
-            .replace(/[€$£]/g, '')
-            .replace(/[()]/g, '')
-            .replace(/[^\d,.-]/g, '');
-
-        if (!texto) return NaN;
-
-        const lastComma = texto.lastIndexOf(',');
-        const lastDot = texto.lastIndexOf('.');
-
-        if (lastComma > -1 && lastDot > -1) {
-            if (lastComma > lastDot) {
-                texto = texto.replace(/\./g, '').replace(',', '.');
-            } else {
-                texto = texto.replace(/,/g, '');
-            }
-        } else if (lastComma > -1) {
-            texto = texto.replace(',', '.');
-        }
-
-        const numero = Number(texto);
-        if (!Number.isFinite(numero)) return NaN;
-        return negativo ? -Math.abs(numero) : numero;
-    }
+    // DUP-14: el lector de importes es uno solo (js/shared/importes.js)
+    const parseImporte = (valor) => global.Importes.parsear(valor);
 
     function inferirTipo(normalizarTextoFn, valorTipo, importe) {
         const normalizarTexto = typeof normalizarTextoFn === 'function'

@@ -41,38 +41,6 @@ const ISIN_TICKER_MAP = {
     'US1255231003': 'CI',     // Cigna
 };
 
-/** Parsea un CSV con campos entre comillas, devuelve array de objetos */
-function _parseCSV(text) {
-    const lines = text.trim().split(/\r?\n/);
-    if (lines.length < 2) return [];
-
-    function parseRow(line) {
-        const fields = [];
-        let cur = '', inQ = false;
-        for (let i = 0; i < line.length; i++) {
-            const ch = line[i];
-            if (ch === '"') {
-                if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
-                else inQ = !inQ;
-            } else if (ch === ',' && !inQ) {
-                fields.push(cur); cur = '';
-            } else {
-                cur += ch;
-            }
-        }
-        fields.push(cur);
-        return fields;
-    }
-
-    const headers = parseRow(lines[0]);
-    return lines.slice(1).map(line => {
-        const vals = parseRow(line);
-        const obj = {};
-        headers.forEach((h, i) => { obj[h.trim()] = (vals[i] || '').trim(); });
-        return obj;
-    });
-}
-
 /** Convierte filas CSV de Trade Republic a estructura de operacion_bolsa */
 function _mapTradeRepublicRow(row) {
     // Solo BUY y SELL de TRADING con asset_class STOCK
@@ -214,7 +182,8 @@ function _initImportEvents() {
         if (!file) return;
         const reader = new FileReader();
         reader.onload = ev => {
-            const rows = _parseCSV(ev.target.result)
+            // DUP-14: el parser CSV común (admite saltos de línea entre comillas)
+            const rows = window.Csv.parsear(ev.target.result, { separador: ',' }).filas
                 .map(_mapTradeRepublicRow)
                 .filter(Boolean);
             fileInput.value = ''; // reset so same file can be re-selected
