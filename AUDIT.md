@@ -2,6 +2,8 @@
 
 > Fecha: 2026-12-05 · Rama: `develop` (commit `7cf2611` + cambios locales sin commitear) · Alcance: todo el repo salvo `node_modules/`, `dist/`, `build/`, `coverage/`, `usuarios/`, `.git/`.
 > Fases 1 y 2 en **solo lectura**: el único archivo creado es este.
+>
+> **Estado (2026-12-06):** plan ejecutado en la rama `audit/refactor` (pistas A–E y pista B). Registro, pendientes y lo que no se ha tocado, en la sección 6.
 
 ---
 
@@ -568,3 +570,148 @@ Los bugs de la pista B que vivían en el código que se iba a deduplicar se corr
 - DUP-14 (parsers CSV y de importe): el parser único tiene que admitir saltos de línea entre comillas, y eso cambia qué filas se importan. Es un cambio de comportamiento; se aborda junto a BUG-03 (fechas en la importación).
 - DUP-15 (cachés de precio y FX en el frontend): pasa a D2/D3, junto con `ttlCache`.
 - Unificación de los namespaces `taxes.*` / `impuestos.*`: cambia claves en uso en 6 idiomas; pasa a D3.
+
+### Pista B — Bugs, seguridad y calidad ✅
+
+Cada bug tiene su commit y un test que lo reproduce (falla sin el arreglo).
+
+| Commit | Cambio |
+|---|---|
+| `9aacd88` | multer 2.5, express 4.22.3 y transitivas, sin cambiar de versión mayor (SEG-10) |
+| `6b89367` | El icono de perfil solo admite emoji o `fa-*` y se pinta escapado (SEG-03) |
+| `2b0c903` | Conceptos de extractos bancarios escapados en Importación (SEG-04) |
+| `8991c99` | Datos de usuario y de CSV escapados en `innerHTML` y atributos (SEG-05) |
+| `faa0c54` | La app Express se construye en `src/app.js` (`createApp`), para poder probarla |
+| `783a066` | Sesión por navegador con cookie firmada y PIN comprobado en el servidor con scrypt y sal; intentos limitados; `/users/select` ya no devuelve rutas del servidor (SEG-01, SEG-02, SEG-09, ARQ-05) |
+| `2b441d6` | 🐞 BUG-03: las fechas del extracto se guardan en su día, no en el anterior |
+| `a41572f` | 🐞 BUG-04: al cambiar de usuario se vacía el borrador de importación del anterior |
+| `76c70c3` | Archivos de importación en la carpeta del usuario de la sesión, sin salir de ella (SEG-15, SEG-16, nuevos) |
+| `ca1ef63` | 🐞 BUG-05: guardar el extracto funciona en web |
+| `f1634c0` | 🐞 BUG-06: el widget valora la bolsa a precio de mercado |
+| `6ebb786` | 🐞 BUG-07: en Electron, el saldo diario de la CR respeta la retención de dividendos |
+| `2444382` | 🐞 BUG-09: en Electron, el informe de anomalías respeta `?meses` |
+| `8856873` | 🐞 BUG-10: en Electron, Ajustes muestra la versión |
+| `2fcf244` | Fuera la conversión de FormData de `apiConfig`, sin uso tras BUG-05 |
+| `d436bee` | 🐞 BUG-11: al cambiar de usuario se vacía la cartera del anterior |
+| `75e9573` | 🐞 BUG-12, BUG-34, BUG-39: ISIN de Verizon, Bank of America y Nasdaq mal mapeados |
+| `748394c` | 🐞 BUG-13: una posición sin precio no da una pérdida falsa |
+| `776c6a3` | 🐞 BUG-14: el calendario aplica el IPC igual que el dashboard |
+| `c069714` | 🐞 BUG-15, SEG-14: fuera el selector EUR/USD, que mostraba euros con «$» y llamaba a un servicio de cambio en cada arranque |
+| `eee2fbf` | 🐞 BUG-16: las tarjetas de Inicio tienen una sola fuente |
+| `4f104fb` | 🐞 BUG-21: los dividendos de un ticker alias no se suman a otra empresa |
+| `fb14ff1` | 🐞 BUG-22: los totales no se truncan y las tablas avisan si llegan al límite |
+| `d594870` | 🐞 BUG-23: «hoy» es el día local, no el de UTC |
+| `15970ce` | El CI es el único que compila y publica la release (REP-05) |
+| `53318b2` | 🐞 BUG-17: Enter con el foco en «No» ya no confirma |
+| `9894668` | 🐞 BUG-18: la limpieza de observadores de las tablas funciona |
+| `c4b061d` | 🐞 BUG-19: un cambio rápido de pestaña no lo pisa la carga anterior |
+| `d8567b4` | 🐞 BUG-20: el modal de la cuenta remunerada no se duplica al volver a Ingresos |
+| `9221808` | Los datos no válidos responden 400 con el formato común; `/import/*` con `try` (CAL-02, CAL-03, CAL-04) |
+| `9226942` | Tipos de cambio con caché por par, timeout y respaldo (CAL-05) |
+| `df5a284` | Las migraciones no ensucian la salida (CAL-06) |
+| `a18eb1d` | 🐞 BUG-40 (nuevo): el gráfico de evolución del saldo de Importación lanzaba `ReferenceError` |
+| `dc1cce4` | `no-undef` activo en el frontend (CAL-14; el CAL-06 de la Fase C se renumera) |
+| `9aacc91` | `/api/health` sin sesión no expone la IP ni las cabeceras del proxy (SEG-08) |
+| `bfa5d7b` | El texto de los toasts no se interpreta como HTML (SEG-11) |
+| `d5241f7` | Los CSV exportados neutralizan fórmulas y llevan BOM; módulo común `public/js/shared/csv.js` (SEG-12) |
+| `47bb4ec`, `f58a2bb` | 🐞 BUG-30: el selector de tema muestra el tema aplicado; un solo tema por defecto y una sola aplicación al arrancar |
+| `038eba4` | Los fallos de carga dejan rastro y avisan (`window.notifyLoadError`) (CAL-01) |
+| `0c522f9` | Trazas del frontend a `console.debug`; `no-console` en `public/` (CAL-07) |
+| `b0ca34c` | Reintentos con máximo y constantes con nombre (CAL-08) |
+| `0f6d6ac` | Diálogos de la app en lugar de `alert`/`confirm`/`prompt`; nuevo `window.showPrompt`; borrar una operación comprueba `res.ok` (CAL-09) |
+| `4e14da2` | `localStorage` por usuario (`public/js/userStorage.js`) (CAL-11) |
+| `97bb832` | Iconos del build desde `public/icons`; `assets/` no existía (CAL-12) |
+| `39a6bec` | `config.js` es el único lector de `process.env`; `LOG_LEVEL=silent` funciona (CAL-13) |
+| `9fe782f` | 🐞 BUG-27: la app instalada guarda los datos en `userData`, con migración (copia, no mueve) de la carpeta antigua |
+| `ef3416c` … `95bd864` | Rendimiento: REN-09, REN-07, REN-05, REN-10 + REN-11 (un commit: ambos tocan `APP_SHELL`), REN-08, REN-02, REN-01, REN-03. Nuevos mecanismos: `public/js/datosCompartidos.js` (`CacheJson`, `DashboardStore`, `PosicionesStore`) y el evento `dbe:data-changed`, que `apiConfig` emite en cada escritura |
+
+Ya resueltos antes de llegar a ellos: BUG-08 (con la API de assets, `6031700`), BUG-24 (`2310a96`), REN-04 (con BUG-06), REN-06 (con DUP-09, `76f71eb`).
+
+### Fase D — Arquitectura ✅
+
+| Commit | Cambio |
+|---|---|
+| `8621cf5`, `08e827d`, `62e6c1a`, `8e0ceff`, `e0d2fcf`, `df700da` | D1: servicios únicos para web e IPC: `CategoriaService`, `PresupuestoService`, `SettingsService`, `CuentaRemuneradaCrudService`, `pushSubscriptions`, `widgetService`. No queda SQL en `src/routes/` ni en `src/ipc/` (ARQ-01, ARQ-04) |
+| `9498d78` | 🐞 BUG-42 (nuevo): en Electron, `PUT /presupuestos/:id` hacía un upsert con `categoria_id` NaN |
+| `1319eff` | 🐞 BUG-43 (nuevo): dar de alta una cuenta remunerada sin fecha de fin daba 500; ahora se guarda `'9999-12'` y el interés se calcula hasta el mes en curso |
+| `882ff7a` | `responder()` común en 27 rutas que solo delegan en un servicio |
+| `d11cbb9`, `41df55d` | D2: `ipcHandlers.js` (≈1.000 l.) repartido en `src/ipc/canales/{app,usuarios,movimientos,ahorro,bolsa,dashboard}.js`; test de que preload y canales casan uno a uno (MUE-05 desaparece con él) |
+| `1624fb2`, `3e68edb` | `src/utils/ttlCache.js`: caché con caducidad, tope de tamaño e invalidación automática en cada escritura (`dbRun`). La usan el dashboard, la simulación de la CR y Yahoo Finance; fuera las 13 llamadas manuales a `invalidateCache()` (ARQ-14) |
+| `ad5de6f` | `PreciosStore` único en el frontend (DUP-15) |
+| `6082c75` | Registro de pestañas `PESTANAS` y arranque `init{Pestaña}` en todas (ARQ-12, CAL-10) |
+| `57c2b95` | `finance-home.js` repartido en `moneda.js`, `inicio.js`, `ajustes.js` y `pwa-ui.js` (ARQ-11) |
+| `667a1d8` | `importacion.core.js` en una IIFE: deja de tapar `showAlert` y sus globales; 5 envoltorios muertos fuera (ARQ-09, 🐞 BUG-41) |
+| `cae5c4e` | Presets y categorías recordadas en `importacion.persistencia.js` (ARQ-09) |
+| `f4aea39`, `2455085` | Dashboard: cálculos del periodo en `dashboard.data.js`; KPIs, estado de carga y textos en `dashboard.kpis.js`; estilo y opciones comunes de Chart.js en `dashboard.chartHelpers.js` (ARQ-08) |
+| `7140d54` | 🐞 BUG-44 (nuevo): el panel repartía el interés de una CR abierta hasta el año 9999 y en el periodo salía casi cero |
+| `db3d97a` | `inversiones.js` (1.388 l.) repartido en `charts`, `import` y `cr` (ARQ-10) |
+| `64f4ad7` | i18n: un solo namespace `impuestos` en lugar de `taxes` + alias. De paso: los 6 mensajes de validación de Impuestos no existían en ningún idioma (MUE-11) |
+| `d9a842a`, `6d09a78` | D4 (CSS): 104 declaraciones que una regla posterior anula siempre y 33 fusionadas en la primera regla con su selector. Estilo calculado idéntico en 81 vistas (todas las pestañas y sub-pestañas a 1400, 820 y 390 px) (CSS-01, CSS-02) |
+
+### Fase E — Contrato, tests y seguridad del frontend ✅
+
+| Commit | Cambio |
+|---|---|
+| `ec6d8d8` | `apiConfig.js` como tabla única de rutas `[método, ruta Express, llamada]`; `tests/apiParidad.test.js` comprueba Express ↔ tabla ↔ `preload.js`, y que cada ruta solo web tiene su motivo (ARQ-02, TST-06) |
+| `dd15a91` | Todo el frontend llama a la API por `fetch`; `users-window`, `dateRangeController`, `savedFiles` y la copia de seguridad ya no usan `electronAPI` directamente. Test guardián (ARQ-03, DOC-02) |
+| `fa1280a` | Tests de la simulación de la CR contra SQLite real en lugar de mocks en orden (TST-07) |
+| `869bdec` | `tests/httpIntegracion.test.js`: la app Express real con sesión, middlewares y orden de montaje (TST-03, TST-05) |
+| `d10c8e8` | 🐞 BUG-45 (nuevo): validaciones de hucha, sub-huchas, consultas por periodo y CR respondían 500 en vez de 400 |
+| `03964a1` | Chart.js 4.6.2, sus plugins y Font Awesome 6.4.0 en `public/libs` (`npm run vendor-libs`); una sola CSP (`src/config/csp.js`) en la cabecera web y en un `<meta>` para Electron, que antes no tenía (SEG-06) |
+| `5bbab4c` | Sin `onclick` en línea; `script-src 'self'` sin `'unsafe-inline'` (SEG-07) |
+| `3b984c3` | Umbral de cobertura a la nueva línea base (TST-04) |
+
+**Resultado al cerrar las pistas B, D y E (2026-12-06):**
+- Tests: 449/449 ✅ en 74 suites (base: 147).
+- Cobertura: líneas 76,94 %, funciones 70,10 %, ramas 56,32 %, sentencias 73,84 % (base: 46,08 % y 42,08 %). Umbral: 74 / 67 / 53.
+- Lint: 0 problemas, con `no-undef` en el frontend.
+- Smoke en Chrome contra `server.js`: login con PIN, todas las pestañas, cambio de categoría del dashboard y altas desde 3 formularios, sin errores JS.
+- Electron (Playwright, datos en carpeta temporal): todas las pestañas sin errores ni violaciones de CSP bajo `file://`.
+- Código de la app desde el inicio de la auditoría (`56c16ff`): +6.444 / −11.577 líneas sin contar cambios de espacios (−5.133 netas). Tests y documentación aparte.
+
+**Hallazgos nuevos durante B, D y E:**
+
+| ID | Sev | Problema | Estado |
+|---|---|---|---|
+| SEG-15 | A | `/api/importacion/*` usaba el último usuario del proceso: con sesiones por navegador, los extractos iban a la carpeta de otro | Corregido en `76c70c3` |
+| SEG-16 | A | Salida de la carpeta por el nombre de archivo (`/guardar`, `originalname` de multer y los canales IPC de importación sin `basename`) | Corregido en `76c70c3`; se elimina `/api/importacion/upload` y multer |
+| BUG-39 | A | ISIN `US6311031081` (Nasdaq Inc.) mapeado a NKE; GOOG con el ISIN de Google Inc. anterior a 2015 | Corregido con BUG-12 y BUG-34 |
+| BUG-40 | A | `importacion.core.js` usaba `t` sin declarar: el gráfico de evolución del saldo lanzaba `ReferenceError`. Lo destapó `no-undef` | Corregido en `a18eb1d` |
+| BUG-41 | M | El `const showAlert` de nivel superior de `importacion.core.js` tapaba el `showAlert` de `customModal.js` en toda la app y el título se perdía | Corregido en `667a1d8` |
+| BUG-42 | B | En Electron, `PUT /presupuestos/:id` ignoraba el id | Corregido en `9498d78` |
+| BUG-43 | A | Una CR sin fecha de fin daba 500 al guardarla | Corregido en `1319eff` |
+| BUG-44 | M | Interés de una CR abierta repartido hasta el año 9999 en el panel | Corregido en `7140d54` |
+| BUG-45 | B | Errores de validación de varios servicios respondían 500 | Corregido en `d10c8e8` |
+| — | B | Inversiones: borrar una operación no comprobaba `res.ok` | Corregido con CAL-09 |
+| — | B | `?dias` del widget sin acotar (`?dias=abc` daba fechas NaN) | Acotado a 1–366 en `df700da` |
+| REP-06 | B | En Windows sin Build Tools de Visual Studio, `npm ci` falla en `postinstall` (`electron-builder install-app-deps` intenta compilar sqlite3 para Electron, sin binario precompilado) y deja sqlite3 sin binario. sqlite3 5 usa N-API: el mismo binario sirve en Node y en Electron, y `npm rebuild sqlite3` lo arregla | Pendiente de decidir (ver abajo) |
+
+**Cambios de comportamiento, todos intencionados:**
+- La web pide PIN en el servidor y cada navegador tiene su sesión y su usuario (SEG-01, ARQ-05). Exige `SESSION_SECRET` en producción; si falta, se genera uno y se guarda en `USERS_ROOT/.session-secret`.
+- `WIDGET_TOKEN` es obligatorio para `/widget/summary`.
+- Sin selector EUR/USD (BUG-15): la app solo muestra euros.
+- La app instalada guarda los datos en `userData` (BUG-27). Con `npm start` se sigue usando `usuarios/` del repo.
+- ARQ-14: los agregados del panel y de Inicio y la simulación de la CR se invalidan con cualquier escritura. Antes podían mostrar datos de hasta 60 s después de editar.
+- `/api/importacion/eliminar/:id` solo por `DELETE` en los dos runtimes.
+- La app funciona sin red: ya no carga nada de CDN.
+
+**Pendiente:**
+- ARQ-08 (resto): `actualizarDashboard` (~480 l.) construye los 6 gráficos compartiendo con la closure `charts`, los colores por categoría y los filtros. Separarlo exige pasar ese estado a un objeto; ya no es un movimiento de código.
+- ARQ-09 (resto): asistente y categorías de `importacion.core.js`, por el mismo motivo (estado compartido en la IIFE).
+- ARQ-06 / ARQ-07: el total de la hucha y el saldo de sub-huchas se siguen calculando en el frontend (`periodos-resumen.js`, `hucha.core.js`, `hucha.subhuchas.js`). El widget ya usa el servicio. Falta un endpoint agregado y que la UI lo use.
+- DUP-14: un solo parser CSV para Importación e Inversiones. Cambia qué filas se importan (saltos de línea entre comillas), así que es un cambio de comportamiento.
+- DUP-07 (resto): los formateadores compactos o sin decimales siguen siendo propios a propósito.
+- DOC-03: JSDoc en las funciones públicas de `BolsaService` y `dashboardService`, y un `docs/API.md` generado desde la tabla de `apiConfig.js`.
+- REP-06: quitar el `postinstall` o limitarlo al CI de release. Afecta al empaquetado, así que no se toca sin tu visto bueno.
+- Por revisar: en los KPIs del dashboard, el periodo actual sale de `DashboardData.calcularPeriodo` y el de comparación de `crearResumenPeriodo`; no he comprobado si dan la misma definición de ingresos.
+- **Fase de UI** (siguiente): tokens de diseño, componentes y libro de componentes. Cubre lo que queda de CSS: `04-layout-refinements.css` (los overrides con selectores distintos, más específicos, de 01 y 02), `style-src 'unsafe-inline'` (212 `style=""` en HTML y muchos más en JS), BUG-31 (colores fijos), BUG-32 (escala de z-index), CSS-03 y CSS-04.
+
+**No tocado y por qué:**
+- SEG-13 (`finanzas.db` en el commit `c4b3af4`): reescribir el historial no está autorizado.
+- CAL-12, `appId`: no se cambia. NSIS deriva de él la clave de desinstalación y cambiarlo instalaría la app en paralelo en lugar de actualizarla. Decisión tuya antes de la próxima versión mayor.
+- ARQ-13 / D5 (`Pestañas/` + `tabModules/` → `public/tabs/`): opcional; mueve unos 60 ficheros y rutas de carga, con poco beneficio mientras la fase de UI va a tocar los mismos ficheros. Mejor después.
+- REP-04: `build.log`, `start-full.log`, `finanzas.db` de la raíz, etc. son ficheros locales tuyos, ignorados por git. Borrarlos es decisión tuya.
+- Deduplicación de importaciones: dos movimientos idénticos del mismo extracto se tratan como duplicados. Es el diseño original (ver Fase C).
+- ARQ-02 en su versión completa (un `src/shared/apiContract.js` del que se generen preload e IPC): `preload.js` corre aislado y no puede cargar módulos del renderer. La tabla declarativa más el test de paridad dan la misma garantía con menos piezas.
+
+**Incidencia durante la Fase E:** al borrar el worktree temporal de comparación (`git worktree remove --force`), su `node_modules`, que era una unión al del proyecto, se vació. Se restauró con `npm ci` (que falló en el `postinstall` por REP-06) y `npm rebuild sqlite3`. Verificado después con los 449 tests y arrancando Electron. `usuarios/` no se vio afectado.

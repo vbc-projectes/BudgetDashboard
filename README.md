@@ -11,7 +11,8 @@ A lightweight personal finance dashboard to track income, expenses, savings, inv
 - Bank import from CSV/XLS/XLSX with category suggestions
 - Dashboard: monthly summaries, category breakdowns, budgets, anomalies, net worth
 - Multiple users with optional PIN, 6 languages (ES, EN, CA, PT, FR, EU), 27 themes
-- Web mode: installable PWA with push notifications for upcoming payments
+- Web mode: per-browser sessions (signed cookie, PIN checked on the server), installable PWA with push notifications for upcoming payments
+- Works offline: Chart.js and Font Awesome are bundled in `public/libs`, nothing is loaded from a CDN
 
 ## Requirements
 
@@ -25,6 +26,12 @@ npm install
 ```
 
 `postinstall` rebuilds native modules for Electron (`electron-builder install-app-deps`).
+
+On Windows without the Visual Studio Build Tools that step fails while trying to compile `sqlite3` for Electron, and leaves `sqlite3` without a binary. `sqlite3` uses N-API, so the regular prebuilt binary works in both Node and Electron; restore it with:
+
+```bash
+npm rebuild sqlite3
+```
 
 ## Run
 
@@ -46,10 +53,17 @@ npm install
 | `CORS_ORIGIN` | `*` | Restrict to your domain in production |
 | `TRUST_PROXY` | `1` in production | Hop count when running behind a reverse proxy |
 | `LOG_LEVEL` | `info` | `silent`, `error`, `warn`, `info` or `debug` |
-| `WIDGET_TOKEN` | — | Optional token for `GET /widget/summary` |
+| `SESSION_SECRET` | auto-generated | Key that signs the web session cookie; stored in `usuarios/.session-secret` if not set. Changing it logs everyone out |
+| `WIDGET_TOKEN` | — | Token for `GET /widget/summary` (`?token=` or `Authorization: Bearer`). Without it, the widget needs a browser session |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | auto-generated | Web Push keys; stored in `usuarios/.vapid-keys.json` if not set |
 
 See `.env.example`.
+
+## Web mode and security
+
+- Every browser has its own session and user. The PIN is checked on the server (scrypt with salt, limited attempts); the profile never exposes its hash.
+- All data routes require a session, except `/users/*` (to log in), `/api/version`, `/api/health` (status only) and the widget (its own token).
+- One Content-Security-Policy for both runtimes, in `src/config/csp.js`: sent as a header by the web server and repeated in a `<meta>` of `public/index.html` for Electron, which loads the file without headers. `script-src 'self'`; `style-src` still allows inline styles until the UI is moved to classes.
 
 ## Data storage
 
@@ -64,9 +78,15 @@ See `.env.example`.
 npm test               # Jest (in-memory SQLite, no network)
 npx jest --coverage    # with coverage threshold
 npm run lint           # ESLint
+npm run sample-db      # sample database with the current migrations
+npm run vendor-libs    # copy Chart.js, its plugins and Font Awesome from node_modules to public/libs
 ```
 
-CI (`.github/workflows/ci.yml`) runs lint and tests on every push and pull request. See `docs/` for architecture, migration and IPC guides, and `AUDIT.md` for the current maintenance plan.
+The third-party browser libraries are pinned in `devDependencies` and the copies in `public/libs` are committed, so neither the desktop app nor the Docker image needs network access or a build step. To upgrade one, change its version, run `npm install` and `npm run vendor-libs`.
+
+CI (`.github/workflows/ci.yml`) runs lint and tests on every push and pull request. See `docs/` for architecture, migration and IPC guides, and `AUDIT.md` for the audit, what was changed and what is still pending.
+
+The frontend calls the API only through `fetch`. In Electron, `public/js/apiConfig.js` maps each route to a `preload.js` function from a single table; `tests/apiParidad.test.js` fails if a route exists in one runtime and not the other.
 
 ### Project layout
 
@@ -76,9 +96,10 @@ server.js               Web entry point (Express)
 src/config/             env config, SQLite connection, per-user folders
 src/services/           business logic shared by both runtimes
 src/routes/             HTTP adapters (web)
-src/ipc/                IPC adapters (Electron)
+src/ipc/canales/        IPC adapters (Electron), one file per domain
 src/migrations/         numbered schema migrations
 public/                 frontend (vanilla JS; js/apiConfig.js routes fetch → IPC in Electron)
+public/libs/            bundled third-party libraries (npm run vendor-libs)
 tests/                  Jest tests
 docs/                   developer documentation
 ```
