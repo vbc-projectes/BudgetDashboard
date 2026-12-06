@@ -259,6 +259,9 @@ async function loadUserIcon(name) {
 
 // ─── Netflix overlay ───────────────────────────────────────────────────────
 let _nfProfiles = {};   // { name: { icon, hasPin, colorIdx } }
+// Qué hacer con el perfil elegido (y su PIN). La versión móvil pone el suyo
+// con initUserSelection({ alElegir }).
+let _alElegirUsuario = (name, opciones) => applyUserSelection(name, opciones);
 
 function toggleUserOverlay(show) {
     const overlay = document.getElementById('userOverlay');
@@ -322,7 +325,7 @@ function _nfOnCardClick(name) {
     if (p.hasPin) {
         _nfShowPinScreen(name, p.icon, p.colorIdx);
     } else {
-        applyUserSelection(name);
+        _alElegirUsuario(name);
     }
 }
 
@@ -361,7 +364,7 @@ async function _nfHandlePinKey(key) {
 
 async function _nfVerifyPin() {
     try {
-        await applyUserSelection(_pin.user, { pin: _pin.value, rethrow: true });
+        await _alElegirUsuario(_pin.user, { pin: _pin.value, rethrow: true });
     } catch (err) {
         if (!_esPinIncorrecto(err)) {
             showUserError(err.message || 'No se pudo seleccionar el usuario');
@@ -637,7 +640,14 @@ async function applyUserSelection(name, { auto = false, pin, rethrow = false } =
     }
 }
 
-async function initUserSelection() {
+/**
+ * Prepara el selector de perfiles y el teclado del PIN.
+ * @param {object} [opciones]
+ * @param {Function} [opciones.alElegir] - (nombre, { pin, rethrow }) al elegir perfil; por defecto applyUserSelection
+ * @param {boolean} [opciones.mostrarAlArrancar=true] - abrir el selector ya
+ */
+async function initUserSelection({ alElegir, mostrarAlArrancar = true } = {}) {
+    if (alElegir) _alElegirUsuario = alElegir;
     updateUserIconUI(DEFAULT_USER_ICON);
 
     // ── Botón de cambio de usuario en la barra principal ──
@@ -714,6 +724,7 @@ async function initUserSelection() {
     });
 
     // ── Mostrar picker al arrancar ──
+    if (!mostrarAlArrancar) return;
     await _nfRenderPicker();
     toggleUserOverlay(true);
 }

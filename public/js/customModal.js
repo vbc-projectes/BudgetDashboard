@@ -31,7 +31,11 @@ function ensureToastContainer() {
     return toastContainer;
 }
 
-window.showToast = function(message, type = 'info', duration = 2600) {
+/**
+ * Aviso breve. Con { accion: { texto, alPulsar } } lleva un botón (p. ej.
+ * «Deshacer») que ejecuta alPulsar y cierra el aviso.
+ */
+window.showToast = function(message, type = 'info', duration = 2600, { accion } = {}) {
     if (!message) return;
 
     const container = ensureToastContainer();
@@ -68,6 +72,15 @@ window.showToast = function(message, type = 'info', duration = 2600) {
     };
 
     toast.querySelector('.toast-close')?.addEventListener('click', closeToast);
+
+    if (accion) {
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'toast-accion';
+        boton.textContent = accion.texto;
+        boton.addEventListener('click', () => { closeToast(); accion.alPulsar(); });
+        toast.querySelector('.toast-close').before(boton);
+    }
 
     container.appendChild(toast);
     requestAnimationFrame(() => toast.classList.add('is-visible'));

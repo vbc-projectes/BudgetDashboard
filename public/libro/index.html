@@ -43,6 +43,7 @@
         <a href="#tablas">Tablas</a>
         <a href="#graficos">Gráficos</a>
         <a href="#capas">Paneles, modales y avisos</a>
+        <a href="#tactil">Piezas táctiles</a>
     </nav>
 </header>
 
@@ -304,6 +305,7 @@
             <button type="button" class="btn-secondary" data-libro="toast" data-tipo="error">Aviso de error</button>
             <button type="button" class="btn-secondary" data-libro="toast" data-tipo="info">Aviso informativo</button>
             <button type="button" class="btn-secondary" data-libro="toast" data-tipo="tema">Aviso de tema</button>
+            <button type="button" class="btn-secondary" data-libro="toast-accion">Aviso con «Deshacer»</button>
         </div>
     </article>
 
@@ -330,6 +332,117 @@
                     </div>
                 </div>
             </div>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+</section>
+
+<section id="tactil" class="libro-seccion">
+    <h2>Piezas táctiles</h2>
+    <p class="nota">Para el dedo (44 px o más). Las usa la versión móvil (<code>/movil/</code>). El tono lo da <code>.tono-*</code> en la pieza o en un contenedor.</p>
+
+    <article class="libro-ejemplo">
+        <h3><code>.boton-grande</code></h3>
+        <p class="nota">La acción principal de una pantalla.</p>
+        <div class="libro-ejemplo__vista">
+            <div class="fila fila--ancha">
+                <button type="button" class="boton-grande tono-peligro"><i class="fas fa-minus"></i> <span>Gasto</span></button>
+                <button type="button" class="boton-grande tono-exito"><i class="fas fa-plus"></i> <span>Ingreso</span></button>
+            </div>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+
+    <article class="libro-ejemplo">
+        <h3><code>.segmentos</code></h3>
+        <p class="nota">Una opción entre dos o tres. La elegida lleva <code>aria-pressed="true"</code>.</p>
+        <div class="libro-ejemplo__vista">
+            <div class="segmentos" role="group" aria-label="Fecha" data-libro-grupo>
+                <button type="button" class="segmentos__opcion" aria-pressed="true">Hoy</button>
+                <button type="button" class="segmentos__opcion" aria-pressed="false">Ayer</button>
+                <button type="button" class="segmentos__opcion" aria-pressed="false">Otra</button>
+            </div>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+
+    <article class="libro-ejemplo">
+        <h3><code>.chips</code> + <code>.chip</code></h3>
+        <p class="nota">Una entre muchas (categorías). La elegida toma el tono del contenedor.</p>
+        <div class="libro-ejemplo__vista">
+            <div class="chips tono-peligro" role="group" aria-label="Categoría" data-libro-grupo>
+                <button type="button" class="chip" aria-pressed="true">Comida</button>
+                <button type="button" class="chip" aria-pressed="false">Transporte</button>
+                <button type="button" class="chip" aria-pressed="false">Casa</button>
+                <button type="button" class="chip" aria-pressed="false">Ocio</button>
+            </div>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+
+    <article class="libro-ejemplo">
+        <h3><code>.importe-grande</code></h3>
+        <p class="nota">La cifra, lo primero que se escribe. <code>inputmode="decimal"</code> abre el teclado numérico.</p>
+        <div class="libro-ejemplo__vista">
+            <label class="importe-grande tono-exito">
+                <input class="importe-grande__entrada" type="text" inputmode="decimal" placeholder="0,00" aria-label="Importe">
+                <span class="importe-grande__moneda">€</span>
+            </label>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+
+    <article class="libro-ejemplo">
+        <h3>Hoja: <code>.modal-overlay--hoja</code> + <code>.hoja</code></h3>
+        <p class="nota">Un modal que sube desde abajo. Se abre con <code>UI.abrirModal</code> y se cierra pulsando fuera o con <code>[data-cerrar-modal]</code>.</p>
+        <div class="fila">
+            <button type="button" data-libro="hoja">Abrir la hoja</button>
+        </div>
+        <div class="libro-ejemplo__vista">
+            <div id="libroHoja" class="modal-overlay modal-overlay--hoja" hidden>
+                <div class="hoja pila tono-peligro">
+                    <label class="importe-grande">
+                        <input class="importe-grande__entrada" type="text" inputmode="decimal" placeholder="0,00" aria-label="Importe">
+                        <span class="importe-grande__moneda">€</span>
+                    </label>
+                    <div class="pie-acciones">
+                        <button type="button" class="btn-secondary" data-cerrar-modal>Cancelar</button>
+                        <button type="button" data-cerrar-modal>Guardar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <pre class="libro-ejemplo__codigo"><code></code></pre>
+    </article>
+
+    <article class="libro-ejemplo">
+        <h3><code>.movimientos</code> + <code>UI.deslizable()</code></h3>
+        <p class="nota">Una fila por movimiento. Con <code>UI.deslizable(lista, { alBorrar })</code>, una fila deslizada a la izquierda más de un tercio se borra; <code>UI.restaurarDeslizable(fila)</code> la devuelve. <code>.movimiento--pendiente</code>: guardado sin enviar.</p>
+        <div class="libro-ejemplo__vista">
+            <ul id="libroMovimientos" class="movimientos">
+                <li class="movimiento tono-peligro">
+                    <i class="fas fa-trash movimiento__papelera" aria-hidden="true"></i>
+                    <div class="movimiento__cuerpo">
+                        <span class="movimiento__icono"><i class="fas fa-arrow-down" aria-hidden="true"></i></span>
+                        <div class="movimiento__texto">
+                            <div class="movimiento__concepto">Súper</div>
+                            <div class="movimiento__detalle">Comida · Hoy · Real</div>
+                        </div>
+                        <span class="movimiento__importe">−54,20 €</span>
+                    </div>
+                </li>
+                <li class="movimiento tono-exito movimiento--pendiente">
+                    <i class="fas fa-trash movimiento__papelera" aria-hidden="true"></i>
+                    <div class="movimiento__cuerpo">
+                        <span class="movimiento__icono"><i class="fas fa-arrow-up" aria-hidden="true"></i></span>
+                        <div class="movimiento__texto">
+                            <div class="movimiento__concepto">Bizum</div>
+                            <div class="movimiento__detalle">Varios · Ayer · Pendiente de enviar</div>
+                        </div>
+                        <span class="movimiento__importe">+40,00 €</span>
+                    </div>
+                </li>
+            </ul>
         </div>
         <pre class="libro-ejemplo__codigo"><code></code></pre>
     </article>

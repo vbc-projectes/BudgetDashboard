@@ -115,7 +115,8 @@
 
 .toast {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto 1fr; /* icono y texto; acción y cerrar, columnas añadidas */
+    grid-auto-flow: column;
     align-items: center;
     gap: 0.5rem;
     padding: 0.62rem 0.66rem;
@@ -158,6 +159,23 @@
 }
 
 .toast-close:hover {
+    background: rgba(var(--white-rgb), 0.18);
+}
+
+/* Acción del aviso (Deshacer…): showToast(…, { accion }) */
+.toast-accion {
+    min-height: 0;
+    padding: 4px 10px;
+    border: 1px solid rgba(var(--white-rgb), 0.6);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-inverse);
+    font-size: var(--text-sm);
+}
+
+.toast-accion:hover {
+    transform: none;
+    box-shadow: none;
     background: rgba(var(--white-rgb), 0.18);
 }
 

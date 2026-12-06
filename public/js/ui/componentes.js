@@ -254,6 +254,64 @@
             });
             const canvas = contenedor.querySelector('canvas');
             if (canvas) canvas.hidden = estado !== 'listo';
+        },
+
+        // ---------- Filas deslizables (.movimiento) ----------
+        /**
+         * Deslizar a la izquierda una fila .movimiento de la lista la borra: la
+         * fila sale de la pantalla y se llama a alBorrar(fila). Si no llega al
+         * umbral (un tercio del ancho), vuelve a su sitio. Un toque sin
+         * desplazamiento no hace nada. Solo con el dedo o el ratón (pointer
+         * events); el desplazamiento vertical de la página sigue funcionando.
+         */
+        deslizable(lista, { alBorrar }) {
+            if (!lista || lista._deslizable) return;
+            lista._deslizable = true;
+            let gesto = null;
+
+            const mover = (cuerpo, x) => { cuerpo.style.transform = x ? `translateX(${x}px)` : ''; };
+
+            lista.addEventListener('pointerdown', (e) => {
+                const fila = e.target.closest('.movimiento');
+                if (!fila || !lista.contains(fila)) return;
+                gesto = { fila, cuerpo: fila.querySelector('.movimiento__cuerpo'), x0: e.clientX, y0: e.clientY, dx: 0, horizontal: null };
+            });
+            lista.addEventListener('pointermove', (e) => {
+                if (!gesto || !gesto.cuerpo) return;
+                const dx = e.clientX - gesto.x0;
+                const dy = e.clientY - gesto.y0;
+                if (gesto.horizontal === null && Math.abs(dx) + Math.abs(dy) > 8) {
+                    gesto.horizontal = Math.abs(dx) > Math.abs(dy);
+                    if (gesto.horizontal) {
+                        gesto.fila.classList.add('is-arrastrando');
+                        gesto.cuerpo.setPointerCapture?.(e.pointerId);
+                    }
+                }
+                if (!gesto.horizontal) return;
+                gesto.dx = Math.min(0, dx);
+                mover(gesto.cuerpo, gesto.dx);
+            });
+            const soltar = () => {
+                if (!gesto) return;
+                const { fila, cuerpo, dx, horizontal } = gesto;
+                gesto = null;
+                if (!horizontal || !cuerpo) return;
+                fila.classList.remove('is-arrastrando');
+                if (-dx > fila.offsetWidth / 3) {
+                    mover(cuerpo, -fila.offsetWidth);
+                    alBorrar(fila);
+                } else {
+                    mover(cuerpo, 0);
+                }
+            };
+            lista.addEventListener('pointerup', soltar);
+            lista.addEventListener('pointercancel', soltar);
+        },
+
+        /** Devuelve a su sitio una fila deslizada (p. ej. al deshacer el borrado). */
+        restaurarDeslizable(fila) {
+            const cuerpo = fila && fila.querySelector('.movimiento__cuerpo');
+            if (cuerpo) cuerpo.style.transform = '';
         }
     };
 

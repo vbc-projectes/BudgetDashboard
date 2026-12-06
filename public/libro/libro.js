@@ -164,11 +164,31 @@
 
     // ---------- Acciones de los ejemplos ----------
     function enlazarAcciones() {
+        // .segmentos y .chips de ejemplo: marcar la opción pulsada
+        document.addEventListener('click', (e) => {
+            const opcion = e.target.closest('[data-libro-grupo] > [aria-pressed]');
+            if (!opcion) return;
+            opcion.parentElement.querySelectorAll('[aria-pressed]').forEach(o => o.setAttribute('aria-pressed', String(o === opcion)));
+        });
+        const movimientos = $('#libroMovimientos');
+        UI.deslizable(movimientos, {
+            // En el libro la fila vuelve sola: es un ejemplo
+            alBorrar: (fila) => {
+                window.showToast('Movimiento borrado', 'info', 3000,
+                    { accion: { texto: 'Deshacer', alPulsar: () => UI.restaurarDeslizable(fila) } });
+                setTimeout(() => UI.restaurarDeslizable(fila), 3200);
+            }
+        });
         document.addEventListener('click', (e) => {
             const b = e.target.closest('[data-libro]');
             if (!b) return;
             switch (b.dataset.libro) {
                 case 'toast': window.showToast('Ejemplo de aviso (' + b.dataset.tipo + ')', b.dataset.tipo); break;
+                case 'toast-accion':
+                    window.showToast('Movimiento borrado', 'info', 5000,
+                        { accion: { texto: 'Deshacer', alPulsar: () => window.showToast('Deshecho', 'success') } });
+                    break;
+                case 'hoja': UI.abrirModal($('#libroHoja')); break;
                 case 'confirmar': window.showConfirm('¿Seguro que quieres borrarlo?'); break;
                 case 'modal': UI.abrirModal($('#libroModal')); break;
                 case 'grafico': UI.estadoGrafico($('#libroGrafico'), b.dataset.estado); break;
