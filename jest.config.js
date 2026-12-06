@@ -7,7 +7,9 @@ module.exports = {
         '!src/migrations/**'
     ],
     coverageThreshold: {
-        // Línea base medida en la auditoría (2026-12-05). Subir según mejore.
-        global: { lines: 46, functions: 42 }
+        // Línea base de la auditoría: 46 / 42 (2026-12-05). Al cerrar la pista E
+        // (2026-12-06): líneas 76,9 %, funciones 70,1 %, ramas 56,3 %. El umbral
+        // queda unos puntos por debajo para que un refactor no lo rompa por poco.
+        global: { lines: 74, functions: 67, branches: 53 }
     }
 };
