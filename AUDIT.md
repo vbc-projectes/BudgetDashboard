@@ -696,12 +696,12 @@ Ya resueltos antes de llegar a ellos: BUG-08 (con la API de assets, `6031700`), 
 - La app funciona sin red: ya no carga nada de CDN.
 
 **Pendiente:**
-- ARQ-08 (resto): `actualizarDashboard` (~480 l.) construye los 6 gráficos compartiendo con la closure `charts`, los colores por categoría y los filtros. Separarlo exige pasar ese estado a un objeto; ya no es un movimiento de código.
-- ARQ-09 (resto): asistente y categorías de `importacion.core.js`, por el mismo motivo (estado compartido en la IIFE).
-- ARQ-06 / ARQ-07: el total de la hucha y el saldo de sub-huchas se siguen calculando en el frontend (`periodos-resumen.js`, `hucha.core.js`, `hucha.subhuchas.js`). El widget ya usa el servicio. Falta un endpoint agregado y que la UI lo use.
-- DUP-14: un solo parser CSV para Importación e Inversiones. Cambia qué filas se importan (saltos de línea entre comillas), así que es un cambio de comportamiento.
+- ~~ARQ-08 (resto)~~: `actualizarDashboard` es un orquestador; cada gráfico tiene su función (ver «Cierre de pendientes»).
+- ~~ARQ-09 (resto)~~: categorías y guardado en `importacion.categorias.js`, secciones y pasos en `importacion.wizard.js` (`7e4629e`).
+- ~~ARQ-06 / ARQ-07~~: `/hucha/resumen` da el total y el saldo de las sub-huchas a Inicio, Hucha y el widget (`b7cf4a5`).
+- ~~DUP-14~~: un solo parser CSV (`b0abeea`).
 - DUP-07 (resto): los formateadores compactos o sin decimales siguen siendo propios a propósito.
-- DOC-03: JSDoc en las funciones públicas de `BolsaService` y `dashboardService`, y un `docs/API.md` generado desde la tabla de `apiConfig.js`.
+- ~~DOC-03~~: JSDoc en `dashboardService` y `BolsaService` (`273d678`); `docs/API.md` generado y vigilado por un test (`c4fa69c`).
 - ~~REP-06~~: sin `postinstall` (`36ced09`).
 - ~~KPIs del dashboard: periodo actual y comparativa con definiciones distintas~~: una sola definición (ver «Cierre de pendientes»).
 - ~~Fase de UI~~: hecha, ver «Fase de UI» al final de esta sección.
@@ -709,7 +709,7 @@ Ya resueltos antes de llegar a ellos: BUG-08 (con la API de assets, `6031700`), 
 **No tocado y por qué:**
 - SEG-13 (`finanzas.db` en el commit `c4b3af4`): reescribir el historial no está autorizado.
 - CAL-12, `appId`: no se cambia. NSIS deriva de él la clave de desinstalación y cambiarlo instalaría la app en paralelo en lugar de actualizarla. Decisión tuya antes de la próxima versión mayor.
-- ARQ-13 / D5 (`Pestañas/` + `tabModules/` → `public/tabs/`): opcional; mueve unos 60 ficheros y rutas de carga, con poco beneficio mientras la fase de UI va a tocar los mismos ficheros. Mejor después.
+- ~~ARQ-13 / D5 (`Pestañas/` + `tabModules/` → `public/tabs/`)~~: hecho al cerrar pendientes, por decisión tuya.
 - REP-04: `build.log`, `start-full.log`, `finanzas.db` de la raíz, etc. son ficheros locales tuyos, ignorados por git. Borrarlos es decisión tuya.
 - Deduplicación de importaciones: dos movimientos idénticos del mismo extracto se tratan como duplicados. Es el diseño original (ver Fase C).
 - ARQ-02 en su versión completa (un `src/shared/apiContract.js` del que se generen preload e IPC): `preload.js` corre aislado y no puede cargar módulos del renderer. La tabla declarativa más el test de paridad dan la misma garantía con menos piezas.
@@ -809,6 +809,13 @@ Decisiones: REP-06 quitar el `postinstall`; DUP-14 unificar los parsers CSV (el 
 | `38001b3` | 🐞 BUG-50: `/ahorros-mes` contaba dos veces la retención de la CR y la de los dividendos |
 | `7e256f3` | KPIs del dashboard: periodo actual y comparativa con una sola definición (`DashboardData.resumirPeriodo`) sobre `/ahorros-mes`. Fuera `/impuestos-mes` y `/impuestos-mes-real` |
 | `219b5cc` | Fuera `/resumen-periodos`: sin uso desde BUG-16 y con otra definición de ingresos (sin dividendos ni ventas de bolsa). Fuera `restarFecha` |
+| `b7cf4a5` | ARQ-06 / ARQ-07: `GET /hucha/resumen` (hucha manual + saldo de la CR + bolsa a valor de mercado, y cada sub-hucha con su saldo) para Inicio, Hucha y el widget. `/sub_huchas` trae el saldo de cada una. Fuera `/sub_huchas/total` y `/dashboard/net-worth` |
+| `b0abeea` | DUP-14: `Csv.parsear` (separador detectado, comillas dobles, saltos de línea entre comillas, CRLF, BOM) para Importación e Inversiones, y `Importes.parsear` como único lector de importes |
+| `8a97309` | 🐞 BUG-50 también en `/ahorros-mes-real`. Las dos variantes cierran el mes con la misma `cerrarMes` |
+| `273d678`, `c4fa69c` | DOC-03: JSDoc en las funciones públicas de `dashboardService` y `BolsaService`. `docs/API.md` se genera (`npm run docs:api`) desde la tabla `RUTAS`, `preload.js` y `src/routes/soloWeb.js`; `tests/apiDoc.test.js` falla si se queda atrás |
+| `e16bded` | ARQ-08: `actualizarDashboard` pasa de ~500 a ~150 líneas. Orquesta y llama a `actualizarFiltroCategorias`, `pintarModoSimple`, `pintarGraficoTotales`, `pintarPorcentajes` y `pintarListasCategorias`, que reciben el periodo de `DashboardData.calcularPeriodo` |
+| `7e4629e` | ARQ-09: paso de categorías y guardado en `importacion.categorias.js` (una sola definición de «movimientos a importar», antes copiada tres veces); secciones y barra de pasos en `importacion.wizard.js`. `importacion.core.js`: de 1.838 a 1.367 líneas |
+| `7584fd0` | ARQ-13: `public/Pestañas/` y `public/js/tabModules/` pasan a `public/tabs/{pestaña}/`. Las utilidades comunes van a `public/tabs/comun/` y las de importación, con su pestaña |
 
 **KPIs del dashboard.** Revisado el «por revisar» de la Fase E. Las dos definiciones no coincidían:
 - Periodo actual: ingresos + interés bruto de la CR + `/impuestos-mes`. Sin dividendos ni ventas de bolsa. La retención de la CR se calculaba con la fórmula simple y entraba dos veces, una en `/impuestos-mes` y otra en el interés bruto. Los gastos sumaban la categoría `taxes` de `/gastos-categoria-mes`.
@@ -820,4 +827,21 @@ Decisiones: REP-06 quitar el `postinstall`; DUP-14 unificar los parsers CSV (el 
 
 | ID | Sev | Problema | Estado |
 |---|---|---|---|
-| BUG-50 | A | `/ahorros-mes` sumaba en `total_ingreso` el interés bruto de la CR y el dividendo bruto, y además `impuesto_renta`, que ya incluye esas dos retenciones. `total_ingreso`, `ingresos_netos` y `ahorros` salían inflados en lo retenido. Afectaba al dashboard, a Inicio y al widget. Con una CR al 19 % y un dividendo de 100 €, el ahorro de un mes salía 57,74 € más alto | Corregido en `38001b3` |
+| BUG-50 | A | `/ahorros-mes` sumaba en `total_ingreso` el interés bruto de la CR y el dividendo bruto, y además `impuesto_renta`, que ya incluye esas dos retenciones. `total_ingreso`, `ingresos_netos` y `ahorros` salían inflados en lo retenido. Afectaba al dashboard, a Inicio y al widget. Con una CR al 19 % y un dividendo de 100 €, el ahorro de un mes salía 57,74 € más alto | Corregido en `38001b3` y, en `/ahorros-mes-real`, en `8a97309` |
+| — | B | El widget pedía el saldo de la CR sin `retencionDivPct` y su total de hucha no coincidía con el de Inicio | Corregido en `b7cf4a5` (los dos usan `/hucha/resumen`) |
+
+**Comprobado:**
+- Hucha: Inicio y la pestaña Hucha muestran el mismo total (6.093,95 € con los datos de prueba) y el mismo saldo de sub-hucha (675 €).
+- Importación: recorrido completo en Chrome con un CSV (carga, mapeo, conceptos, categoría masiva, cambio a mano, guardado). Los pasos y las secciones se marcan igual que antes y se guardan los 4 movimientos con su categoría.
+- Dashboard: los 5 gráficos se crean, los KPIs no cambian y no hay errores. Huella de estilos de ARQ-08 idéntica en las 108 vistas (57.618 elementos, 0 cambios).
+
+**Notas:**
+- `interesCuentasPorCategoria` (lista de ingresos del dashboard) sigue repartiendo el interés de la CR entre categorías a prorrata. Es una estimación, no un dato guardado.
+- `dashboardFeatures.simpleMode`, `simpleIngresos` y `simpleGastos` nunca se activan: `dashboardConfig` es siempre `null`. Se mantiene `pintarModoSimple` porque el código lo contempla, pero es candidato a borrarse.
+- BUG-14 (meses de los recurrentes) queda cubierto por `public/js/shared/recurrentes.js`, compartido por frontend y backend.
+
+**Resultado:**
+- Tests: 476/476 ✅ en 78 suites. Lint: 0 problemas.
+- Recorrido en Chrome (web) y en Electron tras ARQ-13: las 10 pestañas cargan sin errores JS ni de CSP.
+- Líneas de este cierre (`74b9eac..7584fd0`, mismas exclusiones que arriba): +1.155 / −1.089. Lo nuevo es `/hucha/resumen`, el parser CSV común, el generador de `docs/API.md` y los dos módulos de importación; lo que sale, los cálculos repetidos del frontend y los endpoints sin uso.
+- Código de la app desde el inicio de la auditoría (`56c16ff`): +13.249 / −17.916 (−4.667 netas).
