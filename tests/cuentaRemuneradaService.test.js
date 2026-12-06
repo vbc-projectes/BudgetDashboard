@@ -1,309 +1,205 @@
-jest.mock('../src/config/database', () => ({}), { virtual: false });
-jest.mock('../src/utils/dbHelpers', () => ({
-    dbGet: jest.fn(),
-    dbAll: jest.fn()
-}));
-
-const { dbGet, dbAll } = require('../src/utils/dbHelpers');
+/**
+ * Simulación diaria de la cuenta remunerada contra una BD SQLite real en
+ * memoria (TST-07). Antes estos tests simulaban dbGet/dbAll respuesta a
+ * respuesta, en el orden exacto de las consultas: cualquier refactor del
+ * servicio los rompía sin que cambiara el resultado.
+ */
+const db = require('../src/config/database');
+const { dbRun } = require('../src/utils/dbHelpers');
+const { runMigrations } = require('../src/database/migrationRunner');
 const CuentaRemuneradaService = require('../src/services/CuentaRemuneradaService');
 
-describe('CuentaRemuneradaService', () => {
-    let service;
+// Solo se finge la fecha: SQLite y las promesas siguen con los temporizadores reales.
+const SOLO_FECHA = { doNotFake: ['nextTick', 'setImmediate', 'clearImmediate', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'queueMicrotask', 'hrtime', 'performance'] };
+const TABLAS = ['cuenta_remunerada_aportaciones', 'cuenta_remunerada_ajustes', 'historial_tipos_interes', 'dividendos', 'operaciones_bolsa', 'cuenta_remunerada'];
 
-    beforeEach(() => {
-        dbGet.mockClear();
-        dbAll.mockClear();
-        // La caché de simulación es a nivel de módulo (persiste entre tests); el
-        // mock de `db` no expone __getDbPath así que todas las claves colapsan en
-        // 'default' — hay que limpiarla para que cada test parta de cero.
-        CuentaRemuneradaService.invalidateCache();
-        service = new CuentaRemuneradaService();
-        jest.useFakeTimers();
-    });
+let categoriaId;
+let service;
 
-    afterEach(() => {
-        jest.useRealTimers();
-    });
+beforeAll(async () => {
+    await runMigrations();
+    const r = await dbRun(db, "INSERT INTO categorias (nombre, tipo) VALUES ('Intereses', 'ingreso')");
+    categoriaId = r.lastID;
+});
 
-    // ── Helpers ─────────────────────────────────────────────────────────────
+beforeEach(async () => {
+    for (const t of TABLAS) await dbRun(db, `DELETE FROM ${t}`);
+    CuentaRemuneradaService.invalidateCache();
+    service = new CuentaRemuneradaService();
+});
 
-    function makeCuenta(overrides = {}) {
-        return {
-            id: 1,
-            nombre: 'Test CR',
-            desde: '2026-01-01',
-            hasta: '2026-01-31',
-            monto: 1000,
-            interes: 3.65,
-            retencion: 19,
-            aportacion_mensual: 0,
-            linked_to_bolsa: 1,
-            created_at: '2026-01-01 00:00:00',
-            ...overrides
-        };
+afterEach(() => jest.useRealTimers());
+
+const hoyEs = fecha => { jest.useFakeTimers(SOLO_FECHA); jest.setSystemTime(new Date(fecha)); };
+
+/** Crea la cuenta y sus filas hijas; devuelve el id de la cuenta. */
+async function crear(cuenta = {}, { ops = [], aportaciones = [], ajustes = [] } = {}) {
+    const c = {
+        descripcion: 'Test CR', desde: '2026-01-01', hasta: '2026-01-31', monto: 1000,
+        interes: 3.65, retencion: 19, aportacion_mensual: 0, linked_to_bolsa: 1, ...cuenta
+    };
+    const { lastID } = await dbRun(db,
+        `INSERT INTO cuenta_remunerada (descripcion, monto, aportacion_mensual, interes, categoria_id, desde, hasta, retencion, linked_to_bolsa)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [c.descripcion, c.monto, c.aportacion_mensual, c.interes, categoriaId, c.desde, c.hasta, c.retencion, c.linked_to_bolsa]);
+    for (const o of ops) {
+        await dbRun(db, 'INSERT INTO operaciones_bolsa (ticker, tipo, fecha, cantidad, precio_unitario, comision) VALUES (?, ?, ?, ?, ?, ?)',
+            ['TEST', o.tipo, o.fecha, o.cantidad, o.precio_unitario, o.comision || 0]);
     }
-
-    /**
-     * Configura los mocks para una llamada a _simulate():
-     *  - dbGet: 1 llamada para la query linked_to_bolsa (devuelve cuenta)
-     *  - dbAll: ops → aportaciones → ajustes
-     */
-    function setupMocks(cuenta, ops = [], aportaciones = [], ajustes = [], tiposInteres = []) {
-        dbGet.mockResolvedValueOnce(cuenta);
-        dbAll
-            .mockResolvedValueOnce(ops)          // operaciones_bolsa
-            .mockResolvedValueOnce([])            // dividendos
-            .mockResolvedValueOnce(tiposInteres)  // historial_tipos_interes
-            .mockResolvedValueOnce(aportaciones)  // cuenta_remunerada_aportaciones
-            .mockResolvedValueOnce(ajustes);      // cuenta_remunerada_ajustes
+    for (const a of aportaciones) {
+        await dbRun(db, 'INSERT INTO cuenta_remunerada_aportaciones (cuenta_id, desde, cantidad) VALUES (?, ?, ?)', [lastID, a.desde, a.cantidad]);
     }
+    for (const a of ajustes) {
+        await dbRun(db, 'INSERT INTO cuenta_remunerada_ajustes (cuenta_id, fecha, saldo) VALUES (?, ?, ?)', [lastID, a.fecha, a.saldo]);
+    }
+    return lastID;
+}
 
-    // ── Tests de _simulate ───────────────────────────────────────────────────
+// ── _simulate ───────────────────────────────────────────────────────────
 
-    test('returns zeros when no cuenta exists', async () => {
-        jest.setSystemTime(new Date('2026-01-15'));
-        dbGet.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+test('sin cuenta: todo a cero', async () => {
+    hoyEs('2026-01-15');
+    const result = await service._simulate(false);
 
-        const result = await service._simulate(false);
+    expect(result.cuenta).toBeNull();
+    expect(result.saldoHoy).toBe(0);
+    expect(result.saldoActual).toBe(0);
+    expect(result.interesAcumuladoBruto).toBe(0);
+    expect(result.interesAcumuladoNeto).toBe(0);
+    expect(result.saldoSeries).toEqual([]);
+});
 
-        expect(result.cuenta).toBeNull();
-        expect(result.saldoHoy).toBe(0);
-        expect(result.saldoActual).toBe(0);
-        expect(result.interesAcumuladoBruto).toBe(0);
-        expect(result.interesAcumuladoNeto).toBe(0);
-        expect(result.saldoSeries).toEqual([]);
-    });
+test('sin cuenta vinculada a bolsa usa la primera', async () => {
+    hoyEs('2026-01-05');
+    await crear({ linked_to_bolsa: 0, hasta: '2026-01-05', monto: 500, interes: 0 });
 
-    test('falls back to first cuenta when none is linked_to_bolsa', async () => {
-        jest.setSystemTime(new Date('2026-01-05'));
-        const cuenta = makeCuenta({ linked_to_bolsa: 0, desde: '2026-01-01', hasta: '2026-01-05', monto: 500, interes: 0 });
-        dbGet
-            .mockResolvedValueOnce(null)   // linked query → no result
-            .mockResolvedValueOnce(cuenta); // fallback first query
-        dbAll
-            .mockResolvedValueOnce([])  // ops
-            .mockResolvedValueOnce([])  // dividendos
-            .mockResolvedValueOnce([])  // tiposInteres
-            .mockResolvedValueOnce([])  // aportaciones
-            .mockResolvedValueOnce([]); // ajustes
+    const result = await service._simulate(false);
 
-        const result = await service._simulate(false);
+    expect(result.cuenta).not.toBeNull();
+    expect(result.saldoHoy).toBe(500);
+});
 
-        expect(result.cuenta).not.toBeNull();
-        expect(result.saldoHoy).toBe(500);
-    });
+test('interés bruto de un periodo cerrado', async () => {
+    hoyEs('2026-02-01');
+    await crear({ retencion: 0 });
 
-    test('calculates gross interest for a fixed period', async () => {
-        jest.setSystemTime(new Date('2026-02-01'));
-        setupMocks(makeCuenta({
-            desde: '2026-01-01',
-            hasta: '2026-01-31',
-            monto: 1000,
-            interes: 3.65,
-            retencion: 0,
-            aportacion_mensual: 0
-        }));
+    const result = await service._simulate(false);
 
-        const result = await service._simulate(false);
+    // tasa diaria = 3,65 / 100 / 365 = 0,0001; 31 días × 1000 = 3,10 bruto,
+    // que se abona a fin de mes
+    expect(result.interesAcumuladoBruto).toBeCloseTo(3.1, 1);
+    expect(result.saldoHoy).toBeCloseTo(1003.1, 0);
+});
 
-        // tasaDiaria = 3.65/100/365 = 0.0001 per day; 31 days × 1000 = 3.10 bruto
-        // Interest is credited to saldo at month-end, so saldoHoy includes the interest
-        expect(result.interesAcumuladoBruto).toBeCloseTo(3.1, 1);
-        expect(result.saldoHoy).toBeCloseTo(1003.1, 0);
-    });
+test('la retención da el interés neto', async () => {
+    hoyEs('2026-02-01');
+    await crear({ retencion: 19 });
 
-    test('applies retencion to compute net interest', async () => {
-        jest.setSystemTime(new Date('2026-02-01'));
-        setupMocks(makeCuenta({
-            desde: '2026-01-01',
-            hasta: '2026-01-31',
-            monto: 1000,
-            interes: 3.65,
-            retencion: 19,
-            aportacion_mensual: 0
-        }));
+    const result = await service._simulate(false);
 
-        const result = await service._simulate(false);
+    expect(result.interesAcumuladoNeto).toBeCloseTo(result.interesAcumuladoBruto * 0.81, 2);
+});
 
-        expect(result.interesAcumuladoNeto).toBeCloseTo(result.interesAcumuladoBruto * 0.81, 2);
-    });
+test('aportación mensual el día 1 de cada mes tras el inicio', async () => {
+    hoyEs('2026-03-01');
+    await crear({ hasta: '2026-02-28', interes: 0, retencion: 0, aportacion_mensual: 200 });
 
-    test('adds monthly aportacion on first day of month after start', async () => {
-        jest.setSystemTime(new Date('2026-03-01'));
-        setupMocks(makeCuenta({
-            desde: '2026-01-01',
-            hasta: '2026-02-28',
-            monto: 1000,
-            interes: 0,
-            retencion: 0,
-            aportacion_mensual: 200
-        }));
+    const result = await service._simulate(false);
 
-        const result = await service._simulate(false);
+    expect(result.saldoHoy).toBe(1200); // 1 de febrero: +200
+});
 
-        // On Feb 1: +200 aportación → final saldo = 1200
-        expect(result.saldoHoy).toBe(1200);
-    });
+test('aportación variable cuando su desde ya ha llegado', async () => {
+    hoyEs('2026-03-01');
+    await crear({ hasta: '2026-02-28', interes: 0, retencion: 0, aportacion_mensual: 100 },
+        { aportaciones: [{ desde: '2026-01-20', cantidad: 300 }] });
 
-    test('uses variable aportacion when desde matches', async () => {
-        jest.setSystemTime(new Date('2026-03-01'));
-        setupMocks(
-            makeCuenta({
-                desde: '2026-01-01',
-                hasta: '2026-02-28',
-                monto: 1000,
-                interes: 0,
-                retencion: 0,
-                aportacion_mensual: 100
-            }),
-            [],
-            [{ desde: '2026-01-20', cantidad: 300 }],
-            []
-        );
+    const result = await service._simulate(false);
 
-        const result = await service._simulate(false);
+    expect(result.saldoHoy).toBe(1300); // 1 de febrero: 300 en lugar de 100
+});
 
-        // Feb 1: aportacionEfectiva = 300 (variable applied since '2026-01-20' <= '2026-02-01')
-        expect(result.saldoHoy).toBe(1300);
-    });
+test('aportación base si la variable empieza después de ese mes', async () => {
+    hoyEs('2026-02-05');
+    await crear({ hasta: '2026-02-05', interes: 0, retencion: 0, aportacion_mensual: 100 },
+        { aportaciones: [{ desde: '2026-02-15', cantidad: 500 }] });
 
-    test('keeps base aportacion when variable desde is after the month', async () => {
-        jest.setSystemTime(new Date('2026-02-05'));
-        setupMocks(
-            makeCuenta({
-                desde: '2026-01-01',
-                hasta: '2026-02-05',
-                monto: 1000,
-                interes: 0,
-                retencion: 0,
-                aportacion_mensual: 100
-            }),
-            [],
-            [{ desde: '2026-02-15', cantidad: 500 }], // starts AFTER Feb 1
-            []
-        );
+    const result = await service._simulate(false);
 
-        const result = await service._simulate(false);
+    expect(result.saldoHoy).toBe(1100);
+});
 
-        // Feb 1: variable desde='2026-02-15' > '2026-02-01' → uses base 100
-        expect(result.saldoHoy).toBe(1100);
-    });
+test('un ajuste manual fija el saldo en su fecha', async () => {
+    hoyEs('2026-01-10');
+    await crear({ hasta: '2026-01-10', interes: 0, retencion: 0 }, { ajustes: [{ fecha: '2026-01-05', saldo: 1500 }] });
 
-    test('ajuste manual overrides saldo on that date', async () => {
-        jest.setSystemTime(new Date('2026-01-10'));
-        setupMocks(
-            makeCuenta({
-                desde: '2026-01-01',
-                hasta: '2026-01-10',
-                monto: 1000,
-                interes: 0,
-                retencion: 0,
-                aportacion_mensual: 0
-            }),
-            [],
-            [],
-            [{ fecha: '2026-01-05', saldo: 1500 }]
-        );
+    const result = await service._simulate(false);
 
-        const result = await service._simulate(false);
+    expect(result.saldoHoy).toBe(1500);
+});
 
-        expect(result.saldoHoy).toBe(1500);
-    });
+test('con hasta en el futuro, el interés acumulado se para hoy', async () => {
+    hoyEs('2026-01-16');
+    await crear({ hasta: '2026-12-31', retencion: 0 });
 
-    test('interesAcumHoy stops at today when hasta is in the future', async () => {
-        jest.setSystemTime(new Date('2026-01-16'));
-        setupMocks(makeCuenta({
-            desde: '2026-01-01',
-            hasta: '2026-12-31',
-            monto: 1000,
-            interes: 3.65,
-            retencion: 0,
-            aportacion_mensual: 0
-        }));
+    const result = await service._simulate(false);
 
-        const result = await service._simulate(false);
+    expect(result.interesAcumuladoBruto).toBeCloseTo(1.6, 0); // 16 días × 0,0001 × 1000
+});
 
-        // Only 16 days from Jan 1 to Jan 16 (inclusive)
-        // 0.0001 rate × 16 × 1000 = 1.6
-        expect(result.interesAcumuladoBruto).toBeCloseTo(1.6, 0);
-    });
+test('las operaciones de bolsa mueven el efectivo en su fecha', async () => {
+    hoyEs('2026-01-10');
+    await crear({ hasta: '2026-01-10', interes: 0, retencion: 0 },
+        { ops: [{ fecha: '2026-01-05', tipo: 'compra', cantidad: 10, precio_unitario: 50 }] });
 
-    test('bolsa operations reduce/increase saldo on their date', async () => {
-        jest.setSystemTime(new Date('2026-01-10'));
-        setupMocks(
-            makeCuenta({
-                desde: '2026-01-01',
-                hasta: '2026-01-10',
-                monto: 1000,
-                interes: 0,
-                retencion: 0,
-                aportacion_mensual: 0
-            }),
-            [
-                // Compra el día 5: resta efectivo
-                { fecha: '2026-01-05', tipo: 'compra', cantidad: 10, precio_unitario: 50, comision: 0 }
-            ]
-        );
+    const result = await service._simulate(false);
 
-        const result = await service._simulate(false);
+    expect(result.saldoHoy).toBe(500);
+    expect(result.saldoInvertido).toBe(500);
+});
 
-        // Jan 5: compra 10×50 = 500 → saldo 1000 - 500 = 500
-        expect(result.saldoHoy).toBe(500);
-        expect(result.saldoInvertido).toBe(500);
-    });
+// ── getSaldoDiario / getSaldoHoy ─────────────────────────────────────────
 
-    // ── getSaldoDiario ───────────────────────────────────────────────────────
+test('getSaldoDiario: una entrada por día', async () => {
+    hoyEs('2026-01-05');
+    await crear({ hasta: '2026-01-05', interes: 0 });
 
-    test('getSaldoDiario returns saldoSeries with one entry per day', async () => {
-        jest.setSystemTime(new Date('2026-01-05'));
-        dbGet.mockResolvedValueOnce(makeCuenta({
-            desde: '2026-01-01',
-            hasta: '2026-01-05',
-            monto: 1000,
-            interes: 0,
-            aportacion_mensual: 0
-        }));
-        dbAll
-            .mockResolvedValueOnce([])  // ops
-            .mockResolvedValueOnce([])  // dividendos
-            .mockResolvedValueOnce([])  // tiposInteres
-            .mockResolvedValueOnce([])  // aportaciones
-            .mockResolvedValueOnce([]); // ajustes
+    const result = await service.getSaldoDiario();
 
-        const result = await service.getSaldoDiario();
+    expect(result.saldoSeries).toHaveLength(5); // del 1 al 5 de enero
+    expect(result.saldoSeries[0]).toHaveProperty('fecha', '2026-01-01');
+    expect(result.saldoSeries[0]).toHaveProperty('saldo');
+});
 
-        expect(result.saldoSeries).toHaveLength(5); // Jan 1..5 inclusive
-        expect(result.saldoSeries[0]).toHaveProperty('fecha', '2026-01-01');
-        expect(result.saldoSeries[0]).toHaveProperty('saldo');
-    });
+test('getSaldoHoy devuelve el resumen sin la serie diaria', async () => {
+    hoyEs('2026-01-31');
+    await crear();
 
-    // ── getSaldoHoy ──────────────────────────────────────────────────────────
+    const result = await service.getSaldoHoy();
 
-    test('getSaldoHoy returns expected keys', async () => {
-        jest.setSystemTime(new Date('2026-01-31'));
-        setupMocks(makeCuenta());
+    for (const k of ['cuenta', 'saldo', 'saldoInvertido', 'interesAcumuladoBruto', 'interesAcumuladoNeto', 'tasaAnualEfectiva']) {
+        expect(result).toHaveProperty(k);
+    }
+    expect(result).not.toHaveProperty('saldoSeries');
+});
 
-        const result = await service.getSaldoHoy();
+test('una escritura invalida la simulación en caché (ARQ-14)', async () => {
+    hoyEs('2026-01-10');
+    const id = await crear({ hasta: '2026-01-10', interes: 0, retencion: 0 });
+    expect((await service._simulate(false)).saldoHoy).toBe(1000);
 
-        expect(result).toHaveProperty('cuenta');
-        expect(result).toHaveProperty('saldo');
-        expect(result).toHaveProperty('saldoInvertido');
-        expect(result).toHaveProperty('interesAcumuladoBruto');
-        expect(result).toHaveProperty('interesAcumuladoNeto');
-        expect(result).toHaveProperty('tasaAnualEfectiva');
-        expect(result).not.toHaveProperty('saldoSeries');
-    });
+    await dbRun(db, 'INSERT INTO cuenta_remunerada_ajustes (cuenta_id, fecha, saldo) VALUES (?, ?, ?)', [id, '2026-01-08', 700]);
+    expect((await service._simulate(false)).saldoHoy).toBe(700);
+});
 
-    // ── Static helpers ───────────────────────────────────────────────────────
+// ── Utilidades estáticas ─────────────────────────────────────────────────
 
-    test('_toLocalDateStr formats a Date as YYYY-MM-DD', () => {
-        const d = new Date(2026, 0, 5); // Jan 5 2026 local
-        expect(CuentaRemuneradaService._toLocalDateStr(d)).toBe('2026-01-05');
-    });
+test('_toLocalDateStr da YYYY-MM-DD', () => {
+    expect(CuentaRemuneradaService._toLocalDateStr(new Date(2026, 0, 5))).toBe('2026-01-05');
+});
 
-    test('_parseDate normalises YYYY-MM to YYYY-MM-01', () => {
-        expect(CuentaRemuneradaService._parseDate('2026-03', '')).toBe('2026-03-01');
-        expect(CuentaRemuneradaService._parseDate('2026-03-15', '')).toBe('2026-03-15');
-        expect(CuentaRemuneradaService._parseDate(null, '2026-01-01')).toBe('2026-01-01');
-    });
+test('_parseDate completa YYYY-MM con el día 1', () => {
+    expect(CuentaRemuneradaService._parseDate('2026-03', '')).toBe('2026-03-01');
+    expect(CuentaRemuneradaService._parseDate('2026-03-15', '')).toBe('2026-03-15');
+    expect(CuentaRemuneradaService._parseDate(null, '2026-01-01')).toBe('2026-01-01');
 });
