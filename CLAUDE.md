@@ -140,6 +140,7 @@ The CSP also has `style-src 'self'`, and `tests/estilos.test.js` enforces the UI
 - Colours only in `public/styles/00-tokens.css` (themes in `temas.js`). Chart.js draws on canvas and cannot read `var()`: use `UI.token('--x')`, `UI.rgba('--x-rgb', a)`, `UI.conAlfa(color, a)` and `UI.paleta()` (`--serie-1…10`).
 - z-index ≥ 10 only through the `--z-*` layers. Show/hide with the `hidden` attribute (`[hidden]` wins over any `display`).
 - No `!important`: win with specificity. Only `[hidden]` and `<canvas>` sizes use it (Chart.js writes the canvas size inline).
+- One rule per selector list and context: to change how something looks, edit its rule where it lives. Do not add a later rule that overrides it.
 - Every `var(--x)` must be declared.
 
 Before writing UI markup, look for the component in `public/styles/05-componentes.css` (layout `.fila` / `.pila` / `.cabecera-seccion` / `.pie-acciones` / `.kpis`, text `.rotulo` / `.nota` / `.subdato`, forms `.campo` / `.fila-alta` / `.w-*`, `.tabla-compacta`, `.grafico`, modal sizes) and in `window.UI` (`pildora`, `insignia`, `progreso`, `listaCategorias`, `leyenda`, `filaVacia`, `marcarSigno`, `abrirPanel`, `abrirModal` / `cerrarModal` with `[data-cerrar-modal]`, `estadoGrafico`). New components go there and get an example in the style book `public/libro/index.html` (`/libro/` in web mode), which loads the same stylesheets as `index.html` (tested).

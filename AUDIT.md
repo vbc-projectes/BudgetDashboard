@@ -732,6 +732,7 @@ Objetivo: que la interfaz se construya con piezas comunes y no con estilos suelt
 | `0d69cd9` | 🐞 Tema Neón: `--light` casi negro pintaba las filas pares de las tablas con texto oscuro sobre fondo oscuro. El aviso de cambio de tema se traduce (CSS-04) |
 | `eafcb8d` | 🐞 El avatar de la barra lateral salía con el tamaño del selector de perfiles (3,2rem). Lo detectó la huella |
 | `4e75491` | De 69 `!important` a 10: los 9 que fijan el tamaño de los `<canvas>` (Chart.js lo pone en línea) y `[hidden]`. El resto se quitó sin cambio en la huella; `#partesGasto` gana por especificidad. Test guardián (CSS-03) |
+| `e267526` | `04-layout-refinements.css` sin pasadas que reescriben reglas. 59 declaraciones de 23 reglas repetidas van a la regla original de su selector. 43 reglas sin pareja van junto a su componente. La lista de las 12 tablas de movimientos se escribe una vez (CSS anidado, misma especificidad). Se quitan dos declaraciones que nunca se aplicaban. Huella idéntica en las 108 vistas. Test: una sola regla por lista de selectores y contexto |
 
 **Cómo funciona ahora:**
 - **Tokens:** colores, tamaños, sombras y capas solo en `00-tokens.css`. Los temas cambian esos tokens desde `temas.js`. Chart.js dibuja en canvas y no lee `var()`, así que pide los colores con `UI.token`, `UI.rgba`, `UI.conAlfa` y `UI.paleta()` (`--serie-1…10`).
@@ -765,7 +766,7 @@ Objetivo: que la interfaz se construya con piezas comunes y no con estilos suelt
   - antes: 212 `style=""` en HTML y muchos más en el HTML que montaba JavaScript;
   - ahora: 0. Solo quedan dos excepciones, que son datos y no estilo: `<meta name="theme-color">` y el valor inicial de un `<input type="color">`.
 - CSP: `style-src 'self'` en web y en Electron.
-- Tests: 462/462 ✅ en 75 suites.
+- Tests: 463/463 ✅ en 75 suites.
 - Cobertura sin cambios: 73,84 / 56,32 / 70,10 / 76,94. Mide el backend.
 - Lint: 0 problemas.
 - Verificación:
@@ -792,5 +793,6 @@ Objetivo: que la interfaz se construya con piezas comunes y no con estilos suelt
 | — | B | El texto apagado (`#888`, `#aaa`) tenía un contraste de 3,5:1 y 2,3:1. Ahora usa `--text-muted` (4,8:1) | Corregido en `579c8eb` |
 
 **Pendiente de la fase:**
-- `04-layout-refinements.css` sigue reuniendo ajustes de reglas de 01 y 02 con selectores distintos. Llevarlos a la regla que ajustan exige comprobarlos uno a uno con la huella. Ya no hay `!important` que lo complique.
+- ~~`04-layout-refinements.css` reescribía reglas de 01 y 02~~: hecho en `e267526`.
+- Tarjeta «Total Hucha» de Inicio: tiene la clase `.inicio-mini-card-gold` (degradado dorado), pero la regla común de superficie de tarjetas, posterior y con la misma especificidad, le pone el fondo blanco. Así desde la versión 2.0.x. Pendiente de decidir si debe ser dorada.
 - Los nombres de los temas (`TEMAS[x].nombre`) siguen solo en español. El namespace `temas` de los idiomas tiene 15 de los nombres, pero `temas.js` no lo usa.
