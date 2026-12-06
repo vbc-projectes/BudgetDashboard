@@ -13,7 +13,6 @@ const CuentaRemuneradaService = require('../services/CuentaRemuneradaService');
 const { fechaLocal, mesLocal } = require('../utils/dates');
 const { 
     calcularInteresesMensuales,
-    restarFecha,
     contarMesesDesde28,
     generarArrayMeses,
     calcularMontoIpc,
@@ -680,168 +679,6 @@ async function getGastosCategoriaMesReal(desde, hasta) {
     return dataMesCat;
 }
 
-/**
- * Obtener resumen de múltiples períodos (con caché, ver conCache)
- */
-async function getResumenPeriodos() {
-    const hoy = new Date();
-    const periodos = {
-        '1mes': restarFecha(hoy, 1, 'months'),
-        '3meses': restarFecha(hoy, 3, 'months'),
-        '6meses': restarFecha(hoy, 6, 'months'),
-        '1año': restarFecha(hoy, 1, 'years'),
-        '5años': restarFecha(hoy, 5, 'years'),
-        '10años': restarFecha(hoy, 10, 'years')
-    };
-    const resultado = {};
-
-    const sumarMensualConIpc = (registro, desdeStr, hastaStr) => {
-        const desdeDate = new Date(desdeStr);
-        const hastaDate = new Date(hastaStr);
-        const rDesde = new Date(registro.desde + "-28");
-        const rHasta = registro.hasta ? new Date(registro.hasta + "-28") : new Date(9999, 11, 31);
-        let current = new Date(Math.max(rDesde, desdeDate));
-        current.setDate(28);
-        const end = new Date(Math.min(rHasta, hastaDate));
-        let total = 0;
-
-        while (current <= end) {
-            const cy = current.getFullYear();
-            const cm = current.getMonth() + 1;
-            if (esMesDePago(registro.desde, ym(cy, cm), registro.frecuencia_meses)) {
-                const targetDate = new Date(cy, current.getMonth(), 1);
-                total += calcularMontoIpc(registro.monto, registro.ipc_porcentaje, registro.desde, targetDate);
-            }
-            current.setMonth(current.getMonth() + 1);
-        }
-
-        return total;
-    };
-
-    const periodoEntries = Object.entries(periodos);
-    const hastaStr = fechaLocal(hoy);
-    const desdeStrs = periodoEntries.map(([, d]) => fechaLocal(d));
-
-    // Construye una query con CASE WHEN para obtener sumas de todos los periodos en una sola pasada
-    const buildMultiPeriodSumQuery = (table) => {
-        const cases = desdeStrs.map((_, i) =>
-            `IFNULL(SUM(CASE WHEN fecha >= ? THEN monto ELSE 0 END),0) AS p${i}`
-        ).join(', ');
-        return { sql: `SELECT ${cases} FROM ${table} WHERE fecha <= ?`, params: [...desdeStrs, hastaStr] };
-    };
-
-    const qIngP = buildMultiPeriodSumQuery('ingresos_puntuales');
-    const qGasP = buildMultiPeriodSumQuery('gastos_puntuales');
-    const qImpP = buildMultiPeriodSumQuery('impuestos_puntuales');
-
-    // 8 queries en total (5 mensuales + 3 puntuales multi-periodo), en paralelo.
-    // BUG-22: sin LIMIT; con más filas que el límite los totales salían truncados.
-    const [
-        ingresosM,
-        cuentasRemuneradas,
-        gastosM,
-        ingresosMBruto,
-        impuestosMensuales,
-        ingPRow,
-        gasPRow,
-        impPRow,
-        ingPBrutoAll
-    ] = await Promise.all([
-        dbAll(db, `SELECT monto, desde, hasta FROM ingresos_mensuales`),
-        dbAll(db, `SELECT monto, aportacion_mensual, interes, retencion, desde, hasta FROM cuenta_remunerada`),
-        dbAll(db, `SELECT monto, desde, hasta, ipc_porcentaje, frecuencia_meses FROM gastos_mensuales`),
-        dbAll(db, `SELECT bruto, monto, desde, hasta FROM ingresos_mensuales WHERE bruto IS NOT NULL AND bruto != monto`),
-        dbAll(db, `SELECT monto, desde, hasta FROM impuestos_mensuales`),
-        dbAll(db, qIngP.sql, qIngP.params),
-        dbAll(db, qGasP.sql, qGasP.params),
-        dbAll(db, qImpP.sql, qImpP.params),
-        dbAll(db, `SELECT fecha, bruto, monto FROM ingresos_puntuales WHERE fecha <= ? AND bruto IS NOT NULL AND bruto != monto`, [hastaStr])
-    ]);
-
-    // Pre-calcular intereses de cuentas remuneradas por mes (evita recalcular en cada periodo)
-    const crInteresesCache = cuentasRemuneradas.map(cr => ({
-        cr,
-        interesesMensuales: calcularInteresesMensuales(cr.monto, cr.aportacion_mensual || 0, cr.interes || 0, cr.desde, cr.hasta || hastaStr.slice(0, 7))
-    }));
-
-    for(let idx = 0; idx < periodoEntries.length; idx++){
-        const [periodo] = periodoEntries[idx];
-        const desdeStr = desdeStrs[idx];
-
-        const ingresosP = ingPRow[0]?.[`p${idx}`] || 0;
-
-        let totalIngresosMensuales = 0;
-        ingresosM.forEach(i => totalIngresosMensuales += i.monto * contarMesesDesde28(desdeStr, hastaStr, i.desde, i.hasta));
-
-        let totalCuentaRemunerada = 0;
-        let totalRetencionCR = 0;
-        const desdePeriodo = new Date(desdeStr);
-        const hastaPeriodo = new Date(hastaStr);
-        crInteresesCache.forEach(({ cr, interesesMensuales }) => {
-            Object.entries(interesesMensuales).forEach(([mes, interes]) => {
-                const fechaMes28 = new Date(mes + '-28');
-                if (fechaMes28 >= desdePeriodo && fechaMes28 <= hastaPeriodo) {
-                    totalCuentaRemunerada += interes || 0;
-                    if (cr.retencion && cr.retencion > 0) {
-                        totalRetencionCR += (interes || 0) * (cr.retencion / 100);
-                    }
-                }
-            });
-        });
-
-        // Filtrar en JS los registros brutos del periodo (sin nueva query a la BD)
-        let totalImpuestosPuntuales = 0;
-        ingPBrutoAll.forEach(i => {
-            if (i.fecha >= desdeStr && i.fecha <= hastaStr) totalImpuestosPuntuales += i.bruto - i.monto;
-        });
-
-        let totalImpuestosMensuales = 0;
-        ingresosMBruto.forEach(i => {
-            const meses = contarMesesDesde28(desdeStr, hastaStr, i.desde, i.hasta);
-            totalImpuestosMensuales += (i.bruto - i.monto) * meses;
-        });
-
-        const ingresosBruto = ingresosP + totalIngresosMensuales + totalImpuestosPuntuales + totalImpuestosMensuales;
-        const totalIngresos = ingresosBruto + totalCuentaRemunerada;
-
-        const gastosP = gasPRow[0]?.[`p${idx}`] || 0;
-
-        let totalGastosMensuales = 0;
-        gastosM.forEach(g => {
-            totalGastosMensuales += sumarMensualConIpc(g, desdeStr, hastaStr);
-        });
-
-        const totalGastos = gastosP + totalGastosMensuales;
-
-        const impuestosPuntuales = impPRow[0]?.[`p${idx}`] || 0;
-
-        let totalImpuestosStandaloneMensuales = 0;
-        impuestosMensuales.forEach(i => totalImpuestosStandaloneMensuales += i.monto * contarMesesDesde28(desdeStr, hastaStr, i.desde, i.hasta));
-
-        const impuestoRenta = totalImpuestosPuntuales + totalImpuestosMensuales + totalRetencionCR;
-        const impuestoOtros = impuestosPuntuales + totalImpuestosStandaloneMensuales;
-        const totalImpuestos = impuestoRenta + impuestoOtros;
-        const ingresosNetos = totalIngresos - impuestoRenta;
-        const ahorro = totalIngresos - totalGastos - impuestoRenta - impuestoOtros;
-
-        resultado[periodo] = {
-            // Campos legacy
-            ingresos: parseFloat(totalIngresos.toFixed(2)),
-            gastos: parseFloat(totalGastos.toFixed(2)),
-            ahorro: parseFloat(ahorro.toFixed(2)),
-            impuestos: parseFloat(totalImpuestos.toFixed(2)),
-            // Campos contables explícitos
-            total_ingreso: parseFloat(totalIngresos.toFixed(2)),
-            ingresos_netos: parseFloat(ingresosNetos.toFixed(2)),
-            total_gastos: parseFloat(totalGastos.toFixed(2)),
-            impuesto_renta: parseFloat(impuestoRenta.toFixed(2)),
-            impuesto_otros: parseFloat(impuestoOtros.toFixed(2))
-        };
-    }
-
-    return resultado;
-}
-
 async function getNetWorth() {
     const hoy = new Date();
     const hoyMes = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
@@ -1089,7 +926,6 @@ module.exports = {
     getCategoriasPeriodoReal: conCache('getCategoriasPeriodoReal', getCategoriasPeriodoReal),
     getGastosCategoriaMes: conCache('getGastosCategoriaMes', getGastosCategoriaMes),
     getGastosCategoriaMesReal: conCache('getGastosCategoriaMesReal', getGastosCategoriaMesReal),
-    getResumenPeriodos: conCache('getResumenPeriodos', getResumenPeriodos),
     getNetWorth: conCache('getNetWorth', getNetWorth),
     getPresupuestosConGasto: conCache('getPresupuestosConGasto', getPresupuestosConGasto),
     getAnomalias: conCache('getAnomalias', getAnomalias)

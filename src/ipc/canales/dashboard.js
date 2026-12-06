@@ -11,7 +11,6 @@ module.exports = function registrar({ handle }) {
     handle('get-dashboard-data', async () => d.getDashboardData());
     handle('get-dashboard-real-data', async () => d.getDashboardRealData());
     handle('get-dashboard-rango-fechas', async () => d.getDashboardRangoFechas());
-    handle('get-resumen-periodos', async () => d.getResumenPeriodos());
 
     // Rango { desde, hasta } (y categoria_id en ahorros)
     handle('get-ahorros-mes', async (event, p) => d.getAhorrosMes(p.desde, p.hasta, p.categoria_id));

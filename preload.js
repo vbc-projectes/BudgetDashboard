@@ -133,7 +133,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getCategoriasPeriodoReal: (params) => ipcRenderer.invoke('get-categorias-periodo-real', params),
     getGastosCategoriaMes: (params) => ipcRenderer.invoke('get-gastos-categoria-mes', params),
     getGastosCategoriaMesReal: (params) => ipcRenderer.invoke('get-gastos-categoria-mes-real', params),
-    getResumenPeriodos: () => ipcRenderer.invoke('get-resumen-periodos'),
 
     // ============= IMPORTACION BANCARIA =============
     importList: () => ipcRenderer.invoke('import-list'),

@@ -15,7 +15,6 @@ const {
     getCategoriasPeriodoReal,
     getGastosCategoriaMes,
     getGastosCategoriaMesReal,
-    getResumenPeriodos,
     getNetWorth,
     getPresupuestosConGasto,
     getAnomalias
@@ -40,8 +39,6 @@ router.get('/categorias-periodo-real', responder(req => getCategoriasPeriodoReal
 router.get('/gastos-categoria-mes', responder(req => getGastosCategoriaMes(req.query.desde, req.query.hasta)));
 
 router.get('/gastos-categoria-mes-real', responder(req => getGastosCategoriaMesReal(req.query.desde, req.query.hasta)));
-
-router.get('/resumen-periodos', responder(() => getResumenPeriodos()));
 
 router.get('/dashboard/net-worth', responder(() => getNetWorth()));
 

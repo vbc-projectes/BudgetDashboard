@@ -97,16 +97,6 @@ function calcularInteresesMensuales(monto, aportacionMensual, interes, desde, ha
 }
 
 /**
- * Resta una cantidad de tiempo a una fecha
- */
-function restarFecha(fecha, cantidad, unidad) {
-    const nuevaFecha = new Date(fecha);
-    if (unidad === 'years') nuevaFecha.setFullYear(nuevaFecha.getFullYear() - cantidad);
-    else if (unidad === 'months') nuevaFecha.setMonth(nuevaFecha.getMonth() - cantidad);
-    return nuevaFecha;
-}
-
-/**
  * Cuenta los meses desde el día 28 entre dos fechas
  */
 function contarMesesDesde28(desdeStr, hastaStr, inicioRepeticion, finRepeticion) {
@@ -284,7 +274,6 @@ function agregarMensualesPorMes(transacciones, meses, hastaDate, campo = 'total'
 module.exports = {
     calcularInteresGenerado,
     calcularInteresesMensuales,
-    restarFecha,
     contarMesesDesde28,
     generarDescripcionRandom,
     generarArrayMeses,

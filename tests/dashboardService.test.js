@@ -238,24 +238,6 @@ describe('dashboardService', () => {
         expect(result['2026-02']).toBeDefined();
     });
 
-    // ===== getResumenPeriodos =====
-    test('getResumenPeriodos returns six-period summary with empty DB', async () => {
-        jest.useFakeTimers().setSystemTime(new Date('2026-06-15T12:00:00Z'));
-        setupBasicMocks();
-        const { getResumenPeriodos } = require('../src/services/dashboardService');
-        const result = await getResumenPeriodos();
-        expect(result).toHaveProperty('1mes');
-        expect(result).toHaveProperty('3meses');
-        expect(result).toHaveProperty('6meses');
-        expect(result).toHaveProperty('1año');
-        expect(result).toHaveProperty('5años');
-        expect(result['1mes']).toHaveProperty('ingresos');
-        expect(result['1mes']).toHaveProperty('gastos');
-        expect(result['1mes']).toHaveProperty('ahorro');
-        expect(result['1mes'].ingresos).toBe(0);
-        expect(result['1mes'].gastos).toBe(0);
-    });
-
     // ===== getDashboardRealData =====
     test('getDashboardRealData returns empty real data structure', async () => {
         setupBasicMocks();

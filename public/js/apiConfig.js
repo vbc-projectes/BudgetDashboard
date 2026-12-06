@@ -93,7 +93,6 @@ const RUTAS = [
     ['GET', '/dashboard', api => api.getDashboard()],
     ['GET', '/dashboard-real', api => api.getDashboardReal()],
     ['GET', '/dashboard-rango-fechas', api => api.getDashboardRangoFechas()],
-    ['GET', '/resumen-periodos', api => api.getResumenPeriodos()],
     ['GET', '/ahorros-mes', (api, { query }) => api.getAhorrosMes({ ...rango(query), categoria_id: query.get('categoria_id') })],
     ['GET', '/ahorros-mes-real', (api, { query }) => api.getAhorrosMesReal({ ...rango(query), categoria_id: query.get('categoria_id') })],
     ['GET', '/categorias-periodo', (api, { query }) => api.getCategoriasPeriodo(rango(query))],

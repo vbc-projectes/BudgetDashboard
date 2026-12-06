@@ -1,5 +1,5 @@
 /**
- * BUG-22: los totales de /resumen-periodos no se truncan con muchas filas y
+ * BUG-22: los totales del panel (/ahorros-mes) no se truncan con muchas filas y
  * /dashboard dice qué tablas llegaron al límite de filas.
  */
 process.env.QUERY_LIMIT = '50';
@@ -8,7 +8,7 @@ const db = require('../src/config/database');
 const { runMigrations } = require('../src/database/migrationRunner');
 const { dbRun, dbGet } = require('../src/utils/dbHelpers');
 const { withTransaction } = require('../src/utils/transaction');
-const { getResumenPeriodos, getDashboardData } = require('../src/services/dashboardService');
+const { getAhorrosMes, getDashboardData } = require('../src/services/dashboardService');
 
 const N = 1001;
 
@@ -24,9 +24,8 @@ beforeAll(async () => {
 });
 
 test('el gasto del mes suma todas las filas mensuales (sin LIMIT 1000)', async () => {
-    const { gastos } = (await getResumenPeriodos())['1mes'];
-    expect(gastos).toBeGreaterThan(0);
-    expect(gastos % N).toBe(0); // N € por mes; con LIMIT 1000 serían 1000 € por mes
+    const [{ gastos }] = await getAhorrosMes('2026-03-01', '2026-03-31');
+    expect(gastos).toBe(N); // N € por mes; con LIMIT 1000 serían 1000 €
 });
 
 test('/dashboard marca las tablas que llegaron al límite', async () => {

@@ -66,7 +66,7 @@ async function crearUsuario(nav, name) {
 }
 
 describe('rutas de datos sin sesión', () => {
-    test.each(['/dashboard', '/categorias', '/backup/download', '/resumen-periodos'])('GET %s → 401', async (url) => {
+    test.each(['/dashboard', '/categorias', '/backup/download', '/ahorros-mes'])('GET %s → 401', async (url) => {
         const r = await navegador().get(url);
         expect(r.status).toBe(401);
         expect(r.json.code).toBe('AUTH_REQUIRED');

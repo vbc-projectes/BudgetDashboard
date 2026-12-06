@@ -128,7 +128,6 @@ describe('dashboard routes', () => {
             getCategoriasPeriodoReal:  jest.fn().mockResolvedValue({}),
             getGastosCategoriaMes:     jest.fn().mockResolvedValue({}),
             getGastosCategoriaMesReal: jest.fn().mockResolvedValue({}),
-            getResumenPeriodos:        jest.fn().mockResolvedValue({}),
             ...overrides
         }));
         require('../src/routes/dashboard');
@@ -206,13 +205,6 @@ describe('dashboard routes', () => {
         const c = loadDashboardRoutes();
         const res = mockRes();
         await c['GET /gastos-categoria-mes-real'](q, res, jest.fn());
-        expect(res.json).toHaveBeenCalledWith({});
-    });
-
-    test('GET /resumen-periodos calls getResumenPeriodos', async () => {
-        const c = loadDashboardRoutes();
-        const res = mockRes();
-        await c['GET /resumen-periodos'](q, res, jest.fn());
         expect(res.json).toHaveBeenCalledWith({});
     });
 });
