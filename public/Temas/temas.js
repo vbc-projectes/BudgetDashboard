@@ -518,7 +518,8 @@ class GestorTemas {
         localStorage.setItem(GestorTemas.STORAGE_KEY, nombreTema);
 
         const aviso = typeof traducir === 'function' ? traducir('tema.cambiado', 'Tema cambiado a {nombre}') : 'Tema cambiado a {nombre}';
-        this._mostrarNotificacion(aviso.replace('{nombre}', TEMAS[nombreTema].nombre));
+        const nombre = typeof traducir === 'function' ? traducir('temas.' + nombreTema, TEMAS[nombreTema].nombre) : TEMAS[nombreTema].nombre;
+        this._mostrarNotificacion(aviso.replace('{nombre}', nombre));
         document.dispatchEvent(new CustomEvent('temaActualizado', { 
             detail: { tema: nombreTema } 
         }));
