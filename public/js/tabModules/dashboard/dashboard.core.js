@@ -651,6 +651,386 @@ function renderDashboardCategoriasLista(containerId, categorias, palette) {
     return null;
 }
 
+    // ===== Piezas de actualizarDashboard (ARQ-08) =====
+    // Cada una pinta una parte del panel con el periodo ya calculado
+    // (DashboardData.calcularPeriodo) y deja su gráfico en `charts`.
+
+    /** Rellena el filtro de categorías con las que tienen gasto en el rango; devuelve la elegida. */
+    function actualizarFiltroCategorias({ labelsMeses, dataGastoMes, dataGastosMesReal, showReales, catSel }) {
+        if (filtroGastoCategoria) {
+            const textoTodas = traducir('dashboard.todasCategorias', 'Todas las categorías');
+            const categoriasConDatos = new Set();
+
+            labelsMeses.forEach((mes) => {
+                const mesData = dataGastoMes?.[mes] || {};
+                Object.entries(mesData).forEach(([categoria, valor]) => {
+                    if (Number(valor) !== 0) {
+                        categoriasConDatos.add(categoria);
+                    }
+                });
+
+                if (showReales) {
+                    const mesRealData = dataGastosMesReal?.[mes] || {};
+                    Object.entries(mesRealData).forEach(([categoria, valor]) => {
+                        if (Number(valor) !== 0) {
+                            categoriasConDatos.add(categoria);
+                        }
+                    });
+                }
+            });
+
+            const categoriasOrdenadas = Array.from(categoriasConDatos).sort((a, b) => a.localeCompare(b));
+            const categoriaSeleccionadaAnterior = catSel;
+            filtroGastoCategoria.innerHTML = `<option value="">${textoTodas}</option>`;
+
+            categoriasOrdenadas.forEach((categoria, idx) => {
+                const opt = document.createElement('option');
+                opt.value = categoria;
+                opt.textContent = categoria === 'taxes'
+                    ? (traducir('dashboard.impuestosCategoria', 'Impuestos'))
+                    : categoria;
+                filtroGastoCategoria.appendChild(opt);
+
+                if (categoria === 'taxes') {
+                    coloresCategorias['taxes'] = temasGraficos.warning;
+                } else {
+                    obtenerColorCategoria(categoria, idx);
+                }
+            });
+
+            if (categoriaSeleccionadaAnterior && categoriasConDatos.has(categoriaSeleccionadaAnterior)) {
+                filtroGastoCategoria.value = categoriaSeleccionadaAnterior;
+            } else {
+                filtroGastoCategoria.value = '';
+            }
+            catSel = filtroGastoCategoria.value;
+        }
+
+        // Verificar si existe "taxes" en los datos y agregarlo al select si no está
+        const tieneImpuestos = labelsMeses.some(m => dataGastoMes[m]['taxes']);
+        if(tieneImpuestos) {
+            const taxesOption = document.querySelector('option[value="taxes"]');
+            if(!taxesOption) {
+                const opt = document.createElement('option');
+                opt.value = 'taxes';
+                const textoImpuestos = traducir('dashboard.impuestosCategoria', 'Impuestos');
+                opt.textContent = textoImpuestos;
+                filtroGastoCategoria.appendChild(opt);
+                obtenerColorCategoria('taxes', coloresCategorias.size || 0);
+                coloresCategorias['taxes'] = temasGraficos.warning;
+            }
+        }
+        return catSel;
+    }
+
+    /** Panel reducido (dashboardConfig.features.simpleMode): solo el gráfico de gastos por mes. */
+    function pintarModoSimple(periodo, optComun, labelsTraducidos) {
+        const { meses, gastosMes } = periodo;
+        const mediaGastos = calcularMedia(gastosMes);
+        const desvGastos = calcularDesviacion(gastosMes);
+        const tituloGastos = `${labelsTraducidos.media}: ${formatearEuro(mediaGastos)}   |   ${labelsTraducidos.desviacion}: ${formatearEuro(desvGastos)}`;
+
+        charts.gastosMes = new Chart(document.getElementById('chartGastosMes'), {
+            type: 'bar',
+            data: {
+                labels: meses,
+                datasets: [crearDataset(labelsTraducidos.gastos + ' €', gastosMes, temasGraficos.danger, false)]
+            },
+            options: crearOpcionesGrafico(optComun, tituloGastos, false)
+        });
+        window.chartsInstances.push(charts.gastosMes);
+    }
+
+    /** Líneas de ingresos, interés neto y retención de la CR, impuesto sobre la renta y ahorro (y las reales si se piden). */
+    function pintarGraficoTotales(periodo, { showReales, labelsTraducidos, estilo }) {
+        const {
+            meses, ingresosTotalesMes, cuentasRemuneradasNetasMes, retencionCRMes,
+            impuestosIngresosNetMes, ahorrosMes, ingresosRealesMes, ahorrosRealesMes
+        } = periodo;
+        const { chartTextColor, chartGridSoft, xTicksLimit } = estilo;
+        const colorRetencionCR = window.UI.token('--serie-retencion-cr');
+        const chartTotalesCanvas = document.getElementById('chartTotales');
+        const chartTotalesCtx = chartTotalesCanvas?.getContext?.('2d');
+        const crearGradienteTotales = (color, alphaTop, alphaBottom) => {
+            if (!chartTotalesCtx || !chartTotalesCanvas) {
+                return aclararColor(color, alphaTop);
+            }
+            const h = chartTotalesCanvas.clientHeight || chartTotalesCanvas.height || 320;
+            const gradient = chartTotalesCtx.createLinearGradient(0, 0, 0, h);
+            gradient.addColorStop(0, aclararColor(color, alphaTop));
+            gradient.addColorStop(1, aclararColor(color, alphaBottom));
+            return gradient;
+        };
+
+        charts.totales = new Chart(document.getElementById('chartTotales'), {
+            type: 'line',
+            data: {
+                labels: meses,
+                datasets: [
+                    {
+                        label: labelsTraducidos.ingresos,
+                        data: ingresosTotalesMes,
+                        borderColor: temasGraficos.success,
+                        backgroundColor: crearGradienteTotales(temasGraficos.success, 0.24, 0.03),
+                        borderWidth: 2.2,
+                        fill: true,
+                        tension: 0.42,
+                        cubicInterpolationMode: 'monotone',
+                        pointRadius: 1.8,
+                        pointHoverRadius: 5,
+                        pointHitRadius: 12
+                    },
+                    {
+                        label: labelsTraducidos.cuentasRemuneradasNeto,
+                        data: cuentasRemuneradasNetasMes,
+                        borderColor: temasGraficos.primary,
+                        backgroundColor: crearGradienteTotales(temasGraficos.primary, 0.22, 0.03),
+                        borderWidth: 2.1,
+                        fill: true,
+                        tension: 0.42,
+                        cubicInterpolationMode: 'monotone',
+                        pointRadius: 1.8,
+                        pointHoverRadius: 5,
+                        pointHitRadius: 12
+                    },
+                    {
+                        label: labelsTraducidos.retencionCR,
+                        data: retencionCRMes,
+                        borderColor: colorRetencionCR,
+                        backgroundColor: aclararColor(colorRetencionCR, 0.12),
+                        borderWidth: 2.1,
+                        fill: false,
+                        tension: 0.4,
+                        cubicInterpolationMode: 'monotone',
+                        pointRadius: 1.8,
+                        pointHoverRadius: 4,
+                        borderDash: [4, 3]
+                    },
+                    {
+                        label: labelsTraducidos.impuestosIngresos,
+                        data: impuestosIngresosNetMes,
+                        borderColor: temasGraficos.warning,
+                        backgroundColor: aclararColor(temasGraficos.warning, 0.12),
+                        borderWidth: 2.1,
+                        fill: false,
+                        tension: 0.4,
+                        cubicInterpolationMode: 'monotone',
+                        pointRadius: 1.8,
+                        pointHoverRadius: 4,
+                        borderDash: [5, 4]
+                    },
+                    {
+                        label: labelsTraducidos.ahorros,
+                        data: ahorrosMes,
+                        borderColor: temasGraficos.info,
+                        backgroundColor: crearGradienteTotales(temasGraficos.info, 0.2, 0.03),
+                        borderWidth: 2.2,
+                        fill: true,
+                        tension: 0.42,
+                        cubicInterpolationMode: 'monotone',
+                        pointRadius: 1.8,
+                        pointHoverRadius: 5,
+                        pointHitRadius: 12
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: false
+                    },
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        align: 'center',
+                        labels: {
+                            usePointStyle: true,
+                            boxWidth: 8,
+                            color: chartTextColor,
+                            font: { size: 10, weight: '600' },
+                            padding: 9
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(ctx) {
+                                return `${ctx.dataset.label}: ${formatearEuro(ctx.raw || 0)}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        ticks: {
+                            color: chartTextColor,
+                            font: { size: 10 },
+                            callback: function(value) {
+                                return formatearEuro(value);
+                            }
+                        },
+                        grid: { color: chartGridSoft }
+                    },
+                    x: {
+                        ticks: { color: chartTextColor, font: { size: 10 }, maxRotation: 0, autoSkip: true, autoSkipPadding: 24, maxTicksLimit: xTicksLimit },
+                        grid: { color: window.UI.rgba('--gray-400-rgb', 0.18) }
+                    }
+                }
+            }
+        });
+
+        if (showReales) {
+            const realColor = temasGraficos.primaryDark;
+            const labelIngresosRealesTop = traducir('dashboard.ingresosReales', 'Ingresos Reales');
+            charts.totales.data.datasets.push({
+                label: labelIngresosRealesTop,
+                data: ingresosRealesMes,
+                borderColor: realColor,
+                backgroundColor: aclararColor(realColor, 0.12),
+                borderWidth: 2,
+                fill: false,
+                tension: 0.36,
+                pointRadius: 1.8,
+                borderDash: [7, 4]
+            });
+
+            const labelAhorrosRealesTop = traducir('dashboard.ahorrosReales', 'Ahorros Reales');
+            charts.totales.data.datasets.push({
+                label: labelAhorrosRealesTop,
+                data: ahorrosRealesMes,
+                borderColor: temasGraficos.info,
+                backgroundColor: aclararColor(temasGraficos.info, 0.1),
+                borderWidth: 2,
+                fill: false,
+                tension: 0.36,
+                pointRadius: 1.8,
+                borderDash: [3, 3]
+            });
+            charts.totales.update();
+        }
+
+        window.chartsInstances.push(charts.totales);
+    }
+
+    /** Cilindros con el reparto del ingreso bruto y del neto. */
+    function pintarPorcentajes(periodo) {
+        const {
+            incomeBruto, incomeNeto, totalAhorros, totalGastos,
+            totalImpuestosIngresosNoCR, totalRetencionCR, totalImpuestosStandalone
+        } = periodo;
+        const colorRetencionCR = window.UI.token('--serie-retencion-cr');
+        const colorImpOtros = window.UI.token('--serie-impuestos-otros');
+        const porcentajeAhorroBruto = incomeBruto > 0 ? (totalAhorros / incomeBruto * 100) : 0;
+        const porcentajeGastosBruto = incomeBruto > 0 ? (totalGastos / incomeBruto * 100) : 0;
+        const porcentajeImpSalarioBruto = incomeBruto > 0 ? (totalImpuestosIngresosNoCR / incomeBruto * 100) : 0;
+        const porcentajeRetencionCRBruto = incomeBruto > 0 ? (totalRetencionCR / incomeBruto * 100) : 0;
+        const porcentajeImpOtrosBruto = incomeBruto > 0 ? (totalImpuestosStandalone / incomeBruto * 100) : 0;
+
+        const porcentajeAhorroNeto = incomeNeto > 0 ? (totalAhorros / incomeNeto * 100) : 0;
+        const porcentajeGastosNeto = incomeNeto > 0 ? (totalGastos / incomeNeto * 100) : 0;
+
+        const labelIngresoBruto = traducir('dashboard.ingresoBruto', 'Ingreso Bruto');
+        const labelIngresoNeto = traducir('dashboard.ingresoNeto', 'Ingresos Netos');
+        const labelAhorro = traducir('dashboard.ahorros', 'Ahorro');
+        const labelGastos = traducir('dashboard.gastos', 'Gastos');
+        const labelImpRetenciones = traducir('dashboard.impuestosIngresos', 'Impuesto Renta');
+        const labelImpOtros = traducir('dashboard.impuestosOtros', 'Impuesto Otros');
+        const labelRetencionCR = traducir('dashboard.retencionCR', 'Retención CR');
+        const tituloPorcentajes = traducir('dashboard.porcentajes', 'Análisis de Porcentajes');
+
+        charts.porcentajes = renderCilindrosPorcentajes('chartPorcentajes', {
+            title: tituloPorcentajes,
+            columns: [
+                {
+                    name: labelIngresoBruto,
+                    segments: [
+                        { label: labelGastos, value: porcentajeGastosBruto, color: temasGraficos.danger },
+                        { label: labelImpRetenciones, value: porcentajeImpSalarioBruto, color: temasGraficos.warning },
+                        { label: labelRetencionCR, value: porcentajeRetencionCRBruto, color: colorRetencionCR },
+                        { label: labelImpOtros, value: porcentajeImpOtrosBruto, color: colorImpOtros },
+                        { label: labelAhorro, value: porcentajeAhorroBruto, color: temasGraficos.info }
+                    ]
+                },
+                {
+                    name: labelIngresoNeto,
+                    segments: [
+                        { label: labelGastos, value: porcentajeGastosNeto, color: temasGraficos.danger },
+                        { label: labelAhorro, value: porcentajeAhorroNeto, color: temasGraficos.info }
+                    ]
+                }
+            ],
+            legend: [
+                { label: labelAhorro, color: temasGraficos.info },
+                { label: labelGastos, color: temasGraficos.danger },
+                { label: labelImpRetenciones, color: temasGraficos.warning },
+                { label: labelRetencionCR, color: colorRetencionCR },
+                { label: labelImpOtros, color: colorImpOtros }
+            ]
+        });
+    }
+
+    /** Listas de ingresos (con el interés de la CR) y de gastos por categoría. */
+    function pintarListasCategorias(periodo, { cuentasRemuneradasPorCategoria, showReales, dataGastosMesReal }) {
+        const { catIngresos, valIngresos, catGastos, valGastos } = periodo;
+        // ===== LISTA INGRESOS POR CATEGORÍA (ESTILO HOME) =====
+        // Combinar ingresos y cuentas remuneradas en el mismo reparto
+        const todasLasCategoriasIngresos = new Set([...catIngresos, ...Object.keys(cuentasRemuneradasPorCategoria)]);
+        const valIngresosTotal = Array.from(todasLasCategoriasIngresos).map(cat => {
+            const ingresos = valIngresos.find((v,i) => catIngresos[i] === cat) || 0;
+            const cuentasRem = cuentasRemuneradasPorCategoria[cat] || 0;
+            return ingresos + cuentasRem;
+        });
+        const ingresosMap = {};
+        Array.from(todasLasCategoriasIngresos).forEach((cat, i) => {
+            ingresosMap[cat] = valIngresosTotal[i] || 0;
+        });
+
+        charts.ingresosCat = renderDashboardCategoriasLista(
+            'chartIngresosCategoria',
+            ingresosMap,
+            Array.from(todasLasCategoriasIngresos).map((c, i) => obtenerColorCategoria(c, i))
+        );
+        window.chartsInstances.push(charts.ingresosCat);
+
+        // ===== LISTA GASTOS POR CATEGORÍA (ESTILO HOME) =====
+        const gastosRealesPorCategoria = {};
+        if (showReales && dataGastosMesReal) {
+            Object.values(dataGastosMesReal).forEach((mesData) => {
+                if (!mesData) return;
+                Object.entries(mesData).forEach(([cat, val]) => {
+                    gastosRealesPorCategoria[cat] = (gastosRealesPorCategoria[cat] || 0) + (val || 0);
+                });
+            });
+        }
+
+        const categoriasGastosSet = new Set([
+            ...catGastos,
+            ...Object.keys(gastosRealesPorCategoria)
+        ]);
+        const gastosLabels = Array.from(categoriasGastosSet);
+        const gastosBudgetData = gastosLabels.map(cat => {
+            const idx = catGastos.indexOf(cat);
+            return idx >= 0 ? (valGastos[idx] || 0) : 0;
+        });
+        const gastosRealData = gastosLabels.map(cat => gastosRealesPorCategoria[cat] || 0);
+
+
+        const gastosMap = {};
+        gastosLabels.forEach((cat, idx) => {
+            const budget = gastosBudgetData[idx] || 0;
+            const real = gastosRealData[idx] || 0;
+            gastosMap[cat] = showReales ? Math.max(budget, real) : budget;
+        });
+
+        charts.gastosCat = renderDashboardCategoriasLista(
+            'chartGastosCategoria',
+            gastosMap,
+            gastosLabels.map((c, i) => obtenerColorCategoria(c, i))
+        );
+        window.chartsInstances.push(charts.gastosCat);
+    }
+
     // ===== Actualizar dashboard =====
     async function actualizarDashboard() {
 
@@ -723,80 +1103,14 @@ function renderDashboardCategoriasLista(containerId, categorias, palette) {
             const labelsMeses = dashboardFeatures.simpleGastos ? dataTotales.map(m => m.mes) : Object.keys(dataGastoMes).sort();
 
             // Cálculos del periodo (ARQ-08: dashboard.data.js, sin DOM)
+            const periodo = window.DashboardData.calcularPeriodo({ dataTotales, dataAhorrosReal, dataCat });
             const {
-                meses, totalGastos, totalAhorros,
-                gastosMes, ahorrosMes, retencionCRMes,
-                cuentasRemuneradasNetasMes, totalRetencionCR, ingresosRealesMes, ahorrosRealesMes,
-                catIngresos, valIngresos, catGastos, valGastos,
-                totalImpuestosIngresosNoCR, impuestosIngresosNetMes,
-                totalImpuestosStandalone, gastosConImpuestosMes,
-                ingresosTotalesMes, ingresoNetoMes, incomeBruto, incomeNeto, totalGastosConImpuestos, ratioAhorro
-            } = window.DashboardData.calcularPeriodo({ dataTotales, dataAhorrosReal, dataCat });
+                totalAhorros, ahorrosMes, gastosConImpuestosMes, ingresosTotalesMes, ingresoNetoMes,
+                incomeBruto, incomeNeto, totalGastosConImpuestos, ratioAhorro
+            } = periodo;
             const cuentasRemuneradasPorCategoria = window.DashboardData.interesCuentasPorCategoria(dataDashboard?.cuenta_remunerada, desde, hasta);
 
-            if (filtroGastoCategoria) {
-                const textoTodas = traducir('dashboard.todasCategorias', 'Todas las categorías');
-                const categoriasConDatos = new Set();
-
-                labelsMeses.forEach((mes) => {
-                    const mesData = dataGastoMes?.[mes] || {};
-                    Object.entries(mesData).forEach(([categoria, valor]) => {
-                        if (Number(valor) !== 0) {
-                            categoriasConDatos.add(categoria);
-                        }
-                    });
-
-                    if (showReales) {
-                        const mesRealData = dataGastosMesReal?.[mes] || {};
-                        Object.entries(mesRealData).forEach(([categoria, valor]) => {
-                            if (Number(valor) !== 0) {
-                                categoriasConDatos.add(categoria);
-                            }
-                        });
-                    }
-                });
-
-                const categoriasOrdenadas = Array.from(categoriasConDatos).sort((a, b) => a.localeCompare(b));
-                const categoriaSeleccionadaAnterior = catSel;
-                filtroGastoCategoria.innerHTML = `<option value="">${textoTodas}</option>`;
-
-                categoriasOrdenadas.forEach((categoria, idx) => {
-                    const opt = document.createElement('option');
-                    opt.value = categoria;
-                    opt.textContent = categoria === 'taxes'
-                        ? (traducir('dashboard.impuestosCategoria', 'Impuestos'))
-                        : categoria;
-                    filtroGastoCategoria.appendChild(opt);
-
-                    if (categoria === 'taxes') {
-                        coloresCategorias['taxes'] = temasGraficos.warning;
-                    } else {
-                        obtenerColorCategoria(categoria, idx);
-                    }
-                });
-
-                if (categoriaSeleccionadaAnterior && categoriasConDatos.has(categoriaSeleccionadaAnterior)) {
-                    filtroGastoCategoria.value = categoriaSeleccionadaAnterior;
-                } else {
-                    filtroGastoCategoria.value = '';
-                }
-                catSel = filtroGastoCategoria.value;
-            }
-
-            // Verificar si existe "taxes" en los datos y agregarlo al select si no está
-            const tieneImpuestos = labelsMeses.some(m => dataGastoMes[m]['taxes']);
-            if(tieneImpuestos) {
-                const taxesOption = document.querySelector('option[value="taxes"]');
-                if(!taxesOption) {
-                    const opt = document.createElement('option');
-                    opt.value = 'taxes';
-                    const textoImpuestos = traducir('dashboard.impuestosCategoria', 'Impuestos');
-                    opt.textContent = textoImpuestos;
-                    filtroGastoCategoria.appendChild(opt);
-                    obtenerColorCategoria('taxes', coloresCategorias.size || 0);
-                    coloresCategorias['taxes'] = temasGraficos.warning;
-                }
-            }
+            catSel = actualizarFiltroCategorias({ labelsMeses, dataGastoMes, dataGastosMesReal, showReales, catSel });
 
             const datasetsMesCat = construirDatasetsGastosMes({ labelsMeses, dataGastoMes, dataGastoMesReal: dataGastosMesReal, catSel, showReales });
 
@@ -811,7 +1125,7 @@ function renderDashboardCategoriasLista(containerId, categorias, palette) {
                 }
             });
 
-            const { chartTextColor, chartGridSoft, xTicksLimit } = leerEstiloGraficos();
+            const estilo = leerEstiloGraficos();
             const optComun = crearOpcionesComunesGraficos();
 
 
@@ -845,297 +1159,13 @@ function renderDashboardCategoriasLista(containerId, categorias, palette) {
             const labelsTraducidos = obtenerLabelsTraducidos();
 
             if (dashboardFeatures.simpleMode) {
-                const mediaGastos = calcularMedia(gastosMes);
-                const desvGastos = calcularDesviacion(gastosMes);
-                const tituloGastos = `${labelsTraducidos.media}: ${formatearEuro(mediaGastos)}   |   ${labelsTraducidos.desviacion}: ${formatearEuro(desvGastos)}`;
-
-                charts.gastosMes = new Chart(document.getElementById('chartGastosMes'), {
-                    type: 'bar',
-                    data: {
-                        labels: meses,
-                        datasets: [crearDataset(labelsTraducidos.gastos + ' €', gastosMes, temasGraficos.danger, false)]
-                    },
-                    options: crearOpcionesGrafico(optComun, tituloGastos, false)
-                });
-                window.chartsInstances.push(charts.gastosMes);
+                pintarModoSimple(periodo, optComun, labelsTraducidos);
                 return;
             }
 
-            // ===== GRÁFICO INGRESOS (SERIES INGRESO) =====
-            const colorRetencionCR = window.UI.token('--serie-retencion-cr');
-            const colorImpOtros = window.UI.token('--serie-impuestos-otros');
-            const chartTotalesCanvas = document.getElementById('chartTotales');
-            const chartTotalesCtx = chartTotalesCanvas?.getContext?.('2d');
-            const crearGradienteTotales = (color, alphaTop, alphaBottom) => {
-                if (!chartTotalesCtx || !chartTotalesCanvas) {
-                    return aclararColor(color, alphaTop);
-                }
-                const h = chartTotalesCanvas.clientHeight || chartTotalesCanvas.height || 320;
-                const gradient = chartTotalesCtx.createLinearGradient(0, 0, 0, h);
-                gradient.addColorStop(0, aclararColor(color, alphaTop));
-                gradient.addColorStop(1, aclararColor(color, alphaBottom));
-                return gradient;
-            };
-
-            charts.totales = new Chart(document.getElementById('chartTotales'), {
-                type: 'line',
-                data: {
-                    labels: meses,
-                    datasets: [
-                        {
-                            label: labelsTraducidos.ingresos,
-                            data: ingresosTotalesMes,
-                            borderColor: temasGraficos.success,
-                            backgroundColor: crearGradienteTotales(temasGraficos.success, 0.24, 0.03),
-                            borderWidth: 2.2,
-                            fill: true,
-                            tension: 0.42,
-                            cubicInterpolationMode: 'monotone',
-                            pointRadius: 1.8,
-                            pointHoverRadius: 5,
-                            pointHitRadius: 12
-                        },
-                        {
-                            label: labelsTraducidos.cuentasRemuneradasNeto,
-                            data: cuentasRemuneradasNetasMes,
-                            borderColor: temasGraficos.primary,
-                            backgroundColor: crearGradienteTotales(temasGraficos.primary, 0.22, 0.03),
-                            borderWidth: 2.1,
-                            fill: true,
-                            tension: 0.42,
-                            cubicInterpolationMode: 'monotone',
-                            pointRadius: 1.8,
-                            pointHoverRadius: 5,
-                            pointHitRadius: 12
-                        },
-                        {
-                            label: labelsTraducidos.retencionCR,
-                            data: retencionCRMes,
-                            borderColor: colorRetencionCR,
-                            backgroundColor: aclararColor(colorRetencionCR, 0.12),
-                            borderWidth: 2.1,
-                            fill: false,
-                            tension: 0.4,
-                            cubicInterpolationMode: 'monotone',
-                            pointRadius: 1.8,
-                            pointHoverRadius: 4,
-                            borderDash: [4, 3]
-                        },
-                        {
-                            label: labelsTraducidos.impuestosIngresos,
-                            data: impuestosIngresosNetMes,
-                            borderColor: temasGraficos.warning,
-                            backgroundColor: aclararColor(temasGraficos.warning, 0.12),
-                            borderWidth: 2.1,
-                            fill: false,
-                            tension: 0.4,
-                            cubicInterpolationMode: 'monotone',
-                            pointRadius: 1.8,
-                            pointHoverRadius: 4,
-                            borderDash: [5, 4]
-                        },
-                        {
-                            label: labelsTraducidos.ahorros,
-                            data: ahorrosMes,
-                            borderColor: temasGraficos.info,
-                            backgroundColor: crearGradienteTotales(temasGraficos.info, 0.2, 0.03),
-                            borderWidth: 2.2,
-                            fill: true,
-                            tension: 0.42,
-                            cubicInterpolationMode: 'monotone',
-                            pointRadius: 1.8,
-                            pointHoverRadius: 5,
-                            pointHitRadius: 12
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        title: {
-                            display: false
-                        },
-                        legend: {
-                            display: true,
-                            position: 'top',
-                            align: 'center',
-                            labels: {
-                                usePointStyle: true,
-                                boxWidth: 8,
-                                color: chartTextColor,
-                                font: { size: 10, weight: '600' },
-                                padding: 9
-                            }
-                        },
-                        tooltip: {
-                            callbacks: {
-                                label: function(ctx) {
-                                    return `${ctx.dataset.label}: ${formatearEuro(ctx.raw || 0)}`;
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        y: {
-                            ticks: {
-                                color: chartTextColor,
-                                font: { size: 10 },
-                                callback: function(value) {
-                                    return formatearEuro(value);
-                                }
-                            },
-                            grid: { color: chartGridSoft }
-                        },
-                        x: {
-                            ticks: { color: chartTextColor, font: { size: 10 }, maxRotation: 0, autoSkip: true, autoSkipPadding: 24, maxTicksLimit: xTicksLimit },
-                            grid: { color: window.UI.rgba('--gray-400-rgb', 0.18) }
-                        }
-                    }
-                }
-            });
-
-            if (showReales) {
-                const realColor = temasGraficos.primaryDark;
-                const labelIngresosRealesTop = traducir('dashboard.ingresosReales', 'Ingresos Reales');
-                charts.totales.data.datasets.push({
-                    label: labelIngresosRealesTop,
-                    data: ingresosRealesMes,
-                    borderColor: realColor,
-                    backgroundColor: aclararColor(realColor, 0.12),
-                    borderWidth: 2,
-                    fill: false,
-                    tension: 0.36,
-                    pointRadius: 1.8,
-                    borderDash: [7, 4]
-                });
-
-                const labelAhorrosRealesTop = traducir('dashboard.ahorrosReales', 'Ahorros Reales');
-                charts.totales.data.datasets.push({
-                    label: labelAhorrosRealesTop,
-                    data: ahorrosRealesMes,
-                    borderColor: temasGraficos.info,
-                    backgroundColor: aclararColor(temasGraficos.info, 0.1),
-                    borderWidth: 2,
-                    fill: false,
-                    tension: 0.36,
-                    pointRadius: 1.8,
-                    borderDash: [3, 3]
-                });
-                charts.totales.update();
-            }
-
-            window.chartsInstances.push(charts.totales);
-
-            // ===== GRÁFICO PORCENTAJES BRUTO/NETO (CILINDROS VERTICALES) =====
-            const porcentajeAhorroBruto = incomeBruto > 0 ? (totalAhorros / incomeBruto * 100) : 0;
-            const porcentajeGastosBruto = incomeBruto > 0 ? (totalGastos / incomeBruto * 100) : 0;
-            const porcentajeImpSalarioBruto = incomeBruto > 0 ? (totalImpuestosIngresosNoCR / incomeBruto * 100) : 0;
-            const porcentajeRetencionCRBruto = incomeBruto > 0 ? (totalRetencionCR / incomeBruto * 100) : 0;
-            const porcentajeImpOtrosBruto = incomeBruto > 0 ? (totalImpuestosStandalone / incomeBruto * 100) : 0;
-
-            const porcentajeAhorroNeto = incomeNeto > 0 ? (totalAhorros / incomeNeto * 100) : 0;
-            const porcentajeGastosNeto = incomeNeto > 0 ? (totalGastos / incomeNeto * 100) : 0;
-
-            const labelIngresoBruto = traducir('dashboard.ingresoBruto', 'Ingreso Bruto');
-            const labelIngresoNeto = traducir('dashboard.ingresoNeto', 'Ingresos Netos');
-            const labelAhorro = traducir('dashboard.ahorros', 'Ahorro');
-            const labelGastos = traducir('dashboard.gastos', 'Gastos');
-            const labelImpRetenciones = traducir('dashboard.impuestosIngresos', 'Impuesto Renta');
-            const labelImpOtros = traducir('dashboard.impuestosOtros', 'Impuesto Otros');
-            const labelRetencionCR = traducir('dashboard.retencionCR', 'Retención CR');
-            const tituloPorcentajes = traducir('dashboard.porcentajes', 'Análisis de Porcentajes');
-
-            charts.porcentajes = renderCilindrosPorcentajes('chartPorcentajes', {
-                title: tituloPorcentajes,
-                columns: [
-                    {
-                        name: labelIngresoBruto,
-                        segments: [
-                            { label: labelGastos, value: porcentajeGastosBruto, color: temasGraficos.danger },
-                            { label: labelImpRetenciones, value: porcentajeImpSalarioBruto, color: temasGraficos.warning },
-                            { label: labelRetencionCR, value: porcentajeRetencionCRBruto, color: colorRetencionCR },
-                            { label: labelImpOtros, value: porcentajeImpOtrosBruto, color: colorImpOtros },
-                            { label: labelAhorro, value: porcentajeAhorroBruto, color: temasGraficos.info }
-                        ]
-                    },
-                    {
-                        name: labelIngresoNeto,
-                        segments: [
-                            { label: labelGastos, value: porcentajeGastosNeto, color: temasGraficos.danger },
-                            { label: labelAhorro, value: porcentajeAhorroNeto, color: temasGraficos.info }
-                        ]
-                    }
-                ],
-                legend: [
-                    { label: labelAhorro, color: temasGraficos.info },
-                    { label: labelGastos, color: temasGraficos.danger },
-                    { label: labelImpRetenciones, color: temasGraficos.warning },
-                    { label: labelRetencionCR, color: colorRetencionCR },
-                    { label: labelImpOtros, color: colorImpOtros }
-                ]
-            });
-
-
-
-
-            // ===== LISTA INGRESOS POR CATEGORÍA (ESTILO HOME) =====
-            // Combinar ingresos y cuentas remuneradas en el mismo reparto
-            const todasLasCategoriasIngresos = new Set([...catIngresos, ...Object.keys(cuentasRemuneradasPorCategoria)]);
-            const valIngresosTotal = Array.from(todasLasCategoriasIngresos).map(cat => {
-                const ingresos = valIngresos.find((v,i) => catIngresos[i] === cat) || 0;
-                const cuentasRem = cuentasRemuneradasPorCategoria[cat] || 0;
-                return ingresos + cuentasRem;
-            });
-            const ingresosMap = {};
-            Array.from(todasLasCategoriasIngresos).forEach((cat, i) => {
-                ingresosMap[cat] = valIngresosTotal[i] || 0;
-            });
-
-            charts.ingresosCat = renderDashboardCategoriasLista(
-                'chartIngresosCategoria',
-                ingresosMap,
-                Array.from(todasLasCategoriasIngresos).map((c, i) => obtenerColorCategoria(c, i))
-            );
-            window.chartsInstances.push(charts.ingresosCat);
-
-            // ===== LISTA GASTOS POR CATEGORÍA (ESTILO HOME) =====
-            const gastosRealesPorCategoria = {};
-            if (showReales && dataGastosMesReal) {
-                Object.values(dataGastosMesReal).forEach((mesData) => {
-                    if (!mesData) return;
-                    Object.entries(mesData).forEach(([cat, val]) => {
-                        gastosRealesPorCategoria[cat] = (gastosRealesPorCategoria[cat] || 0) + (val || 0);
-                    });
-                });
-            }
-
-            const categoriasGastosSet = new Set([
-                ...catGastos,
-                ...Object.keys(gastosRealesPorCategoria)
-            ]);
-            const gastosLabels = Array.from(categoriasGastosSet);
-            const gastosBudgetData = gastosLabels.map(cat => {
-                const idx = catGastos.indexOf(cat);
-                return idx >= 0 ? (valGastos[idx] || 0) : 0;
-            });
-            const gastosRealData = gastosLabels.map(cat => gastosRealesPorCategoria[cat] || 0);
-
-
-            const gastosMap = {};
-            gastosLabels.forEach((cat, idx) => {
-                const budget = gastosBudgetData[idx] || 0;
-                const real = gastosRealData[idx] || 0;
-                gastosMap[cat] = showReales ? Math.max(budget, real) : budget;
-            });
-
-            charts.gastosCat = renderDashboardCategoriasLista(
-                'chartGastosCategoria',
-                gastosMap,
-                gastosLabels.map((c, i) => obtenerColorCategoria(c, i))
-            );
-            window.chartsInstances.push(charts.gastosCat);
-
+            pintarGraficoTotales(periodo, { showReales, labelsTraducidos, estilo });
+            pintarPorcentajes(periodo);
+            pintarListasCategorias(periodo, { cuentasRemuneradasPorCategoria, showReales, dataGastosMesReal });
 
             // ===== GRÁFICO GASTOS POR MES Y CATEGORÍA =====
 
