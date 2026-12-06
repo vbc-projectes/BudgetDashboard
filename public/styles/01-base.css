@@ -10,13 +10,7 @@
 /* ==================== VARIABLES Y COLORES ==================== */
 :root {
     /* Colores primarios */
-    --primary: #16a34a;
-    --primary-dark: #15803d;
-    --success: #22c55e;
-    --danger: #ef4444;
     --danger-dark: #dc2626;
-    --warning: #eab308;
-    --info: #06b6d4;
     --info-dark: #0891b2;
     --light: #f8fafc;
     --dark: #1f2937;
@@ -33,16 +27,12 @@
     --gray-800: #1f2937;
     --gray-900: #111827;
     --text-primary: #333333;
-    --text-secondary: #475569;
-    --text-tertiary: #64748b;
     --border-light: #e0e0e0;
     --border-medium: #ddd;
     --bg-light: #f8f8f8;
     --bg-white: #ffffff;
 
     /* Tamaños de control (consistencia global) */
-    --control-height-md: 38px;
-    --control-height-sm: 32px;
 
     /* Espaciamientos */
     --spacing-xs: 0.4rem;
@@ -123,10 +113,7 @@ html {
 }
 
 body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-primary-dark) 100%);
     min-height: 100vh;
-    color: var(--text-primary);
     overscroll-behavior-y: none;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -471,9 +458,6 @@ button, a, .tablink, .btn-archivo, [role="button"] {
 
 /* ==================== SWITCH (TOGGLE) ==================== */
 .switch {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
     font-size: var(--text-sm);
 }
 
@@ -490,9 +474,6 @@ button, a, .tablink, .btn-archivo, [role="button"] {
 
 .switch .slider {
     position: relative;
-    width: 38px;
-    height: 18px;
-    background: rgba(255, 255, 255, 0.25);
     border-radius: 999px;
     cursor: pointer;
     transition: background 0.2s ease;
@@ -501,17 +482,8 @@ button, a, .tablink, .btn-archivo, [role="button"] {
 .switch .slider::before {
     content: '';
     position: absolute;
-    height: 14px;
-    width: 14px;
-    left: 2px;
-    top: 2px;
-    background: white;
     border-radius: 50%;
     transition: transform 0.2s ease;
-}
-
-.switch input:checked + .slider {
-    background: rgba(34, 197, 94, 0.9);
 }
 
 /* ==================== HEADER ==================== */
@@ -659,13 +631,9 @@ header {
 
 /* ==================== CONTENIDO PRINCIPAL ==================== */
 main {
-    padding: var(--spacing-3xl);
-    max-width: 1400px;
-    margin: 0 auto;
     width: 100%;
     overflow-x: hidden;
     box-sizing: border-box;
-    min-height: 600px;
     transition: min-height 0.3s ease-in-out;
 }
 
@@ -962,9 +930,7 @@ table {
     border-collapse: collapse;
     margin-top: var(--spacing-xl);
     background: var(--bg-white);
-    border-radius: 10px;
     overflow-x: auto;
-    box-shadow: var(--shadow-lg);
 }
 
 /* Contenedor con scroll para tablas grandes */
@@ -972,8 +938,6 @@ table {
     width: 100%;
     overflow-x: auto;
     margin-top: var(--spacing-xl);
-    border-radius: 10px;
-    box-shadow: var(--shadow-lg);
     background: var(--bg-white);
     position: relative;
 }
@@ -1157,10 +1121,7 @@ table tr.table-filter-row .table-column-filter-control {
 
 #tablaCuentaRemunerada th:first-child,
 #tablaCuentaRemunerada td:first-child {
-    position: sticky;
-    left: 0;
     background: inherit;
-    z-index: 1;
     box-shadow: 2px 0 4px rgba(0, 0, 0, 0.1);
 }
 
@@ -1168,28 +1129,15 @@ table tr.table-filter-row .table-column-filter-control {
     background: var(--primary);
 }
 
-#tablaCuentaRemunerada tbody tr td:first-child {
-    background: white;
-}
-
-#tablaCuentaRemunerada tbody tr:hover td:first-child {
-    background: var(--light);
-}
-
 /* Cabecera neutra: en una app de finanzas el dato es el protagonista. La
    banda azul con texto blanco en mayúsculas pesaba más que los importes. */
-table thead {
-    background: var(--gradient-primary);
-}
 
 table th {
-    padding: var(--spacing-md) var(--spacing-lg);
     text-align: left;
     font-weight: 700;
     color: #ffffff;
     font-size: var(--text-sm);
     text-transform: uppercase;
-    letter-spacing: 0.6px;
     box-shadow: inset 0 -2px 0 rgba(255, 255, 255, 0.2);
 }
 
@@ -1202,7 +1150,6 @@ table th:last-child {
 }
 
 table td {
-    padding: var(--spacing-xl) var(--spacing-2xl);
     text-align: left;
     border-bottom: 1px solid var(--gray-200);
     font-size: var(--text-base);
@@ -1218,12 +1165,6 @@ table tbody {
 table tbody tr {
     transition: var(--transition);
     background: white;
-}
-
-table tbody tr:hover {
-    background: var(--gradient-light-hover);
-    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.12);
-    transform: var(--shift-right);
 }
 
 table tbody tr:hover td {

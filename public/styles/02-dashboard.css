@@ -93,11 +93,8 @@
     gap: var(--spacing-2xl);
     flex-wrap: wrap;
     align-items: flex-end;
-    background: var(--bg-white);
     padding: 0.6rem 0.72rem;
-    border-radius: var(--border-radius-lg);
     box-shadow: var(--shadow-sm);
-    border: 1px solid #d8deef;
     border-top: 3px solid #2d4fb4;
 }
 
@@ -130,23 +127,6 @@
     height: 110px;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.14);
-}
-
-.dashboard-kpi.kpi-1 {
-    background: linear-gradient(135deg, #2d4fb4, #1f3f97);
-}
-
-.dashboard-kpi.kpi-2 {
-    background: linear-gradient(135deg, #d45344, #b73d2f);
-}
-
-.dashboard-kpi.kpi-3 {
-    background: linear-gradient(135deg, #efb11d, #d79110);
-    color: #1f1f1f;
-}
-
-.dashboard-kpi.kpi-4 {
-    background: linear-gradient(135deg, #4caa76, #3b8d62);
 }
 
 .dashboard-kpi-label {
@@ -413,12 +393,9 @@
 }
 
 .chart-card {
-    background: linear-gradient(180deg, #ffffff 0%, #f7f9ff 100%);
     padding: 0.72rem;
-    border-radius: 16px;
     box-shadow: var(--shadow-sm);
     transition: var(--transition);
-    border: 1px solid #d8deef;
     min-width: 0;
     overflow: hidden;
 }
@@ -772,7 +749,6 @@
 /* ==================== RESPONSIVE TABLET ==================== */
 @media (max-width: 768px) {
     .dashboard-kpis {
-        grid-template-columns: 1fr;
         gap: var(--spacing-md);
     }
 
@@ -804,10 +780,6 @@
         margin-bottom: 0;
     }
 
-    main {
-        padding: var(--spacing-lg);
-    }
-
     main>h2,
     .tab>h2,
     section>h2,
@@ -826,17 +798,10 @@
 
     table {
         font-size: var(--text-sm);
-        box-shadow: var(--shadow-sm);
-    }
-
-    table th,
-    table td {
-        padding: var(--spacing-md) var(--spacing-sm);
     }
 
     table th {
         font-size: var(--text-sm);
-        letter-spacing: 0.3px;
     }
 
     table button {
@@ -867,11 +832,6 @@
     .filtro-group {
         width: auto;
         flex: 0 1 auto;
-    }
-
-    .date-slider-group {
-        width: auto;
-        flex: 1 1 100%;
     }
 
     .quick-periods {
@@ -997,11 +957,6 @@
         font-size: var(--text-xs);
     }
 
-    table th,
-    table td {
-        padding: var(--spacing-sm) var(--spacing-xs);
-    }
-
     table button {
         padding: var(--spacing-xs) var(--spacing-sm) !important;
         font-size: var(--text-xs);
@@ -1027,11 +982,6 @@
 
     .quick-periods {
         gap: var(--spacing-xs);
-    }
-
-    .quick-period-btn {
-        font-size: var(--text-sm);
-        padding: var(--spacing-sm);
     }
 
     .date-input {
