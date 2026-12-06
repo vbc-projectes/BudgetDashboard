@@ -306,7 +306,7 @@ const TEMAS = {
         dangerDark: '#ff006e',
         warning: '#ffbe0b',
         info: '#8338ec',
-        light: '#0a0e27',
+        light: '#fff0f7',
         bgPrimary: 'rgba(255, 0, 110, 0.15)',
         bgPrimaryDark: 'rgba(217, 0, 122, 0.2)',
         nombre: 'Neón Ciberpunk'
@@ -517,7 +517,8 @@ class GestorTemas {
         this.temaActual = nombreTema;
         localStorage.setItem(GestorTemas.STORAGE_KEY, nombreTema);
 
-        this._mostrarNotificacion(`Tema cambiado a ${TEMAS[nombreTema].nombre}`);
+        const aviso = typeof traducir === 'function' ? traducir('tema.cambiado', 'Tema cambiado a {nombre}') : 'Tema cambiado a {nombre}';
+        this._mostrarNotificacion(aviso.replace('{nombre}', TEMAS[nombreTema].nombre));
         document.dispatchEvent(new CustomEvent('temaActualizado', { 
             detail: { tema: nombreTema } 
         }));

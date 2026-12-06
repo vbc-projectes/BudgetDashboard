@@ -87,7 +87,8 @@ TRADUCCIONES.es = {
 
         // ===== TEMA =====
         tema: {
-            cambiarTema: 'Tema:'
+            cambiarTema: 'Tema:',
+            cambiado: 'Tema cambiado a {nombre}'
         },
 
         // ===== IDIOMA =====

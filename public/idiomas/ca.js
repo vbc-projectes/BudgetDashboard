@@ -87,7 +87,8 @@ TRADUCCIONES.ca = {
 
         // ===== TEMA =====
         tema: {
-            cambiarTema: 'Tema:'
+            cambiarTema: 'Tema:',
+            cambiado: 'Tema canviat a {nombre}'
         },
 
         // ===== IDIOMA =====

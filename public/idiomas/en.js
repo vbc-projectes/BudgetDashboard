@@ -87,7 +87,8 @@ TRADUCCIONES.en = {
 
         // ===== TEMA =====
         tema: {
-            cambiarTema: 'Theme:'
+            cambiarTema: 'Theme:',
+            cambiado: 'Theme changed to {nombre}'
         },
 
         // ===== IDIOMA =====

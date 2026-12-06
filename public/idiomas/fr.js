@@ -86,7 +86,8 @@ TRADUCCIONES.fr = {
 
         // ===== TEMA =====
         tema: {
-            cambiarTema: 'Thème:'
+            cambiarTema: 'Thème:',
+            cambiado: 'Thème changé : {nombre}'
         },
 
         // ===== IDIOMA =====

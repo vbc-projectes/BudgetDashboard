@@ -86,7 +86,8 @@ TRADUCCIONES.eu = {
 
         // ===== TEMA =====
         tema: {
-            cambiarTema: 'Gaia:'
+            cambiarTema: 'Gaia:',
+            cambiado: 'Gaia aldatuta: {nombre}'
         },
 
         // ===== IDIOMA =====

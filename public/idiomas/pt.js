@@ -86,7 +86,8 @@ TRADUCCIONES.pt =  {
 
         // ===== TEMA =====
         tema: {
-            cambiarTema: 'Tema:'
+            cambiarTema: 'Tema:',
+            cambiado: 'Tema alterado para {nombre}'
         },
 
         // ===== IDIOMA =====
