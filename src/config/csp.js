@@ -9,15 +9,17 @@
  * - Sin CDN: Chart.js, sus plugins y Font Awesome se sirven desde public/libs
  *   (scripts/vendor-libs.js).
  * - script-src sin 'unsafe-inline': no hay <script> en línea ni onclick="".
- * - style-src mantiene 'unsafe-inline' por los style="" que aún generan
- *   varios módulos; se quita cuando pasen a clases (fase de UI).
+ * - style-src sin 'unsafe-inline': no hay atributos style ni <style> en
+ *   línea. Los valores que solo se conocen al pintar (ancho de una barra,
+ *   color de una sub-hucha) los aplica js/ui/componentes.js con CSSOM, que
+ *   la CSP permite. tests/estilos.test.js vigila que no vuelvan.
  */
 'use strict';
 
 const DIRECTIVAS = [
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self' 'unsafe-inline'",
+    "style-src 'self'",
     "font-src 'self'",
     "img-src 'self' data:",
     "manifest-src 'self'",

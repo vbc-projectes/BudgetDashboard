@@ -1,6 +1,6 @@
 /**
  * SEG-06 / SEG-07: una sola CSP (src/config/csp.js) para web y Electron,
- * sin CDN y sin 'unsafe-inline' en scripts.
+ * sin CDN y sin 'unsafe-inline' (ni en scripts ni en estilos).
  */
 const fs = require('fs');
 const path = require('path');
@@ -30,6 +30,11 @@ test('scripts solo de la propia app: sin CDN ni unsafe-inline/eval', () => {
     const script = CSP.split('; ').find(d => d.startsWith('script-src'));
     expect(script).toBe("script-src 'self'");
     expect(CSP).not.toMatch(/https?:/);
+});
+
+test('estilos solo de las hojas de la app: sin unsafe-inline', () => {
+    const estilo = CSP.split('; ').find(d => d.startsWith('style-src'));
+    expect(estilo).toBe("style-src 'self'");
 });
 
 test('index.html no carga nada de fuera y las librerías existen en public/libs', () => {
