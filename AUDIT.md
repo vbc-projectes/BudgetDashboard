@@ -684,7 +684,7 @@ Ya resueltos antes de llegar a ellos: BUG-08 (con la API de assets, `6031700`), 
 | BUG-45 | B | Errores de validación de varios servicios respondían 500 | Corregido en `d10c8e8` |
 | — | B | Inversiones: borrar una operación no comprobaba `res.ok` | Corregido con CAL-09 |
 | — | B | `?dias` del widget sin acotar (`?dias=abc` daba fechas NaN) | Acotado a 1–366 en `df700da` |
-| REP-06 | B | En Windows sin Build Tools de Visual Studio, `npm ci` falla en `postinstall` (`electron-builder install-app-deps` intenta compilar sqlite3 para Electron, sin binario precompilado) y deja sqlite3 sin binario. sqlite3 5 usa N-API: el mismo binario sirve en Node y en Electron, y `npm rebuild sqlite3` lo arregla | Pendiente de decidir (ver abajo) |
+| REP-06 | B | En Windows sin Build Tools de Visual Studio, `npm ci` falla en `postinstall` (`electron-builder install-app-deps` intenta compilar sqlite3 para Electron, sin binario precompilado) y deja sqlite3 sin binario. sqlite3 5 usa N-API: el mismo binario sirve en Node y en Electron, y `npm rebuild sqlite3` lo arregla | Corregido en `36ced09` (sin `postinstall`; `npm run dist` recompila lo nativo) |
 
 **Cambios de comportamiento, todos intencionados:**
 - La web pide PIN en el servidor y cada navegador tiene su sesión y su usuario (SEG-01, ARQ-05). Exige `SESSION_SECRET` en producción; si falta, se genera uno y se guarda en `USERS_ROOT/.session-secret`.
@@ -702,8 +702,8 @@ Ya resueltos antes de llegar a ellos: BUG-08 (con la API de assets, `6031700`), 
 - DUP-14: un solo parser CSV para Importación e Inversiones. Cambia qué filas se importan (saltos de línea entre comillas), así que es un cambio de comportamiento.
 - DUP-07 (resto): los formateadores compactos o sin decimales siguen siendo propios a propósito.
 - DOC-03: JSDoc en las funciones públicas de `BolsaService` y `dashboardService`, y un `docs/API.md` generado desde la tabla de `apiConfig.js`.
-- REP-06: quitar el `postinstall` o limitarlo al CI de release. Afecta al empaquetado, así que no se toca sin tu visto bueno.
-- Por revisar: en los KPIs del dashboard, el periodo actual sale de `DashboardData.calcularPeriodo` y el de comparación de `crearResumenPeriodo`; no he comprobado si dan la misma definición de ingresos.
+- ~~REP-06~~: sin `postinstall` (`36ced09`).
+- ~~KPIs del dashboard: periodo actual y comparativa con definiciones distintas~~: una sola definición (ver «Cierre de pendientes»).
 - ~~Fase de UI~~: hecha, ver «Fase de UI» al final de esta sección.
 
 **No tocado y por qué:**
@@ -796,4 +796,28 @@ Objetivo: que la interfaz se construya con piezas comunes y no con estilos suelt
 **Pendiente de la fase:**
 - ~~`04-layout-refinements.css` reescribía reglas de 01 y 02~~: hecho en `e267526`.
 - ~~Tarjeta «Total Hucha» de Inicio en blanco~~: tenía la clase del degradado dorado, pero la regla común de superficie, posterior y con la misma especificidad, le ponía fondo blanco (desde la versión 2.0.x). Ahora es dorada, como pide su clase (BUG-49).
-- Los nombres de los temas (`TEMAS[x].nombre`) siguen solo en español. El namespace `temas` de los idiomas tiene 15 de los nombres, pero `temas.js` no lo usa.
+- ~~Nombres de los temas solo en español~~: el selector ya los traducía (los 27 están en los 6 idiomas). Solo el aviso de cambio de tema usaba el nombre en español; ahora usa el del idioma activo (`7210a7d`).
+
+### Cierre de pendientes (2026-12-06)
+
+Decisiones: REP-06 quitar el `postinstall`; DUP-14 unificar los parsers CSV (el que admite saltos de línea entre comillas); ARQ-13 juntar `Pestañas/` y `js/tabModules/` en `public/tabs/{tab}/`; CAL-12 no se toca.
+
+| Commit | Cambio |
+|---|---|
+| `36ced09` | REP-06: sin `postinstall`. `npm ci` funciona en Windows sin Build Tools; `npm run dist` recompila lo nativo para Electron |
+| `7210a7d` | El aviso de cambio de tema usa el nombre del tema en el idioma activo |
+| `38001b3` | 🐞 BUG-50: `/ahorros-mes` contaba dos veces la retención de la CR y la de los dividendos |
+| `7e256f3` | KPIs del dashboard: periodo actual y comparativa con una sola definición (`DashboardData.resumirPeriodo`) sobre `/ahorros-mes`. Fuera `/impuestos-mes` y `/impuestos-mes-real` |
+| `219b5cc` | Fuera `/resumen-periodos`: sin uso desde BUG-16 y con otra definición de ingresos (sin dividendos ni ventas de bolsa). Fuera `restarFecha` |
+
+**KPIs del dashboard.** Revisado el «por revisar» de la Fase E. Las dos definiciones no coincidían:
+- Periodo actual: ingresos + interés bruto de la CR + `/impuestos-mes`. Sin dividendos ni ventas de bolsa. La retención de la CR se calculaba con la fórmula simple y entraba dos veces, una en `/impuestos-mes` y otra en el interés bruto. Los gastos sumaban la categoría `taxes` de `/gastos-categoria-mes`.
+- Comparativa: `total_ingreso`, `impuesto_renta`, `total_gastos` e `impuesto_otros` de `/ahorros-mes`.
+- Ahora las tarjetas, sus chispas, el gráfico de ingresos, el reparto en porcentajes y la comparativa salen de los mismos campos de `/ahorros-mes`. Inicio y el widget ya los usaban. El reparto del ingreso bruto suma 100 %; antes no cuadraba.
+- Comprobado en Chrome con datos de prueba (sueldo con retención, dividendo, gasto e impuesto propio): bruto 1.100 €, neto 881 €, gastos + impuestos 350 €, ahorro 531 €. Sin errores; ya no se pide `/impuestos-mes`.
+
+**Hallazgos nuevos:**
+
+| ID | Sev | Problema | Estado |
+|---|---|---|---|
+| BUG-50 | A | `/ahorros-mes` sumaba en `total_ingreso` el interés bruto de la CR y el dividendo bruto, y además `impuesto_renta`, que ya incluye esas dos retenciones. `total_ingreso`, `ingresos_netos` y `ahorros` salían inflados en lo retenido. Afectaba al dashboard, a Inicio y al widget. Con una CR al 19 % y un dividendo de 100 €, el ahorro de un mes salía 57,74 € más alto | Corregido en `38001b3` |
