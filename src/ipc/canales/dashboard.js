@@ -14,8 +14,6 @@ module.exports = function registrar({ handle }) {
     handle('get-resumen-periodos', async () => d.getResumenPeriodos());
 
     // Rango { desde, hasta } (y categoria_id en ahorros)
-    handle('get-impuestos-mes', async (event, p) => d.getImpuestosMes(p.desde, p.hasta));
-    handle('get-impuestos-mes-real', async (event, p) => d.getImpuestosMesReal(p.desde, p.hasta));
     handle('get-ahorros-mes', async (event, p) => d.getAhorrosMes(p.desde, p.hasta, p.categoria_id));
     handle('get-ahorros-mes-real', async (event, p) => d.getAhorrosMesReal(p.desde, p.hasta, p.categoria_id));
     handle('get-categorias-periodo', async (event, p) => d.getCategoriasPeriodo(p.desde, p.hasta));

@@ -96,37 +96,6 @@
         };
     }
 
-    function crearResumenPeriodo(dataTotales) {
-        const data = Array.isArray(dataTotales) ? dataTotales : [];
-        if (data.length === 0) {
-            return {
-                ingresosBrutos: 0,
-                gastosConImpuestos: 0,
-                ahorros: 0,
-                ingresoNeto: 0,
-                ratioAhorro: 0
-            };
-        }
-
-        const ingresosBrutos = data.reduce((sum, m) => sum + (Number(m.total_ingreso) || ((Number(m.ingresos) || 0) + (Number(m.impuestos_ingresos) || 0) + (Number(m.cuentas_remuneradas) || 0))), 0);
-        const impuestoRenta = data.reduce((sum, m) => sum + (Number(m.impuesto_renta) || (Number(m.impuestos_ingresos) || 0)), 0);
-        const impuestoOtros = data.reduce((sum, m) => sum + (Number(m.impuesto_otros) || (Number(m.impuestos_otros) || 0)), 0);
-        const gastos = data.reduce((sum, m) => sum + (Number(m.total_gastos) || (Number(m.gastos) || 0)), 0);
-        const ahorros = data.reduce((sum, m) => sum + (Number(m.ahorros) || 0), 0);
-
-        const gastosConImpuestos = gastos + impuestoOtros;
-        const ingresoNeto = ingresosBrutos - impuestoRenta;
-        const ratioAhorro = ingresosBrutos > 0 ? (ahorros / ingresosBrutos) * 100 : 0;
-
-        return {
-            ingresosBrutos,
-            gastosConImpuestos,
-            ahorros,
-            ingresoNeto,
-            ratioAhorro
-        };
-    }
-
     global.DashboardCoreUtils = {
         restarFecha,
         formatearEuro,
@@ -138,7 +107,6 @@
         guardarPreferenciasDashboard,
         guardarRangoSeleccionado,
         cargarRangoSeleccionado,
-        obtenerRangoComparativo,
-        crearResumenPeriodo
+        obtenerRangoComparativo
     };
 }(window));

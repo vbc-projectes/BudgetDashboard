@@ -127,8 +127,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getDashboard: () => ipcRenderer.invoke('get-dashboard-data'),
     getDashboardReal: () => ipcRenderer.invoke('get-dashboard-real-data'),
     getDashboardRangoFechas: () => ipcRenderer.invoke('get-dashboard-rango-fechas'),
-    getImpuestosMes: (params) => ipcRenderer.invoke('get-impuestos-mes', params),
-    getImpuestosMesReal: (params) => ipcRenderer.invoke('get-impuestos-mes-real', params),
     getAhorrosMes: (params) => ipcRenderer.invoke('get-ahorros-mes', params),
     getAhorrosMesReal: (params) => ipcRenderer.invoke('get-ahorros-mes-real', params),
     getCategoriasPeriodo: (params) => ipcRenderer.invoke('get-categorias-periodo', params),

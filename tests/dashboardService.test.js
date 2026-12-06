@@ -137,37 +137,6 @@ describe('dashboardService', () => {
         });
     }
 
-    // ===== getImpuestosMes =====
-    test('getImpuestosMes throws when dates are missing', async () => {
-        setupBasicMocks();
-        const { getImpuestosMes } = require('../src/services/dashboardService');
-        await expect(getImpuestosMes()).rejects.toThrow('Debes enviar desde y hasta');
-    });
-
-    test('getImpuestosMes returns months with zero impuestos with empty DB', async () => {
-        setupBasicMocks();
-        const { getImpuestosMes } = require('../src/services/dashboardService');
-        const result = await getImpuestosMes('2026-01-01', '2026-03-31');
-        expect(Array.isArray(result)).toBe(true);
-        expect(result.length).toBe(3);
-        result.forEach(m => expect(m.impuestos).toBe(0));
-    });
-
-    // ===== getImpuestosMesReal =====
-    test('getImpuestosMesReal throws when dates are missing', async () => {
-        setupBasicMocks();
-        const { getImpuestosMesReal } = require('../src/services/dashboardService');
-        await expect(getImpuestosMesReal()).rejects.toThrow('Debes enviar desde y hasta');
-    });
-
-    test('getImpuestosMesReal returns months with zero impuestos', async () => {
-        setupBasicMocks();
-        const { getImpuestosMesReal } = require('../src/services/dashboardService');
-        const result = await getImpuestosMesReal('2026-01-01', '2026-03-31');
-        expect(result.length).toBe(3);
-        result.forEach(m => expect(m.impuestos).toBe(0));
-    });
-
     // ===== getAhorrosMes =====
     test('getAhorrosMes throws when dates are missing', async () => {
         setupBasicMocks();

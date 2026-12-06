@@ -61,25 +61,9 @@ describe('tabModules shared utils', () => {
         expect(global.ImportacionCoreUtils.inferirTipo(normalizar, '', -1)).toBe('gasto');
     });
 
-    test('DashboardCoreUtils calcula rango comparativo y resumen de periodo', () => {
+    test('DashboardCoreUtils calcula el rango comparativo', () => {
         const rango = global.DashboardCoreUtils.obtenerRangoComparativo('2026-03-01', '2026-03-31');
         expect(rango).toEqual({ desde: '2026-01-29', hasta: '2026-02-28' });
-
-        const resumen = global.DashboardCoreUtils.crearResumenPeriodo([
-            {
-                ingresos: 100,
-                impuestos_ingresos: 20,
-                cuentas_remuneradas: 10,
-                gastos: 50,
-                impuestos_otros: 5,
-                ahorros: 30
-            }
-        ]);
-
-        expect(resumen.ingresosBrutos).toBe(130);
-        expect(resumen.gastosConImpuestos).toBe(55);
-        expect(resumen.ingresoNeto).toBe(110);
-        expect(resumen.ratioAhorro).toBeCloseTo(23.08, 2);
     });
 
     test('DashboardCoreUtils persiste y recupera preferencias en localStorage', () => {

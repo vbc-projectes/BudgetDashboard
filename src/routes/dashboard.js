@@ -9,8 +9,6 @@ const {
     getDashboardData,
     getDashboardRealData,
     getDashboardRangoFechas,
-    getImpuestosMes,
-    getImpuestosMesReal,
     getAhorrosMes,
     getAhorrosMesReal,
     getCategoriasPeriodo,
@@ -30,10 +28,6 @@ router.get('/dashboard', responder(() => getDashboardData()));
 router.get('/dashboard-real', responder(() => getDashboardRealData()));
 
 router.get('/dashboard-rango-fechas', responder(() => getDashboardRangoFechas()));
-
-router.get('/impuestos-mes', responder(req => getImpuestosMes(req.query.desde, req.query.hasta)));
-
-router.get('/impuestos-mes-real', responder(req => getImpuestosMesReal(req.query.desde, req.query.hasta)));
 
 router.get('/ahorros-mes', responder(req => getAhorrosMes(req.query.desde, req.query.hasta, req.query.categoria_id)));
 

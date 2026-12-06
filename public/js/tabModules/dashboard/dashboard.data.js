@@ -5,66 +5,81 @@
 (function (global) {
     const suma = arr => arr.reduce((s, v) => s + v, 0);
 
+    const n = v => Number(v) || 0;
+    const sumaCampo = (filas, f) => filas.reduce((s, m) => s + f(m), 0);
+
+    // Definición única de cada magnitud sobre una fila de /ahorros-mes
+    // (dashboardService.getAhorrosMes). El periodo actual y el de comparación
+    // salen de aquí; antes el actual mezclaba /impuestos-mes y no coincidían.
+    const campos = {
+        ingresoBruto: m => n(m.total_ingreso),
+        impuestoRenta: m => n(m.impuesto_renta),
+        ingresoNeto: m => n(m.total_ingreso) - n(m.impuesto_renta),
+        gastos: m => n(m.total_gastos),
+        impuestoOtros: m => n(m.impuesto_otros),
+        gastosConImpuestos: m => n(m.total_gastos) + n(m.impuesto_otros),
+        ahorros: m => n(m.ahorros),
+        retencionCR: m => n(m.retencion_cr)
+    };
+
+    /**
+     * KPIs de un periodo: lo que enseñan las tarjetas y su comparativa.
+     * @param {Array} dataTotales filas de /ahorros-mes
+     */
+    function resumirPeriodo(dataTotales) {
+        const filas = Array.isArray(dataTotales) ? dataTotales : [];
+        const ingresosBrutos = sumaCampo(filas, campos.ingresoBruto);
+        const ahorros = sumaCampo(filas, campos.ahorros);
+        return {
+            ingresosBrutos,
+            ingresoNeto: sumaCampo(filas, campos.ingresoNeto),
+            gastosConImpuestos: sumaCampo(filas, campos.gastosConImpuestos),
+            ahorros,
+            ratioAhorro: ingresosBrutos > 0 ? (ahorros / ingresosBrutos) * 100 : 0
+        };
+    }
+
     /**
      * Series mensuales y totales del periodo.
      * @param {Array}  dataTotales      filas de /ahorros-mes
      * @param {Array}  [dataAhorrosReal] filas de /ahorros-mes-real (o null)
      * @param {Object} dataCat          /categorias-periodo ({ ingresos, gastos })
-     * @param {Array}  dataImpuestosMes filas de /impuestos-mes
-     * @param {Object} dataGastoMes     /gastos-categoria-mes ({ mes: { categoria: importe } })
-     * @param {string[]} labelsMeses    meses del gráfico de gastos
-     * @param {boolean} simpleMode      sin impuestos propios (tablas impuestos_*)
      */
-    function calcularPeriodo({ dataTotales, dataAhorrosReal, dataCat, dataImpuestosMes, dataGastoMes, labelsMeses, simpleMode }) {
-        const totalIngresos = dataTotales.reduce((sum, m) => sum + (m.ingresos || 0), 0); // ingresos netos base
-        const totalGastos = dataTotales.reduce((sum, m) => sum + (m.total_gastos ?? m.gastos ?? 0), 0);
-        const totalCuentasRemuneradas = dataTotales.reduce((sum, m) => sum + (m.cuentas_remuneradas || 0), 0);
-        const totalAhorros = dataTotales.reduce((sum, m) => sum + (m.ahorros || 0), 0);
+    function calcularPeriodo({ dataTotales, dataAhorrosReal, dataCat }) {
+        const filas = Array.isArray(dataTotales) ? dataTotales : [];
+        const serie = f => filas.map(f);
+        const resumen = resumirPeriodo(filas);
 
-        const meses = dataTotales.map(m => m.mes);
-        const ingresosMes = dataTotales.map(m => m.ingresos || 0);
-        const cuentasRemuneradasMes = dataTotales.map(m => m.cuentas_remuneradas || 0);
-        const gastosMes = dataTotales.map(m => m.gastos || 0);
-        const ahorrosMes = dataTotales.map(m => m.ahorros || 0);
-        const retencionCRMes = dataTotales.map(m => m.retencion_cr || 0);
-        const cuentasRemuneradasNetasMes = cuentasRemuneradasMes.map((cr, idx) => cr - retencionCRMes[idx]);
-        const totalRetencionCR = suma(retencionCRMes);
+        const meses = serie(m => m.mes);
+        const gastosMes = serie(m => n(m.gastos));
+        const ahorrosMes = serie(campos.ahorros);
+        const retencionCRMes = serie(campos.retencionCR);
+        const cuentasRemuneradasNetasMes = serie(m => n(m.cuentas_remuneradas) - n(m.retencion_cr));
+        // Impuesto sobre la renta sin la retención de la CR, que va en su propia serie
+        const impuestosIngresosNetMes = serie(m => campos.impuestoRenta(m) - campos.retencionCR(m));
 
-        const ingresosRealesMes = Array.isArray(dataAhorrosReal) ? dataAhorrosReal.map(m => m.ingresos || 0) : [];
-        const ahorrosRealesMes = Array.isArray(dataAhorrosReal) ? dataAhorrosReal.map(m => m.ahorros || 0) : [];
-
-        const catIngresos = Object.keys(dataCat?.ingresos || {});
-        const valIngresos = Object.values(dataCat?.ingresos || {});
-        const catGastos = Object.keys(dataCat?.gastos || {});
-        const valGastos = Object.values(dataCat?.gastos || {});
-
-        // Impuestos sobre ingresos (retenciones), por mes
-        const impuestosMes = (Array.isArray(dataImpuestosMes) ? dataImpuestosMes : []).map(m => m.impuestos || 0);
-        const totalImpuestosIngresos = suma(impuestosMes);
-        // La retención de la CR se muestra aparte: se resta para no contarla dos veces
-        const totalImpuestosIngresosNoCR = Math.max(0, totalImpuestosIngresos - totalRetencionCR);
-        const impuestosIngresosNetMes = impuestosMes.map((imp, idx) => Math.max(0, imp - retencionCRMes[idx]));
-
-        // Impuestos propios (tablas impuestos_puntuales/mensuales), categoría 'taxes'
-        const totalImpuestosStandalone = simpleMode ? 0 : labelsMeses.reduce((sum, mes) => sum + (dataGastoMes[mes]?.['taxes'] || 0), 0);
-        const impuestosStandaloneMes = meses.map(mes => dataGastoMes?.[mes]?.['taxes'] || 0);
-
-        const gastosConImpuestosMes = gastosMes.map((g, idx) => g + (impuestosStandaloneMes[idx] || 0));
-        const ingresosTotalesMes = ingresosMes.map((ing, idx) => ing + (cuentasRemuneradasMes[idx] || 0) + (impuestosMes[idx] || 0));
-        const ingresoNetoMes = ingresosTotalesMes.map((ingBruto, idx) => ingBruto - (impuestosMes[idx] || 0));
-        const incomeBruto = totalIngresos + totalCuentasRemuneradas + totalImpuestosIngresos;
-        const incomeNeto = incomeBruto - totalImpuestosIngresos;
-        const totalGastosConImpuestos = totalGastos + totalImpuestosStandalone;
-        const ratioAhorro = incomeBruto > 0 ? (totalAhorros / incomeBruto) * 100 : 0;
+        const ingresosRealesMes = Array.isArray(dataAhorrosReal) ? dataAhorrosReal.map(m => n(m.ingresos)) : [];
+        const ahorrosRealesMes = Array.isArray(dataAhorrosReal) ? dataAhorrosReal.map(m => n(m.ahorros)) : [];
 
         return {
-            meses, totalIngresos, totalGastos, totalCuentasRemuneradas, totalAhorros,
-            ingresosMes, cuentasRemuneradasMes, gastosMes, ahorrosMes, retencionCRMes,
-            cuentasRemuneradasNetasMes, totalRetencionCR, ingresosRealesMes, ahorrosRealesMes,
-            catIngresos, valIngresos, catGastos, valGastos,
-            impuestosMes, totalImpuestosIngresos, totalImpuestosIngresosNoCR, impuestosIngresosNetMes,
-            totalImpuestosStandalone, impuestosStandaloneMes, gastosConImpuestosMes,
-            ingresosTotalesMes, ingresoNetoMes, incomeBruto, incomeNeto, totalGastosConImpuestos, ratioAhorro
+            meses, gastosMes, ahorrosMes, retencionCRMes, cuentasRemuneradasNetasMes, impuestosIngresosNetMes,
+            ingresosRealesMes, ahorrosRealesMes,
+            ingresosTotalesMes: serie(campos.ingresoBruto),
+            ingresoNetoMes: serie(campos.ingresoNeto),
+            gastosConImpuestosMes: serie(campos.gastosConImpuestos),
+            totalGastos: sumaCampo(filas, campos.gastos),
+            totalAhorros: resumen.ahorros,
+            totalRetencionCR: suma(retencionCRMes),
+            totalImpuestosIngresosNoCR: suma(impuestosIngresosNetMes),
+            totalImpuestosStandalone: sumaCampo(filas, campos.impuestoOtros),
+            incomeBruto: resumen.ingresosBrutos,
+            incomeNeto: resumen.ingresoNeto,
+            totalGastosConImpuestos: resumen.gastosConImpuestos,
+            ratioAhorro: resumen.ratioAhorro,
+            catIngresos: Object.keys(dataCat?.ingresos || {}),
+            valIngresos: Object.values(dataCat?.ingresos || {}),
+            catGastos: Object.keys(dataCat?.gastos || {}),
+            valGastos: Object.values(dataCat?.gastos || {})
         };
     }
 
@@ -125,5 +140,5 @@
         return Math.sqrt(calcularVarianza(arr));
     }
 
-    global.DashboardData = { calcularPeriodo, interesCuentasPorCategoria, calcularMedia, calcularVarianza, calcularDesviacion };
+    global.DashboardData = { resumirPeriodo, calcularPeriodo, interesCuentasPorCategoria, calcularMedia, calcularVarianza, calcularDesviacion };
 }(window));

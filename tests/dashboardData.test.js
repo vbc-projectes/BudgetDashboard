@@ -12,46 +12,66 @@ beforeAll(() => {
 });
 afterAll(() => window.close());
 
+// Filas como las de /ahorros-mes (dashboardService.getAhorrosMes)
+const FILAS = [
+    { mes: '2026-01', ingresos: 1000, gastos: 400, total_gastos: 450, cuentas_remuneradas: 20, retencion_cr: 4,
+        total_ingreso: 1270, impuesto_renta: 254, impuesto_otros: 50, ahorros: 516 },
+    { mes: '2026-02', ingresos: 1000, gastos: 600, total_gastos: 600, cuentas_remuneradas: 10, retencion_cr: 0,
+        total_ingreso: 1160, impuesto_renta: 150, impuesto_otros: 0, ahorros: 410 }
+];
+
 const entrada = (extra = {}) => ({
-    dataTotales: [
-        { mes: '2026-01', ingresos: 1000, gastos: 400, total_gastos: 450, cuentas_remuneradas: 20, retencion_cr: 4, ahorros: 570 },
-        { mes: '2026-02', ingresos: 1000, gastos: 600, cuentas_remuneradas: 10, ahorros: 410 }
-    ],
+    dataTotales: FILAS,
     dataAhorrosReal: [{ ingresos: 900, ahorros: 300 }],
     dataCat: { ingresos: { Nómina: 2000 }, gastos: { Casa: 800, Comida: 200 } },
-    dataImpuestosMes: [{ impuestos: 150 }, { impuestos: 150 }],
-    dataGastoMes: { '2026-01': { Casa: 400, taxes: 50 }, '2026-02': { Casa: 600 } },
-    labelsMeses: ['2026-01', '2026-02'],
-    simpleMode: false,
     ...extra
 });
 
-test('totales y series del periodo', () => {
+test('totales y series del periodo salen de los campos de /ahorros-mes', () => {
     const r = window.DashboardData.calcularPeriodo(entrada());
     expect(r.meses).toEqual(['2026-01', '2026-02']);
-    expect(r.totalGastos).toBe(1050);          // total_gastos manda sobre gastos
+    expect(r.totalGastos).toBe(1050);          // total_gastos (con compras de bolsa)
+    expect(r.gastosMes).toEqual([400, 600]);
     expect(r.totalImpuestosStandalone).toBe(50);
     expect(r.totalGastosConImpuestos).toBe(1100);
-    expect(r.gastosConImpuestosMes).toEqual([450, 600]);
-    expect(r.incomeBruto).toBe(2000 + 30 + 300);
-    expect(r.incomeNeto).toBe(2030);
-    expect(r.ingresosTotalesMes).toEqual([1170, 1160]);
-    expect(r.ingresoNetoMes).toEqual([1020, 1010]);
+    expect(r.gastosConImpuestosMes).toEqual([500, 600]);
+    expect(r.incomeBruto).toBe(2430);
+    expect(r.incomeNeto).toBe(2430 - 404);
+    expect(r.ingresosTotalesMes).toEqual([1270, 1160]);
+    expect(r.ingresoNetoMes).toEqual([1016, 1010]);
     expect(r.cuentasRemuneradasNetasMes).toEqual([16, 10]);
-    expect(r.totalImpuestosIngresosNoCR).toBe(296);
-    expect(r.impuestosIngresosNetMes).toEqual([146, 150]);
-    expect(r.ratioAhorro).toBeCloseTo(980 / 2330 * 100);
+    expect(r.totalRetencionCR).toBe(4);
+    expect(r.impuestosIngresosNetMes).toEqual([250, 150]);
+    expect(r.totalImpuestosIngresosNoCR).toBe(400);
+    expect(r.ratioAhorro).toBeCloseTo(926 / 2430 * 100);
     expect([r.catGastos, r.valGastos]).toEqual([['Casa', 'Comida'], [800, 200]]);
     expect([r.ingresosRealesMes, r.ahorrosRealesMes]).toEqual([[900], [300]]);
 });
 
-test('modo simple: sin impuestos propios; sin reales ni ingresos: ceros', () => {
-    const r = window.DashboardData.calcularPeriodo(entrada({ simpleMode: true, dataAhorrosReal: null, dataImpuestosMes: null }));
-    expect(r.totalImpuestosStandalone).toBe(0);
+test('el reparto del ingreso bruto suma 100 %: gastos + impuestos + ahorro', () => {
+    const r = window.DashboardData.calcularPeriodo(entrada());
+    const partes = r.totalGastos + r.totalImpuestosIngresosNoCR + r.totalRetencionCR + r.totalImpuestosStandalone + r.totalAhorros;
+    expect(partes).toBeCloseTo(r.incomeBruto);
+});
+
+test('los KPIs del periodo actual y los de la comparativa usan la misma definición', () => {
+    const r = window.DashboardData.calcularPeriodo(entrada());
+    const resumen = window.DashboardData.resumirPeriodo(FILAS);
+    expect(resumen).toEqual({
+        ingresosBrutos: r.incomeBruto,
+        ingresoNeto: r.incomeNeto,
+        gastosConImpuestos: r.totalGastosConImpuestos,
+        ahorros: r.totalAhorros,
+        ratioAhorro: r.ratioAhorro
+    });
+});
+
+test('sin filas, sin reales ni ingresos: ceros', () => {
+    expect(window.DashboardData.resumirPeriodo(null)).toEqual({ ingresosBrutos: 0, ingresoNeto: 0, gastosConImpuestos: 0, ahorros: 0, ratioAhorro: 0 });
+    const r = window.DashboardData.calcularPeriodo(entrada({ dataTotales: [{ mes: '2026-01' }], dataAhorrosReal: null }));
     expect(r.ingresosRealesMes).toEqual([]);
-    expect(r.impuestosMes).toEqual([]);
-    const vacio = window.DashboardData.calcularPeriodo(entrada({ dataTotales: [{ mes: '2026-01' }] }));
-    expect(vacio.ratioAhorro).toBe(0);
+    expect(r.ratioAhorro).toBe(0);
+    expect(r.ingresosTotalesMes).toEqual([0]);
 });
 
 test('interés de la CR: proporcional a los días dentro del periodo, por categoría', () => {

@@ -199,7 +199,7 @@ test('BUG-45: los datos inválidos de hucha, sub-huchas, importación y dashboar
         ['POST', '/delete/sub_hucha_puntual', {}],
         ['POST', '/import/gasto_puntual', { gastos: [] }],
         ['GET', '/ahorros-mes'],
-        ['GET', '/impuestos-mes?desde=2026-01-01'],
+        ['GET', '/ahorros-mes?desde=2026-01-01'],
         ['GET', '/categorias-periodo'],
     ];
     const resultado = [];

@@ -32,7 +32,6 @@ const endpoints = {
     categorias: '/categorias-periodo',
     rangoFechas: '/dashboard-rango-fechas',
     gastosMes: '/gastos-categoria-mes',
-    impuestosMes: '/impuestos-mes',
     ...(dashboardConfig.endpoints || {})
 };
 const realEndpoints = {
@@ -62,7 +61,6 @@ const DASHBOARD_UI_PREFS_KEY = 'dashboardUiPrefsV1';
 
 const {
     restarFecha,
-    crearResumenPeriodo,
     formatearEuro,
     formatearFechaInput,
     formatearFechaDisplay,
@@ -685,7 +683,7 @@ function renderDashboardCategoriasLista(containerId, categorias, palette) {
             // ⚡ Paralelizar todas las llamadas fetch para mayor velocidad
             const showReales = document.getElementById('dashboardToggleReal')?.checked;
             const rangoComparativo = obtenerRangoComparativo(desde, hasta);
-            const [resTotales, resTotalesPrev, resCat, resDashboard, resGastoMes, resImpuestosMes, resAhorrosReal, resGastosMesReal] = await Promise.all([
+            const [resTotales, resTotalesPrev, resCat, resDashboard, resGastoMes, resAhorrosReal, resGastosMesReal] = await Promise.all([
                 fetch(`${endpoints.ahorros}?desde=${desde}&hasta=${hasta}`),
                 rangoComparativo
                     ? fetch(`${endpoints.ahorros}?desde=${rangoComparativo.desde}&hasta=${rangoComparativo.hasta}`)
@@ -693,7 +691,6 @@ function renderDashboardCategoriasLista(containerId, categorias, palette) {
                 fetch(`${endpoints.categorias}?desde=${desde}&hasta=${hasta}`),
                 window.DashboardStore.obtener(),
                 fetch(`${endpoints.gastosMes}?desde=${desde}&hasta=${hasta}`),
-                fetch(`${endpoints.impuestosMes}?desde=${desde}&hasta=${hasta}`),
                 showReales ? fetch(`${realEndpoints.ahorros}?desde=${desde}&hasta=${hasta}`) : Promise.resolve(null),
                 showReales ? fetch(`${realEndpoints.gastosMes}?desde=${desde}&hasta=${hasta}`) : Promise.resolve(null)
             ]);
@@ -703,13 +700,12 @@ function renderDashboardCategoriasLista(containerId, categorias, palette) {
             }
             
             // Parsear todas las respuestas en paralelo
-            const [dataTotales, dataTotalesPrev, dataCat, dataDashboard, dataGastoMes, dataImpuestosMes, dataAhorrosReal, dataGastosMesReal] = await Promise.all([
+            const [dataTotales, dataTotalesPrev, dataCat, dataDashboard, dataGastoMes, dataAhorrosReal, dataGastosMesReal] = await Promise.all([
                 resTotales.json(),
                 (resTotalesPrev && resTotalesPrev.ok) ? resTotalesPrev.json() : Promise.resolve([]),
                 resCat.json(),
                 resDashboard,
                 resGastoMes.json(),
-                resImpuestosMes.json(),
                 resAhorrosReal ? resAhorrosReal.json() : Promise.resolve(null),
                 resGastosMesReal ? resGastosMesReal.json() : Promise.resolve(null)
             ]);
@@ -721,7 +717,7 @@ function renderDashboardCategoriasLista(containerId, categorias, palette) {
                 return;
             }
 
-            const resumenAnterior = crearResumenPeriodo(dataTotalesPrev);
+            const resumenAnterior = window.DashboardData.resumirPeriodo(dataTotalesPrev);
 
             // Gastos por mes (ya cargados en paralelo)
             const labelsMeses = dashboardFeatures.simpleGastos ? dataTotales.map(m => m.mes) : Object.keys(dataGastoMes).sort();
@@ -735,10 +731,7 @@ function renderDashboardCategoriasLista(containerId, categorias, palette) {
                 totalImpuestosIngresosNoCR, impuestosIngresosNetMes,
                 totalImpuestosStandalone, gastosConImpuestosMes,
                 ingresosTotalesMes, ingresoNetoMes, incomeBruto, incomeNeto, totalGastosConImpuestos, ratioAhorro
-            } = window.DashboardData.calcularPeriodo({
-                dataTotales, dataAhorrosReal, dataCat, dataImpuestosMes, dataGastoMes, labelsMeses,
-                simpleMode: dashboardFeatures.simpleMode
-            });
+            } = window.DashboardData.calcularPeriodo({ dataTotales, dataAhorrosReal, dataCat });
             const cuentasRemuneradasPorCategoria = window.DashboardData.interesCuentasPorCategoria(dataDashboard?.cuenta_remunerada, desde, hasta);
 
             if (filtroGastoCategoria) {

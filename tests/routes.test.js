@@ -122,8 +122,6 @@ describe('dashboard routes', () => {
             getDashboardData:          jest.fn().mockResolvedValue({ total: 0 }),
             getDashboardRealData:      jest.fn().mockResolvedValue({ real: true }),
             getDashboardRangoFechas:   jest.fn().mockResolvedValue({ min: '2025-01', max: '2025-12' }),
-            getImpuestosMes:           jest.fn().mockResolvedValue([]),
-            getImpuestosMesReal:       jest.fn().mockResolvedValue([]),
             getAhorrosMes:             jest.fn().mockResolvedValue([]),
             getAhorrosMesReal:         jest.fn().mockResolvedValue([]),
             getCategoriasPeriodo:      jest.fn().mockResolvedValue({}),
@@ -167,22 +165,6 @@ describe('dashboard routes', () => {
         const res = mockRes();
         await c['GET /dashboard-rango-fechas'](q, res, jest.fn());
         expect(res.json).toHaveBeenCalledWith({ min: '2025-01', max: '2025-12' });
-    });
-
-    test('GET /impuestos-mes passes query params to service', async () => {
-        const c = loadDashboardRoutes();
-        const svc = require('../src/services/dashboardService');
-        const req = { query: { desde: '2025-01-01', hasta: '2025-03-31' } };
-        const res = mockRes();
-        await c['GET /impuestos-mes'](req, res, jest.fn());
-        expect(svc.getImpuestosMes).toHaveBeenCalledWith('2025-01-01', '2025-03-31');
-    });
-
-    test('GET /impuestos-mes-real calls getImpuestosMesReal', async () => {
-        const c = loadDashboardRoutes();
-        const res = mockRes();
-        await c['GET /impuestos-mes-real'](q, res, jest.fn());
-        expect(res.json).toHaveBeenCalledWith([]);
     });
 
     test('GET /ahorros-mes calls getAhorrosMes', async () => {

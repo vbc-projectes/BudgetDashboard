@@ -173,64 +173,6 @@ async function getDashboardRangoFechas() {
 }
 
 /**
- * Obtener impuestos agrupados por mes
- */
-async function getImpuestosMes(desde, hasta) {
-    if (!desde || !hasta) {
-        throw badRequest("Debes enviar desde y hasta en formato YYYY-MM-DD");
-    }
-
-    const hastaDate = new Date(hasta);
-    const meses = generarArrayMeses(desde, hasta, { impuestos: 0 });
-
-    const ingresosPBruto = await dbAll(db, `
-        SELECT bruto, monto, fecha 
-        FROM ingresos_puntuales 
-        WHERE fecha BETWEEN ? AND ? AND bruto IS NOT NULL AND bruto != monto
-    `, [desde, hasta]);
-    
-    agregarImpuestosPuntualesPorMes(ingresosPBruto, meses, 'impuestos');
-
-    const ingresosMBruto = await dbAll(db, `
-        SELECT bruto, monto, desde, hasta 
-        FROM ingresos_mensuales 
-        WHERE bruto IS NOT NULL AND bruto != monto
-    `);
-    
-    agregarImpuestosMensualesPorMes(ingresosMBruto, meses, hastaDate, 'impuestos');
-
-    // Retención sobre intereses de cuentas remuneradas
-    const cuentasRemuneradasImp = await dbAll(db, `
-        SELECT monto, aportacion_mensual, interes, retencion, desde, hasta 
-        FROM cuenta_remunerada 
-        WHERE retencion IS NOT NULL AND retencion > 0
-    `);
-    const hastaDateImp = new Date(hasta);
-    const hastaSliceImp = hasta.slice(0, 7);
-    cuentasRemuneradasImp.forEach(cr => {
-        const interesesMensuales = calcularInteresesMensuales(cr.monto, cr.aportacion_mensual || 0, cr.interes || 0, cr.desde, cr.hasta || hastaSliceImp);
-        meses.forEach(m => {
-            if (esMensualActivo(m.mes, hastaDateImp, cr.desde, cr.hasta)) {
-                m.impuestos = (m.impuestos || 0) + (interesesMensuales[m.mes] || 0) * (cr.retencion / 100);
-            }
-        });
-    });
-
-    return meses;
-}
-
-/**
- * Obtener impuestos reales por mes (no aplica, retorna ceros)
- */
-async function getImpuestosMesReal(desde, hasta) {
-    if (!desde || !hasta) {
-        throw badRequest("Debes enviar desde y hasta en formato YYYY-MM-DD");
-    }
-
-    return generarArrayMeses(desde, hasta, { impuestos: 0 });
-}
-
-/**
  * Obtener ahorros mensuales
  */
 async function getAhorrosMes(desde, hasta, categoria_id = null) {
@@ -1141,8 +1083,6 @@ module.exports = {
     getDashboardData,
     getDashboardRealData,
     getDashboardRangoFechas,
-    getImpuestosMes,
-    getImpuestosMesReal,
     getAhorrosMes: conCache('getAhorrosMes', getAhorrosMes),
     getAhorrosMesReal: conCache('getAhorrosMesReal', getAhorrosMesReal),
     getCategoriasPeriodo: conCache('getCategoriasPeriodo', getCategoriasPeriodo),
