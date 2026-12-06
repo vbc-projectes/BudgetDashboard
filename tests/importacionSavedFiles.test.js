@@ -11,7 +11,12 @@ function cargar({ electronAPI } = {}) {
     const { window } = dom;
     window.traducir = k => k;
     window.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ success: true, filename: 'x' }) }));
-    if (electronAPI) window.electronAPI = electronAPI;
+    if (electronAPI) {
+        // Como en la app: apiConfig.js cambia fetch por IPC (ARQ-03)
+        window.electronAPI = electronAPI;
+        window.console.debug = () => {};
+        window.eval(fs.readFileSync(path.join(__dirname, '../public/js/apiConfig.js'), 'utf8'));
+    }
     window.eval(fs.readFileSync(path.join(__dirname, '../public/js/tabModules/importacion/importacion.savedFiles.js'), 'utf8'));
     return window;
 }
@@ -44,12 +49,11 @@ test.each(['guardarArchivoActual', 'guardarDatosEnServidor'])('%s envía JSON co
     expect(c.showErrorToast).not.toHaveBeenCalled();
 });
 
-test('en Electron usa el canal importSave con el mismo contenido', async () => {
+test('en Electron, el mismo fetch llega al canal importSave (ARQ-03)', async () => {
     const importSave = jest.fn(async () => ({ success: true }));
     const window = cargar({ electronAPI: { importSave } });
     await window.ImportacionSavedFiles.guardarArchivoActual('a.csv', ctx());
 
-    expect(window.fetch).not.toHaveBeenCalled();
     const [payload] = importSave.mock.calls[0];
     expect(payload.filename).toBe('a.csv');
     expect(decodificar(payload.contenido)).toContain('"Café ñ"');

@@ -97,3 +97,20 @@ test('una ruta desconocida no llega a IPC', async () => {
     expect(llamadas).toEqual([]);
 });
 
+test('ARQ-03: el frontend no llama a electronAPI salvo en apiConfig y los controles de ventana', () => {
+    const raiz = path.join(__dirname, '../public');
+    const ficheros = [];
+    (function recorrer(d) {
+        for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+            const p = path.join(d, e.name);
+            if (e.isDirectory()) { if (e.name !== 'libs') recorrer(p); } else if (e.name.endsWith('.js')) ficheros.push(p);
+        }
+    })(raiz);
+    const directas = [];
+    for (const f of ficheros) {
+        if (f.endsWith('apiConfig.js')) continue;
+        const usos = fs.readFileSync(f, 'utf8').match(/electronAPI\??\.\w+/g) || [];
+        usos.filter(u => !/\.(platform|window\w+)$/.test(u)).forEach(u => directas.push(`${path.relative(raiz, f)}: ${u}`));
+    }
+    expect(directas).toEqual([]);
+});

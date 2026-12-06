@@ -15,7 +15,8 @@ function _esPinIncorrecto(err) {
     return err?.code === 'PIN_INVALID' || /PIN incorrecto/.test(err?.message || '');
 }
 
-// Shim REST para modo web (sin Electron)
+// API de usuarios por fetch en los dos runtimes: en Electron, apiConfig.js
+// lleva estas rutas a IPC (ARQ-03).
 const webUserAPI = {
     listUsers: async () => {
         const r = await fetch('/users');
@@ -89,7 +90,7 @@ const webUserAPI = {
 };
 
 function getUserAPI() {
-    return window.electronAPI || webUserAPI;
+    return webUserAPI;
 }
 
 const DEFAULT_USER_ICON = '🐱';

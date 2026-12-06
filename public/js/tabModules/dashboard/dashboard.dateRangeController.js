@@ -53,9 +53,6 @@
 
     async function obtenerRangoFechasDashboard(endpoints) {
         try {
-            if (global.electronAPI?.getDashboardRangoFechas) {
-                return await global.electronAPI.getDashboardRangoFechas();
-            }
             const res = await fetch(endpoints.rangoFechas);
             if (!res.ok) return null;
             const data = await res.json();

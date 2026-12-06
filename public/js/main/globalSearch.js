@@ -145,15 +145,19 @@
 
     async function handleBackup() {
         try {
-            if (typeof window.electronAPI !== 'undefined' && typeof window.electronAPI.backupDownload === 'function') {
-                const result = await window.electronAPI.backupDownload();
+            const res = await fetch('/backup/download');
+            if (typeof window.electronAPI !== 'undefined') {
+                // Electron (ARQ-03, vía apiConfig): el proceso principal ya ha
+                // abierto el diálogo de guardar y responde { success, path }.
+                const result = await res.json();
                 if (result && result.success && typeof notifySuccess === 'function') {
                     notifySuccess('Backup guardado: ' + result.path);
-                } else if (!result || !result.success) {
-                    if (typeof notifyInfo === 'function') notifyInfo('Backup cancelado');
+                } else if (result?.error) {
+                    throw new Error(result.error);
+                } else if (typeof notifyInfo === 'function') {
+                    notifyInfo('Backup cancelado');
                 }
             } else {
-                const res = await fetch('/backup/download');
                 if (!res.ok) throw new Error('Error ' + res.status);
                 const blob = await res.blob();
                 const today = window.Fechas.fechaLocal();

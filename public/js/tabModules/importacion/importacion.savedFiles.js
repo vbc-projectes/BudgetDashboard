@@ -4,13 +4,7 @@
     async function cargarListadoArchivos(ctx) {
         const { showAlert, escapeHtml, crearElementoArchivo } = ctx;
         try {
-            let data;
-            if (window.electronAPI?.importList) {
-                data = await window.electronAPI.importList();
-            } else {
-                const response = await fetch('/api/importacion/listar');
-                data = await response.json();
-            }
+            const data = await (await fetch('/api/importacion/listar')).json();
 
             if (!data.success) {
                 showAlert(traducir('importacion.errorCargandoArchivos') + ': ' + data.error, 'error');
@@ -79,17 +73,17 @@
         return div;
     }
 
+    // ARQ-03: todo por fetch; en Electron, apiConfig.js lo lleva a IPC.
+    async function leerContenido(archivoId) {
+        const response = await fetch(`/api/importacion/contenido/${encodeURIComponent(archivoId)}`);
+        return response.json();
+    }
+
     async function cargarArchivoGuardado(archivoId, ctx) {
         const { estadoImportacion, showInfoToast, showErrorToast, leerCSV, leerExcel } = ctx;
         try {
             showInfoToast('⏳ ' + traducir('importacion.cargandoArchivo'));
-            let data;
-            if (window.electronAPI?.importContent) {
-                data = await window.electronAPI.importContent(archivoId);
-            } else {
-                const response = await fetch(`/api/importacion/contenido/${archivoId}`);
-                data = await response.json();
-            }
+            const data = await leerContenido(archivoId);
 
             if (!data.success) {
                 showErrorToast('❌ ' + traducir('importacion.errorCargandoArchivo') + ': ' + data.error);
@@ -120,18 +114,9 @@
     async function descargarArchivo(archivoId, ctx) {
         const { showAlert } = ctx;
         try {
-            let nombre, contenido;
-            if (window.electronAPI?.importContent) {
-                const data = await window.electronAPI.importContent(archivoId);
-                nombre = data.nombre;
-                contenido = data.contenido;
-            } else {
-                const response = await fetch(`/api/importacion/contenido/${archivoId}`);
-                const data = await response.json();
-                if (!data.success) throw new Error(data.error);
-                nombre = data.nombre;
-                contenido = data.contenido;
-            }
+            const data = await leerContenido(archivoId);
+            if (!data.success) throw new Error(data.error);
+            const { nombre, contenido } = data;
             const binary = atob(contenido);
             const bytes = new Uint8Array(binary.length);
             for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -156,13 +141,8 @@
 
         try {
             showInfoToast('⏳ ' + traducir('importacion.eliminandoArchivo'));
-            let data;
-            if (window.electronAPI?.importDelete) {
-                data = await window.electronAPI.importDelete(archivoId);
-            } else {
-                const response = await fetch(`/api/importacion/eliminar/${archivoId}`, { method: 'DELETE' });
-                data = await response.json();
-            }
+            const response = await fetch(`/api/importacion/eliminar/${encodeURIComponent(archivoId)}`, { method: 'DELETE' });
+            const data = await response.json();
 
             if (!data.success) {
                 showErrorToast('❌ ' + traducir('importacion.errorEliminandoArchivo') + ': ' + data.error);
@@ -202,7 +182,6 @@
             filename: nombre.replace(/\.[^/.]+$/, '') + '.csv',
             contenido: btoa(unescape(encodeURIComponent(convertirDatosACSV(datosRaw))))
         };
-        if (window.electronAPI?.importSave) return window.electronAPI.importSave(payload);
         const response = await fetch('/api/importacion/guardar', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
