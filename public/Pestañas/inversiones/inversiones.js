@@ -79,11 +79,11 @@ async function _loadBolsaData(force = false) {
 // ── Sub-tab switching helper ───────────────────────────────────────────
 function _showSubtab(targetId) {
     document.querySelectorAll('#inversiones .subtab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('#inversiones .subtab').forEach(s => s.classList.add('display-none'));
+    document.querySelectorAll('#inversiones .subtab').forEach(s => { s.hidden = true; });
     const btn = document.querySelector(`#inversiones .subtab-btn[data-target="${targetId}"]`);
     if (btn) btn.classList.add('active');
     const panel = document.getElementById(targetId);
-    if (panel) panel.classList.remove('display-none');
+    if (panel) panel.hidden = false;
     // Resize charts after panel becomes visible (display:none causes 0×0 render)
     requestAnimationFrame(() => {
         if (_inv.chartAlloc) _inv.chartAlloc.resize();
@@ -116,19 +116,18 @@ async function _renderActivos() {
             <td class="num">${_fmtNum(pos.cantidad)}</td>
             <td class="num">${_fmt(pos.precio_medio)}</td>
             <td class="num">${_fmt(pos.coste_total)}</td>
-            <td class="num">${precio !== null ? _fmt(precio) : '<span style="color:#888">—</span>'}</td>
+            <td class="num">${precio !== null ? _fmt(precio) : '<span class="text-muted">—</span>'}</td>
             <td class="num">${valor  !== null ? _fmt(valor)  : '—'}</td>
             <td class="num ${cls}">${pnl    !== null ? _fmt(pnl)    : '—'}</td>
             <td class="num ${cls}">${pnlPct !== null ? _fmtPct(pnlPct) : '—'}</td>
             <td class="num">${_fmt(pos.dividendos_netos)}</td>
             <td>
-                <button class="btn-icon btn-cerrar-posicion"
+                <button class="btn-icon btn-cerrar-posicion text-red"
                     data-ticker="${_esc(pos.ticker)}"
                     data-empresa="${_esc(pos.empresa || '')}"
                     data-cantidad="${_esc(pos.cantidad)}"
                     data-precio="${precio !== null ? precio : ''}"
-                    title="Cerrar posición"
-                    style="color:var(--color-gasto,#ef4444);">
+                    title="Cerrar posición">
                     <i class="fas fa-sign-out-alt"></i>
                 </button>
             </td>
@@ -150,7 +149,7 @@ async function _renderCartera() {
     if (gpRealEl) {
         const gr = _inv.resumen.ganancia_realizada ?? 0;
         gpRealEl.textContent = _fmt(gr);
-        gpRealEl.style.color = gr >= 0 ? 'var(--color-ingreso,#22c55e)' : 'var(--color-gasto,#ef4444)';
+        window.UI.marcarSigno(gpRealEl, gr);
     }
 
     // Compute live values + P&L for charts
@@ -186,13 +185,13 @@ async function _renderCartera() {
 
     set('invValorActual',  _fmt(totalValor));
     const pnlEl = document.getElementById('invPnl');
-    if (pnlEl) { pnlEl.textContent = _fmt(pnlLatente); pnlEl.style.color = pnlLatente >= 0 ? 'var(--color-ingreso,#22c55e)' : 'var(--color-gasto,#ef4444)'; }
+    if (pnlEl) { pnlEl.textContent = _fmt(pnlLatente); window.UI.marcarSigno(pnlEl, pnlLatente); }
 
     const rentEl = document.getElementById('invRentabilidad');
-    if (rentEl) { rentEl.textContent = _fmtPct(rentPct); rentEl.style.color = rentPct >= 0 ? 'var(--color-ingreso,#22c55e)' : 'var(--color-gasto,#ef4444)'; }
+    if (rentEl) { rentEl.textContent = _fmtPct(rentPct); window.UI.marcarSigno(rentEl, rentPct); }
 
     const rendTotalEl = document.getElementById('invRendimientoTotalEur');
-    if (rendTotalEl) { rendTotalEl.textContent = _fmt(rendTotalEur); rendTotalEl.style.color = rendTotalEur >= 0 ? 'var(--color-ingreso,#22c55e)' : 'var(--color-gasto,#ef4444)'; }
+    if (rendTotalEl) { rendTotalEl.textContent = _fmt(rendTotalEur); window.UI.marcarSigno(rendTotalEl, rendTotalEur); }
 
     _renderAllocationChart(allocData);
     _renderPnlChart(pnlData);
@@ -221,7 +220,7 @@ function _renderOperaciones() {
             <td>${_fmt(total)}</td>
             <td class="editable-op" data-field="notas">${_esc(op.notas || '—')}</td>
             <td>
-                <button class="btn-icon btn-edit-op" data-id="${op.id}" title="Editar" style="margin-right:4px;"><i class="fas fa-edit"></i></button>
+                <button class="btn-icon btn-edit-op" data-id="${op.id}" title="Editar"><i class="fas fa-edit"></i></button>
                 <button class="btn-icon btn-delete-op" data-id="${op.id}" title="Eliminar"><i class="fas fa-trash"></i></button>
             </td>
         </tr>`;
@@ -240,7 +239,7 @@ async function _editOperacion(id) {
         let input;
         if (field === 'tipo') {
             input = document.createElement('select');
-            input.style.width = '90px';
+            input.className = 'w-90';
             ['compra','venta'].forEach(v => {
                 const opt = document.createElement('option');
                 opt.value = v; opt.textContent = v.charAt(0).toUpperCase() + v.slice(1);
@@ -249,17 +248,17 @@ async function _editOperacion(id) {
             });
         } else if (field === 'fecha') {
             input = document.createElement('input');
-            input.type = 'date'; input.value = op.fecha || ''; input.style.width = '130px';
+            input.type = 'date'; input.value = op.fecha || ''; input.className = 'w-130';
         } else if (field === 'cantidad' || field === 'precio_unitario' || field === 'comision') {
             input = document.createElement('input');
             input.type = 'number'; input.step = '0.0001'; input.min = '0';
-            input.value = op[field] || 0; input.style.width = '90px';
+            input.value = op[field] || 0; input.className = 'w-90';
         } else {
             input = document.createElement('input');
             input.type = 'text';
             const raw = field === 'ticker' ? op.ticker : (op[field] || '');
             input.value = raw;
-            if (field === 'ticker') { input.style.width = '70px'; input.style.textTransform = 'uppercase'; }
+            if (field === 'ticker') input.className = 'w-70 mayusculas';
         }
         cell.innerHTML = '';
         cell.appendChild(input);
@@ -268,7 +267,7 @@ async function _editOperacion(id) {
     // Replace action buttons
     const actCell = tr.querySelector('td:last-child');
     actCell.innerHTML = `
-        <button class="btn-icon btn-save-op" data-id="${id}" title="Guardar" style="margin-right:4px;"><i class="fas fa-check"></i></button>
+        <button class="btn-icon btn-save-op" data-id="${id}" title="Guardar"><i class="fas fa-check"></i></button>
         <button class="btn-icon btn-cancel-op" data-id="${id}" title="Cancelar"><i class="fas fa-times"></i></button>
     `;
     actCell.querySelector('.btn-save-op').onclick = () => _saveOperacion(id);
@@ -365,8 +364,8 @@ function _renderDividendos() {
         const retencion = (d.retencion || 0) !== 0 ? (d.retencion || 0) : bruto * retencionGlobal / 100;
         const neto      = bruto - retencion;
         const badge = d.source === 'auto'
-            ? '<span style="font-size:10px;background:#6366f120;color:#818cf8;padding:2px 6px;border-radius:4px;">Auto</span>'
-            : '<span style="font-size:10px;background:#f59e0b20;color:#f59e0b;padding:2px 6px;border-radius:4px;">Manual</span>';
+            ? window.UI.insignia('Auto', 'info')
+            : window.UI.insignia('Manual', 'aviso');
         // Estimate shares held: importe_bruto / importe_por_accion (if available)
         const acciones = d.importe_por_accion > 0
             ? _fmtNum(d.importe_bruto / d.importe_por_accion, 0)
@@ -411,7 +410,7 @@ async function _refreshAll(force = false) {
     await _loadBolsaData(force);
     _renderOperaciones();
     _renderDividendos();
-    const active = document.querySelector('#inversiones .subtab:not(.display-none)');
+    const active = document.querySelector('#inversiones .subtab:not([hidden])');
     if (!active) return;
     if (active.id === 'tabInvActivos') await _renderActivos();
     if (active.id === 'tabInvCartera') await _renderCartera();
@@ -430,7 +429,7 @@ function _openClosePositionModal(ticker, empresa, cantidad, precioActual) {
     document.getElementById('cpComision').value = '0';
     document.getElementById('cpNotas').value    = '';
     document.getElementById('cpFecha').value    = window.Fechas.fechaLocal();
-    modal.style.display = 'flex';
+    window.UI.abrirModal(modal);
     document.getElementById('cpPrecio').focus();
 }
 
@@ -457,7 +456,7 @@ async function _confirmClosePosition() {
             body: JSON.stringify({ tipo: 'venta', ticker, empresa, fecha, cantidad, precio_unitario: precio, comision, notas })
         });
         if (!res.ok) { const e = await res.json(); throw new Error(e.error || 'Error'); }
-        document.getElementById('invClosePositionModal').style.display = 'none';
+        window.UI.cerrarModal(document.getElementById('invClosePositionModal'));
         window.showToast?.(`Posición de ${ticker} cerrada`, 'success');
         window.PreciosStore.invalidar();
         await _refreshAll(true);
@@ -499,7 +498,7 @@ async function _renderResumen() {
     if (ganTotalEl) {
         const g = stats.ganancia_total_ventas ?? 0;
         ganTotalEl.textContent = _fmt(g);
-        ganTotalEl.style.color = g >= 0 ? 'var(--color-ingreso,#22c55e)' : 'var(--color-gasto,#ef4444)';
+        window.UI.marcarSigno(ganTotalEl, g);
     }
 
     // Render a ranking table body
@@ -508,14 +507,14 @@ async function _renderResumen() {
         return list.map(v => {
             const pct = v.ganancia_pct;
             const eur = v.ganancia_eur;
-            const pctCls = pct >= 0 ? 'style="color:var(--color-ingreso,#22c55e);font-weight:600"' : 'style="color:var(--color-gasto,#ef4444);font-weight:600"';
-            const eurCls = eur >= 0 ? 'style="color:var(--color-ingreso,#22c55e);font-weight:600"' : 'style="color:var(--color-gasto,#ef4444);font-weight:600"';
+            const pctCls = `class="cifra-destacada ${window.UI.claseSigno(pct)}"`;
+            const eurCls = `class="cifra-destacada ${window.UI.claseSigno(eur)}"`;
             const col1 = eurFirst
                 ? `<td ${eurCls}>${_fmt(eur)}</td><td ${pctCls}>${_fmtPct(pct)}</td>`
                 : `<td ${pctCls}>${_fmtPct(pct)}</td><td ${eurCls}>${_fmt(eur)}</td>`;
             return `<tr>
-                <td><strong>${_esc(v.ticker)}</strong><br><span style="font-size:11px;color:#888">${_esc(v.empresa || '')}</span></td>
-                <td style="white-space:nowrap">${_esc(v.fecha)}</td>
+                <td><strong>${_esc(v.ticker)}</strong><span class="subdato">${_esc(v.empresa || '')}</span></td>
+                <td class="nowrap">${_esc(v.fecha)}</td>
                 <td>${_fmtNum(v.cantidad, 4)}</td>
                 <td>${_fmt(v.precio_venta, 4)}</td>
                 <td>${_fmt(v.precio_coste, 4)}</td>
@@ -536,11 +535,11 @@ async function _renderResumen() {
             movBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Sin operaciones</td></tr>';
         } else {
             movBody.innerHTML = stats.mas_movidos.map((t, i) => `<tr>
-                <td style="color:#888;font-size:12px">${i + 1}</td>
+                <td class="nota">${i + 1}</td>
                 <td><strong>${_esc(t.ticker)}</strong></td>
                 <td>${_esc(t.empresa || '\u2014')}</td>
-                <td style="text-align:center;font-weight:600">${t.num_ops}</td>
-                <td style="text-align:right">${_fmt(t.vol_eur)}</td>
+                <td class="text-center cifra-destacada">${t.num_ops}</td>
+                <td class="num">${_fmt(t.vol_eur)}</td>
             </tr>`).join('');
         }
     }
@@ -600,8 +599,6 @@ async function initInversiones() {
         if (!btn) return;
         _openClosePositionModal(btn.dataset.ticker, btn.dataset.empresa, btn.dataset.cantidad, btn.dataset.precio);
     });
-    document.getElementById('invClosePositionClose')?.addEventListener('click',  () => { document.getElementById('invClosePositionModal').style.display = 'none'; });
-    document.getElementById('invClosePositionCancel')?.addEventListener('click', () => { document.getElementById('invClosePositionModal').style.display = 'none'; });
     document.getElementById('invClosePositionConfirm')?.addEventListener('click', _confirmClosePosition);
 
     // ── Add operation

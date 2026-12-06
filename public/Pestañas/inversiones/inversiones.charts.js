@@ -4,21 +4,19 @@
  * Comparte el estado _inv y los formateadores de inversiones.js.
  */
 
+// Colores de ejes y rejilla, de los tokens (Chart.js pinta en canvas y no lee var())
+function _colorTextoGrafico() { return window.UI.token('--text-primary'); }
+function _colorRejillaGrafico(alfa = 0.07) { return window.UI.rgba('--gray-900-rgb', alfa); }
+
 // ── Chart: donut allocation ────────────────────────────────────────────
 function _renderAllocationChart(allocData) {
     const canvas  = document.getElementById('invChartAllocation');
-    const emptyEl = document.getElementById('invChartAllocationEmpty');
     if (!canvas) return;
     const labels = Object.keys(allocData);
-    if (!labels.length) {
-        canvas.style.display = 'none';
-        if (emptyEl) emptyEl.style.display = 'flex';
-        return;
-    }
-    if (emptyEl) emptyEl.style.display = 'none';
-    canvas.style.display = 'block';
+    window.UI.estadoGrafico(canvas.parentElement, labels.length ? 'listo' : 'vacio');
+    if (!labels.length) return;
     if (_inv.chartAlloc) { try { _inv.chartAlloc.destroy(); } catch (_) { /* ya destruido */ } _inv.chartAlloc = null; }
-    const COLORS = ['#6366f1','#22c55e','#f59e0b','#ef4444','#3b82f6','#ec4899','#14b8a6','#a855f7','#f97316','#84cc16'];
+    const COLORS = window.UI.paleta();
     _inv.chartAlloc = new Chart(canvas, {
         type: 'doughnut',
         data: {
@@ -28,9 +26,9 @@ function _renderAllocationChart(allocData) {
         options: {
             responsive: true, maintainAspectRatio: false,
             plugins: {
-                legend: { position: 'right', labels: { color: '#333', boxWidth: 12 } },
+                legend: { position: 'right', labels: { color: _colorTextoGrafico(), boxWidth: 12 } },
                 tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${_fmt(ctx.parsed)}` } },
-                background: { color: 'white' }
+                background: { color: window.UI.token('--bg-white') }
             }
         }
     });
@@ -39,26 +37,22 @@ function _renderAllocationChart(allocData) {
 // ── Chart: horizontal bar P&L ─────────────────────────────────────────
 function _renderPnlChart(pnlData) {
     const canvas  = document.getElementById('invChartPnl');
-    const emptyEl = document.getElementById('invChartPnlEmpty');
     if (!canvas) return;
     const labels = Object.keys(pnlData);
-    if (!labels.length) {
-        canvas.style.display = 'none';
-        if (emptyEl) emptyEl.style.display = 'flex';
-        return;
-    }
-    if (emptyEl) emptyEl.style.display = 'none';
-    canvas.style.display = 'block';
+    window.UI.estadoGrafico(canvas.parentElement, labels.length ? 'listo' : 'vacio');
+    if (!labels.length) return;
     if (_inv.chartPnl) { try { _inv.chartPnl.destroy(); } catch (_) { /* ya destruido */ } _inv.chartPnl = null; }
     const values = labels.map(k => pnlData[k]);
+    const verde = window.UI.token('--success');
+    const rojo = window.UI.token('--danger');
     _inv.chartPnl = new Chart(canvas, {
         type: 'bar',
         data: {
             labels,
             datasets: [{
                 data: values,
-                backgroundColor: values.map(v => v >= 0 ? 'rgba(34,197,94,0.7)' : 'rgba(239,68,68,0.7)'),
-                borderColor:     values.map(v => v >= 0 ? '#22c55e' : '#ef4444'),
+                backgroundColor: values.map(v => window.UI.conAlfa(v >= 0 ? verde : rojo, 0.7)),
+                borderColor:     values.map(v => v >= 0 ? verde : rojo),
                 borderWidth: 1
             }]
         },
@@ -67,8 +61,8 @@ function _renderPnlChart(pnlData) {
             indexAxis: 'y',
             plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${_fmt(ctx.parsed.x)}` } } },
             scales: {
-                x: { ticks: { color: '#333', callback: v => _fmt(v) }, grid: { color: 'rgba(0,0,0,0.07)' } },
-                y: { ticks: { color: '#333' } }
+                x: { ticks: { color: _colorTextoGrafico(), callback: v => _fmt(v) }, grid: { color: _colorRejillaGrafico() } },
+                y: { ticks: { color: _colorTextoGrafico() } }
             }
         }
     });
@@ -77,21 +71,16 @@ function _renderPnlChart(pnlData) {
 // ── Chart: portfolio historical evolution (line, as % vs initial) ──────
 async function _renderEvolutionChart(period) {
     const canvas   = document.getElementById('invChartEvolution');
-    const loadEl   = document.getElementById('invChartEvolutionLoading');
-    const emptyEl  = document.getElementById('invChartEvolutionEmpty');
     const labelEl  = document.getElementById('invEvolLabel');
     if (!canvas) return;
+    const estado = (e) => window.UI.estadoGrafico(canvas.parentElement, e);
 
     if (!_inv.operaciones.length) {
-        canvas.style.display = 'none';
-        if (loadEl)  { loadEl.style.display  = 'none'; }
-        if (emptyEl) { emptyEl.style.display = 'flex'; }
+        estado('vacio');
         return;
     }
 
-    if (emptyEl) emptyEl.style.display = 'none';
-    canvas.style.display = 'none';
-    if (loadEl) loadEl.style.display = 'flex';
+    estado('cargando');
 
     try {
         // Use ALL tickers ever traded (including closed positions) so historical P&L is accurate
@@ -222,8 +211,7 @@ async function _renderEvolutionChart(period) {
         const dataPct = seriesPct.slice(firstValid);
 
         if (_inv.chartEvol) { try { _inv.chartEvol.destroy(); } catch (_) { /* ya destruido */ } _inv.chartEvol = null; }
-        if (loadEl) loadEl.style.display = 'none';
-        canvas.style.display = 'block';
+        estado('listo');
 
         // Period label: P&L € y % acumulados al final de la ventana seleccionada
         const lastEur = [...dataEur].reverse().find(v => v !== null) ?? null;
@@ -231,34 +219,34 @@ async function _renderEvolutionChart(period) {
         if (labelEl) {
             if (lastEur !== null && lastPct !== null) {
                 labelEl.textContent = (lastEur >= 0 ? '+' : '') + _fmt(lastEur) + '  /  ' + _fmtPct(lastPct);
-                labelEl.style.color = lastEur >= 0 ? 'var(--color-ingreso,#22c55e)' : 'var(--color-gasto,#ef4444)';
+                window.UI.marcarSigno(labelEl, lastEur);
             } else {
                 labelEl.textContent = '—';
-                labelEl.style.color = '';
+                labelEl.classList.remove('text-green', 'text-red');
             }
         }
 
-        const lineColor = (lastEur ?? 0) >= 0 ? '#22c55e' : '#ef4444';
+        const lineColor = window.UI.token((lastEur ?? 0) >= 0 ? '--success' : '--danger');
         _inv.chartEvol = new Chart(canvas, {
             type: 'line',
             data: {
                 labels,
                 datasets: [{
                     label: 'P&L €', data: dataEur,
-                    borderColor: lineColor, backgroundColor: lineColor + '28',
+                    borderColor: lineColor, backgroundColor: window.UI.conAlfa(lineColor, 0.16),
                     borderWidth: 2, fill: true, tension: 0.1,
                     pointRadius: 0, pointHoverRadius: 5,
                     spanGaps: true, yAxisID: 'y'
                 }, {
                     label: 'P&L %', data: dataPct,
-                    borderColor: lineColor + 'aa', backgroundColor: 'transparent',
+                    borderColor: window.UI.conAlfa(lineColor, 0.67), backgroundColor: 'transparent',
                     borderWidth: 1.5, fill: false, tension: 0.1,
                     pointRadius: 0, pointHoverRadius: 5,
                     spanGaps: true, borderDash: [5, 3], yAxisID: 'y1'
                 }, {
                     // Zero line reference
                     label: '_zero', data: labels.map(() => 0),
-                    borderColor: 'rgba(0,0,0,0.15)', backgroundColor: 'transparent',
+                    borderColor: window.UI.rgba('--gray-900-rgb', 0.15), backgroundColor: 'transparent',
                     borderWidth: 1, borderDash: [4, 4], pointRadius: 0, fill: false, yAxisID: 'y'
                 }]
             },
@@ -282,15 +270,15 @@ async function _renderEvolutionChart(period) {
                     }
                 },
                 scales: {
-                    x: { ticks: { color: '#333', maxTicksLimit: 10, maxRotation: 45 }, grid: { color: 'rgba(0,0,0,0.07)' } },
+                    x: { ticks: { color: _colorTextoGrafico(), maxTicksLimit: 10, maxRotation: 45 }, grid: { color: _colorRejillaGrafico() } },
                     y: {
                         position: 'left',
-                        ticks: { color: '#333', callback: v => _fmt(v, 0) },
-                        grid: { color: 'rgba(0,0,0,0.07)' }
+                        ticks: { color: _colorTextoGrafico(), callback: v => _fmt(v, 0) },
+                        grid: { color: _colorRejillaGrafico() }
                     },
                     y1: {
                         position: 'right',
-                        ticks: { color: '#333', callback: v => (v >= 0 ? '+' : '') + v.toFixed(1) + ' %' },
+                        ticks: { color: _colorTextoGrafico(), callback: v => (v >= 0 ? '+' : '') + v.toFixed(1) + ' %' },
                         grid: { drawOnChartArea: false }
                     }
                 },
@@ -298,11 +286,6 @@ async function _renderEvolutionChart(period) {
             }
         });
     } catch (err) {
-        if (loadEl) loadEl.style.display = 'none';
-        if (err.message === 'no-data') {
-            if (emptyEl) emptyEl.style.display = 'flex';
-        } else {
-            canvas.style.display = 'block';
-        }
+        estado(err.message === 'no-data' ? 'vacio' : 'listo');
     }
 }

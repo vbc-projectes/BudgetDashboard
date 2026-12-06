@@ -48,9 +48,8 @@ function _renderCRChart(data) {
     if (!canvas) return;
 
     if (!data || !data.saldoSeries || !data.saldoSeries.length) {
-        canvas.style.display = 'none';
+        window.UI.estadoGrafico(canvas.parentElement, 'vacio');
         if (emptyEl) {
-            emptyEl.style.display = 'flex';
             const span = emptyEl.querySelector('span');
             if (span) {
                 if (!data) {
@@ -65,8 +64,7 @@ function _renderCRChart(data) {
         if (_inv.chartCR) { try { _inv.chartCR.destroy(); } catch (_) { /* ya destruido */ } _inv.chartCR = null; }
         return;
     }
-    if (emptyEl) emptyEl.style.display = 'none';
-    canvas.style.display = 'block';
+    window.UI.estadoGrafico(canvas.parentElement, 'listo');
 
     if (_inv.chartCR) { try { _inv.chartCR.destroy(); } catch (_) { /* ya destruido */ } _inv.chartCR = null; }
 
@@ -125,18 +123,29 @@ function _renderCRChart(data) {
         aportDates[ap.fecha] = ap.monto;
     }
 
+    // Colores de los marcadores, de los tokens (Chart.js no lee var())
+    const MARCA = {
+        compra: window.UI.token('--danger'),
+        venta: window.UI.token('--success'),
+        dividendo: window.UI.token('--serie-3'),
+        ajuste: window.UI.token('--serie-6'),
+        tipo: window.UI.token('--serie-5'),
+        interes: window.UI.token('--serie-7'),
+        aportacion: window.UI.token('--info')
+    };
+
     // Función de color por fecha (prioridad: ajuste > compra/venta > tipo_interés > dividendo > interés > aportación)
     function pointColor(f) {
-        if (ajusteDates[f] !== undefined) return '#8b5cf6';
+        if (ajusteDates[f] !== undefined) return MARCA.ajuste;
         if (opDates[f]) {
             const tipos = opDates[f];
-            if (tipos.includes('compra') && tipos.includes('venta')) return '#f59e0b';
-            return tipos.includes('compra') ? '#ef4444' : '#22c55e';
+            if (tipos.includes('compra') && tipos.includes('venta')) return MARCA.dividendo;
+            return tipos.includes('compra') ? MARCA.compra : MARCA.venta;
         }
-        if (tiposDates[f] !== undefined) return '#06b6d4';
-        if (divDates[f]) return '#f59e0b';
-        if (interesDates[f]) return '#f97316';
-        if (aportDates[f] !== undefined) return '#3b82f6';
+        if (tiposDates[f] !== undefined) return MARCA.tipo;
+        if (divDates[f]) return MARCA.dividendo;
+        if (interesDates[f]) return MARCA.interes;
+        if (aportDates[f] !== undefined) return MARCA.aportacion;
         return 'transparent';
     }
 
@@ -155,8 +164,8 @@ function _renderCRChart(data) {
             datasets: [{
                 label: 'Saldo CR',
                 data: saldos,
-                borderColor: '#6366f1',
-                backgroundColor: 'rgba(99,102,241,0.08)',
+                borderColor: window.UI.token('--serie-1'),
+                backgroundColor: window.UI.conAlfa(window.UI.token('--serie-1'), 0.08),
                 borderWidth: 2,
                 fill: true,
                 tension: 0.2,
@@ -196,8 +205,8 @@ function _renderCRChart(data) {
                 }
             },
             scales: {
-                x: { ticks: { color: '#555', maxTicksLimit: 12, maxRotation: 30 }, grid: { color: 'rgba(0,0,0,0.05)' } },
-                y: { ticks: { color: '#555', callback: v => _fmt(v, 0) }, grid: { color: 'rgba(0,0,0,0.06)' } }
+                x: { ticks: { color: _colorTextoGrafico(), maxTicksLimit: 12, maxRotation: 30 }, grid: { color: _colorRejillaGrafico(0.05) } },
+                y: { ticks: { color: _colorTextoGrafico(), callback: v => _fmt(v, 0) }, grid: { color: _colorRejillaGrafico(0.06) } }
             },
             interaction: { mode: 'nearest', axis: 'x', intersect: false }
         }
@@ -206,21 +215,15 @@ function _renderCRChart(data) {
     // Leyenda de marcadores
     const legendEl = document.getElementById('invChartCRLegend');
     if (legendEl) {
-        const items = [
-            { color: '#ef4444', label: '▼ Compra' },
-            { color: '#22c55e', label: '▲ Venta' },
-            { color: '#f59e0b', label: '★ Dividendo' },
-            { color: '#8b5cf6', label: '✎ Ajuste saldo' },
-            { color: '#06b6d4', label: '% Cambio tipo' },
-            { color: '#f97316', label: '◈ Interés mes' },
-            { color: '#3b82f6', label: '↑ Aportación' }
-        ];
-        legendEl.innerHTML = items.map(it =>
-            `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:12px;">
-              <span style="width:10px;height:10px;border-radius:50%;background:${it.color};display:inline-block;"></span>
-              <span style="font-size:11px;color:#666;">${it.label}</span>
-            </span>`
-        ).join('');
+        legendEl.innerHTML = window.UI.leyenda([
+            { color: MARCA.compra, texto: '▼ Compra' },
+            { color: MARCA.venta, texto: '▲ Venta' },
+            { color: MARCA.dividendo, texto: '★ Dividendo' },
+            { color: MARCA.ajuste, texto: '✎ Ajuste saldo' },
+            { color: MARCA.tipo, texto: '% Cambio tipo' },
+            { color: MARCA.interes, texto: '◈ Interés mes' },
+            { color: MARCA.aportacion, texto: '↑ Aportación' }
+        ]);
     }
 
     setTimeout(() => { if (_inv.chartCR) try { _inv.chartCR.resize(); } catch (_) { /* ya destruido */ } }, 50);

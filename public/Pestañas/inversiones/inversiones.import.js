@@ -126,25 +126,25 @@ function _openImportModal(rows) {
     btnLbl.textContent = `Importar ${rows.length}`;
 
     tbody.innerHTML = rows.map((r, idx) => {
-        const cls = r.tipo === 'compra' ? 'color:#16a34a' : 'color:#dc2626';
-        return `<tr data-idx="${idx}" style="border-bottom:1px solid #f3f4f6;">
-            <td style="padding:6px 10px;"><input type="checkbox" class="imp-chk" data-idx="${idx}" checked></td>
-            <td style="padding:6px 10px;font-weight:600;${cls}">${r.tipo === 'compra' ? '▲' : '▼'} ${_esc(r.tipo)}</td>
-            <td style="padding:6px 10px;white-space:nowrap;">${_esc(r.fecha)}</td>
-            <td style="padding:6px 10px;">${_esc(r.empresa)}</td>
-            <td style="padding:6px 10px;">
-                <input type="text" class="imp-ticker" data-idx="${idx}" value="${_esc(r.ticker)}"
-                    style="width:90px;text-transform:uppercase;font-weight:600;padding:3px 6px;border:1px solid #d1d5db;border-radius:4px;font-size:12px;">
-                <span style="font-size:10px;color:#9ca3af;">${_esc(r.isin)}</span>
+        // Compra: sale dinero (rojo); venta: entra (verde)
+        const cls = r.tipo === 'compra' ? 'text-red' : 'text-green';
+        return `<tr data-idx="${idx}">
+            <td><input type="checkbox" class="imp-chk" data-idx="${idx}" checked></td>
+            <td class="cifra-destacada ${cls}">${r.tipo === 'compra' ? '▲' : '▼'} ${_esc(r.tipo)}</td>
+            <td class="nowrap">${_esc(r.fecha)}</td>
+            <td>${_esc(r.empresa)}</td>
+            <td>
+                <input type="text" class="imp-ticker w-90 mayusculas" data-idx="${idx}" value="${_esc(r.ticker)}">
+                <span class="subdato">${_esc(r.isin)}</span>
             </td>
-            <td style="padding:6px 10px;text-align:right;">${_fmtNum(r.cantidad, 6)}</td>
-            <td style="padding:6px 10px;text-align:right;">${_fmt(r.precio_unitario, 4)}</td>
-            <td style="padding:6px 10px;text-align:right;">${r.comision > 0 ? _fmt(r.comision) : '—'}</td>
-            <td style="padding:6px 10px;" class="imp-status-${idx}"></td>
+            <td class="num">${_fmtNum(r.cantidad, 6)}</td>
+            <td class="num">${_fmt(r.precio_unitario, 4)}</td>
+            <td class="num">${r.comision > 0 ? _fmt(r.comision) : '—'}</td>
+            <td class="imp-status-${idx}"></td>
         </tr>`;
     }).join('');
 
-    modal.style.display = 'flex';
+    window.UI.abrirModal(modal);
 }
 
 async function _executeImport() {
@@ -182,10 +182,10 @@ async function _executeImport() {
                 })
             });
             if (!res.ok) { const e = await res.json(); throw new Error(e.error || 'Error'); }
-            if (statusEl) statusEl.innerHTML = '<span style="color:#16a34a;">✓</span>';
+            if (statusEl) statusEl.innerHTML = '<span class="text-green">✓</span>';
             ok++;
         } catch (err) {
-            if (statusEl) statusEl.innerHTML = `<span style="color:#dc2626;" title="${_esc(err.message)}">✗</span>`;
+            if (statusEl) statusEl.innerHTML = `<span class="text-red" title="${_esc(err.message)}">✗</span>`;
             errors++;
         }
     }
@@ -199,15 +199,12 @@ async function _executeImport() {
     }
     if (errors > 0) window.showToast(`${errors} operación${errors !== 1 ? 'es' : ''} fallaron al importar`, 'error', 4000);
 
-    if (!errors) { if (modal) modal.style.display = 'none'; }
+    if (!errors) window.UI.cerrarModal(modal);
 }
 
 function _initImportEvents() {
     const fileInput   = document.getElementById('importOpFile');
     const importBtn   = document.getElementById('btnImportarOperaciones');
-    const modal       = document.getElementById('invImportModal');
-    const closeBtn    = document.getElementById('invImportModalClose');
-    const cancelBtn   = document.getElementById('invImportModalCancel');
     const confirmBtn  = document.getElementById('invImportModalConfirm');
 
     importBtn?.addEventListener('click', () => fileInput?.click());
@@ -230,10 +227,6 @@ function _initImportEvents() {
         reader.readAsText(file, 'utf-8');
     });
 
-    closeBtn?.addEventListener('click',  () => { if (modal) modal.style.display = 'none'; });
-    cancelBtn?.addEventListener('click', () => { if (modal) modal.style.display = 'none'; });
+    // Cerrar (✕, Cancelar y clic fuera) lo gestiona UI.abrirModal con [data-cerrar-modal]
     confirmBtn?.addEventListener('click', _executeImport);
-
-    // Close on backdrop click
-    modal?.addEventListener('click', e => { if (e.target === modal) modal.style.display = 'none'; });
 }

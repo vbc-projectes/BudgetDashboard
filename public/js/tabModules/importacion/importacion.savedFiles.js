@@ -15,7 +15,7 @@
             if (!listadoArchivos) return;
 
             if (!data.archivos || data.archivos.length === 0) {
-                listadoArchivos.innerHTML = `<p style="text-align: center; color: var(--text-secondary);">${traducir('importacion.noArchivos')}</p>`;
+                listadoArchivos.innerHTML = `<p class="nota text-center">${traducir('importacion.noArchivos')}</p>`;
                 return;
             }
 

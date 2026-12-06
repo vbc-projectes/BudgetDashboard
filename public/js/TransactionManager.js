@@ -247,9 +247,9 @@ class TransactionManager {
         } else if (column === 'linked_to_bolsa') {
             const isLinked = Number(item.linked_to_bolsa) === 1;
             if (isLinked) {
-                content = `<button class="btn-cr-vincular cr-linked" data-id="${item.id}" title="Vinculada a cartera \u2014 clic para desvincular" style="color:#6366f1;font-weight:600;white-space:nowrap;background:rgba(99,102,241,0.1);border:none;border-radius:6px;padding:3px 8px;cursor:pointer;">&#128279; Vinculada</button>`;
+                content = `<button class="btn-cr-vincular cr-linked" data-id="${item.id}" title="Vinculada a cartera \u2014 clic para desvincular">&#128279; Vinculada</button>`;
             } else {
-                content = `<button class="btn-cr-vincular" data-id="${item.id}" title="Vincular esta cuenta a la cartera" style="color:#aaa;white-space:nowrap;background:none;border:1px dashed #ccc;border-radius:6px;padding:3px 8px;cursor:pointer;">Vincular</button>`;
+                content = `<button class="btn-cr-vincular" data-id="${item.id}" title="Vincular esta cuenta a la cartera">Vincular</button>`;
             }
         } else if (column === 'monto' || column === 'bruto' || column === 'aportacion_mensual' || column === 'interes_generado' || column === 'monto_ajustado') {
             content = `<strong>${this.formatCurrency(content)}</strong>`;
@@ -277,14 +277,14 @@ class TransactionManager {
         const deleteTitle = this.t('formularios.eliminar', 'Eliminar');
 
         const extras = (this.extraActions[type] || []).map(a =>
-            `<button class="${a.cls}" data-id="${item.id}" title="${a.title}" style="margin-right:4px;">`+
+            `<button class="${a.cls} mr-4" data-id="${item.id}" title="${a.title}">`+
             `<i class="fas ${a.icon}"></i></button>`
         ).join('');
 
         return `
             <td>
                 ${extras}
-                <button class="editBtn btn-editar" title="${editTitle}" style="margin-right:8px;">
+                <button class="editBtn btn-editar mr-8" title="${editTitle}">
                     <i class="fas fa-edit"></i>
                 </button>
                 <button data-id="${item.id}" class="delBtn btn-eliminar" title="${deleteTitle}">
@@ -364,7 +364,7 @@ class TransactionManager {
         const cancelTitle = this.t('formularios.cancelar', 'Cancelar');
         
         actionsCell.innerHTML = `
-            <button class="saveBtn btn-success" title="${saveTitle}" style="margin-right:8px;">
+            <button class="saveBtn btn-success mr-8" title="${saveTitle}">
                 <i class="fas fa-check"></i>
             </button>
             <button class="cancelBtn btn-secondary" title="${cancelTitle}">
@@ -462,17 +462,17 @@ class TransactionManager {
             input = document.createElement('input');
             input.type = 'date';
             input.value = value;
-            input.style.width = '100%';
+            input.classList.add('w-completo');
         } else if (field === 'desde' || field === 'hasta') {
             input = document.createElement('input');
             input.type = 'text';
             input.value = value;
             input.placeholder = 'YYYY-MM';
             input.maxLength = 7;
-            input.style.width = '100%';
+            input.classList.add('w-completo');
         } else if (field === 'categoria') {
             input = document.createElement('select');
-            input.style.width = '100%';
+            input.classList.add('w-completo');
             categories.forEach(cat => {
                 const opt = document.createElement('option');
                 opt.value = cat.id;
@@ -485,20 +485,20 @@ class TransactionManager {
             input.type = 'number';
             input.step = '0.01';
             input.value = this.parseAmount(value);
-            input.style.width = '100%';
+            input.classList.add('w-completo');
         } else if (field === 'interes' || field === 'ipc_porcentaje' || field === 'retencion') {
             input = document.createElement('input');
             input.type = 'number';
             input.step = '0.01';
             input.value = parseFloat(value) || '';
-            input.style.width = '100%';
+            input.classList.add('w-completo');
             if (field === 'retencion') {
                 input.min = '0';
                 input.max = '100';
             }
         } else if (field === 'frecuencia_meses') {
             input = document.createElement('select');
-            input.style.width = '100%';
+            input.classList.add('w-completo');
             const fmOpts = [
                 { v: 1, label: this.t('gastos.frecMensual', 'Mensual') },
                 { v: 3, label: this.t('gastos.frecTrimestral', 'Trimestral') },
@@ -516,7 +516,7 @@ class TransactionManager {
             input = document.createElement('input');
             input.type = 'text';
             input.value = value;
-            input.style.width = '100%';
+            input.classList.add('w-completo');
         }
 
         return input;

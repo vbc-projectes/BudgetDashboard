@@ -1,4 +1,4 @@
-<section id="impuestos" class="tab" style="display:block;">
+<section id="impuestos" class="tab">
   <h2 data-i18n="nav.impuestos">Administrar Impuestos</h2>
 
   <!-- Subpestañas -->
@@ -8,7 +8,7 @@
   </div>
 
   <!-- IMPUESTOS PUNTUALES -->
-  <div id="tabImpuestosPuntuales" class="subtab" style="display:block;">
+  <div id="tabImpuestosPuntuales" class="subtab">
     <h3 data-i18n="impuestos.puntualesTitulo">Impuestos Puntuales</h3>
     <div class="mb-8">
       <label class="switch">
@@ -39,7 +39,7 @@
             </div>
           </td>
           <td><select id="cat-impuesto-p"></select></td>
-          <td><input type="text" id="notas-impuesto-p" placeholder="Notas (opc.)" style="width:120px;"></td>
+          <td><input type="text" id="notas-impuesto-p" placeholder="Notas (opc.)" class="w-120"></td>
           <td><button id="btnAgregarImpuestoPuntual"><i class="fas fa-plus"></i></button></td>
         </tr>
       </thead>
@@ -49,7 +49,7 @@
   </div>
 
   <!-- IMPUESTOS MENSUALES -->
-  <div id="tabImpuestosMensuales" class="subtab display-none">
+  <div id="tabImpuestosMensuales" class="subtab" hidden>
     <h3 data-i18n="impuestos.mensualesTitulo">Impuestos Mensuales</h3>
     <div class="mb-8">
       <label class="switch">
@@ -88,7 +88,7 @@
             <input type="text" id="hasta-impuesto-m" data-i18n-placeholder="formularios.placeholderYYYYMM" maxlength="7"
               pattern="\\d{4}-\\d{2}" data-i18n-title="formularios.formatoYYYYMM" title="Formato: YYYY-MM">
           </td>
-          <td><input type="text" id="notas-impuesto-m" placeholder="Notas (opc.)" style="width:120px;"></td>
+          <td><input type="text" id="notas-impuesto-m" placeholder="Notas (opc.)" class="w-120"></td>
           <td><button id="btnAgregarImpuestoMensual"><i class="fas fa-plus"></i></button></td>
         </tr>
       </thead>

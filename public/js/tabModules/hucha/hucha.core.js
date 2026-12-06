@@ -50,7 +50,7 @@ async function initHucha() {
                     <td class="editable" data-field="concepto">${escHucha(item.concepto)}</td>
                     <td class="editable num" data-field="cantidad"><strong>${this.formatCurrency(item.cantidad)}</strong></td>
                     <td>
-                        <button class="editBtn btn-editar" title="${this.t('formularios.editar', 'Editar')}" style="margin-right:8px;">
+                        <button class="editBtn btn-editar mr-8" title="${this.t('formularios.editar', 'Editar')}">
                             <i class="fas fa-edit"></i>
                         </button>
                         <button data-id="${escHucha(item.id)}" class="delBtn btn-eliminar" title="${this.t('formularios.eliminar', 'Eliminar')}">
@@ -136,13 +136,13 @@ async function initHucha() {
             const oldCantidad = this.parseAmount(cantidadTd.textContent);
             
             // Convertir a inputs
-            conceptoTd.innerHTML = `<input type="text" value="${escHucha(oldConcepto)}" style="width:200px;">`;
-            cantidadTd.innerHTML = `€ <input type="number" step="0.01" value="${escHucha(oldCantidad)}" style="width:100px;">`;
+            conceptoTd.innerHTML = `<input type="text" value="${escHucha(oldConcepto)}" class="w-200">`;
+            cantidadTd.innerHTML = `€ <input type="number" step="0.01" value="${escHucha(oldCantidad)}" class="w-100">`;
             
             // Cambiar botones
             const actionsCell = tr.querySelector('td:last-child');
             actionsCell.innerHTML = `
-                <button class="saveBtn btn-success" title="${this.t('formularios.guardar', 'Guardar')}" style="margin-right:8px;">
+                <button class="saveBtn btn-success mr-8" title="${this.t('formularios.guardar', 'Guardar')}">
                     <i class="fas fa-check"></i>
                 </button>
                 <button class="cancelBtn btn-secondary" title="${this.t('formularios.cancelar', 'Cancelar')}">

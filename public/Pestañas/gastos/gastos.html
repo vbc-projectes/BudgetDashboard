@@ -1,4 +1,4 @@
-<section id="gastos" class="tab" style="display:block;">
+<section id="gastos" class="tab">
   <h2 data-i18n="nav.gastos">Administrar Gastos</h2>
 
   <!-- BOTONES SUBPESTAÑAS -->
@@ -40,10 +40,10 @@
           <td><input type="date" id="fechaGasto"></td>
           <td><input type="text" id="descGasto" data-i18n-placeholder="gastos.descripcion"></td>
           <td>
-            <div class="input-euro flex-gap-8">
+            <div class="input-euro fila">
               <span>€</span>
               <input type="number" id="montoGasto" step="0.01" data-i18n-placeholder="formularios.placeholderMonto"
-                style="width:100px;">
+                class="w-100">
             </div>
             <div class="fraccionar-gasto-control" id="fraccionarGastoControl">
               <label class="fraccionar-gasto-toggle" for="fraccionarGasto">
@@ -53,7 +53,7 @@
                   <span data-i18n="gastos.fraccionar">Fraccionar</span>
                 </span>
               </label>
-              <div class="fraccionar-gasto-parts is-hidden" id="partesGastoWrap">
+              <div class="fraccionar-gasto-parts" hidden id="partesGastoWrap">
                 <span class="fraccionar-gasto-multiplier">x</span>
                 <input type="number" id="partesGasto" min="2" value="2"
                   data-i18n-placeholder="formularios.placeholderNumeroPartes" class="fraccionar-gasto-input"
@@ -62,7 +62,7 @@
             </div>
           </td>
           <td><select id="categoriaGasto"></select></td>
-          <td><input type="text" id="notasGasto" placeholder="Notas (opc.)" style="width:120px;"></td>
+          <td><input type="text" id="notasGasto" placeholder="Notas (opc.)" class="w-120"></td>
           <td><button id="btnAgregarGastoPuntual"><i class="fas fa-plus"></i></button></td>
         </tr>
       </thead>
@@ -72,7 +72,7 @@
   </div>
 
   <!-- GASTOS MENSUALES -->
-  <div id="tabGastosMensuales" class="subtab display-none">
+  <div id="tabGastosMensuales" class="subtab" hidden>
     <h3 data-i18n="gastos.mensuales">Gastos Mensuales</h3>
     <div class="mb-8">
       <label class="switch">
@@ -106,7 +106,7 @@
               pattern="\\d{4}-\\d{2}" data-i18n-title="formularios.formatoYYYYMM" title="Formato: YYYY-MM">
           </td>
           <td>
-            <select id="frecuenciaMensual" style="width:100%;">
+            <select id="frecuenciaMensual" class="w-completo">
               <option value="1" data-i18n="gastos.frecMensual">Mensual</option>
               <option value="3" data-i18n="gastos.frecTrimestral">Trimestral</option>
               <option value="6" data-i18n="gastos.frecSemestral">Semestral</option>
@@ -122,11 +122,11 @@
           </td>
           <td>
             <input type="number" id="ipcMensual" step="0.01" min="0" data-i18n-placeholder="gastos.ipcPlaceholder"
-              style="width:70px;">
+              class="w-70">
           </td>
           <td>—</td>
           <td><select id="categoriaMensual"></select></td>
-          <td><input type="text" id="notasMensual" placeholder="Notas (opc.)" style="width:120px;"></td>
+          <td><input type="text" id="notasMensual" placeholder="Notas (opc.)" class="w-120"></td>
           <td><button id="btnAgregarMensual"><i class="fas fa-plus"></i></button></td>
         </tr>
       </thead>
@@ -136,7 +136,7 @@
   </div>
 
   <!-- GASTOS REALES -->
-  <div id="tabGastosReales" class="subtab display-none">
+  <div id="tabGastosReales" class="subtab" hidden>
     <h3 data-i18n="dashboard.gastosReales">Gastos Reales</h3>
     <div class="mb-8">
       <label class="switch">
@@ -160,10 +160,10 @@
           <td><input type="date" id="fechaGastoReal"></td>
           <td><input type="text" id="descGastoReal" data-i18n-placeholder="gastos.descripcion"></td>
           <td>
-            <div class="input-euro flex-gap-8">
+            <div class="input-euro fila">
               <span>€</span>
               <input type="number" id="montoGastoReal" step="0.01" data-i18n-placeholder="formularios.placeholderMonto"
-                style="width:100px;">
+                class="w-100">
             </div>
           </td>
           <td><select id="categoriaGastoReal"></select></td>
@@ -177,7 +177,7 @@
 
 
   <!-- CALENDARIO DE GASTOS -->
-  <div id="tabGastosCalendario" class="subtab display-none">
+  <div id="tabGastosCalendario" class="subtab" hidden>
     <div class="gcal-wrapper">
 
       <!-- Cabecera navegación -->

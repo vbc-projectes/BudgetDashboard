@@ -227,86 +227,49 @@ function initIngresos() {
     document.querySelectorAll('body > #modalCRConfig').forEach(m => m.remove());
     const modalCRConfig = document.getElementById('modalCRConfig');
     window.__tabCleanup = () => modalCRConfig?.remove();
-    document.getElementById('modalCRConfigClose')?.addEventListener('click', () => {
-        modalCRConfig.style.display = 'none';
-        _crConfigId = null;
-    });
-    modalCRConfig?.addEventListener('click', e => {
-        if (e.target === modalCRConfig) { modalCRConfig.style.display = 'none'; _crConfigId = null; }
-    });
+    // El ✕ ([data-cerrar-modal]) y el clic fuera los gestiona UI.abrirModal
 
     // Formatea moneda sin conversión (usar la utilidad global si está disponible)
     function _fmtCR(v) {
         return window.formatCurrency(v, { convert: false });
     }
 
-    // Renderiza la tabla de aportaciones dentro del modal
+    // Las tres tablas del modal (aportaciones, ajustes, tipos): las celdas de
+    // cada elemento y, al final, su botón de borrar
+    function renderTablaCR(tbodyId, lista, { columnas, vacio, claseBorrar, celdas }) {
+        const tbody = document.getElementById(tbodyId);
+        if (!tbody) return;
+        if (!lista.length) {
+            tbody.innerHTML = window.UI.filaVacia(columnas, vacio);
+            return;
+        }
+        tbody.innerHTML = lista.map(item => '<tr>' + celdas(item).join('') +
+            `<td class="text-center"><button data-id="${item.id}" class="${claseBorrar} btn-eliminar" title="Eliminar"><i class="fas fa-trash"></i></button></td></tr>`
+        ).join('');
+    }
+
     function renderCRAportaciones(lista) {
-        const tbody = document.getElementById('tbodyCRAportaciones');
-        if (!tbody) return;
-        tbody.innerHTML = '';
-        if (!lista.length) {
-            tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#aaa;padding:10px;font-size:12px;">Sin cambios registrados</td></tr>';
-            return;
-        }
-        lista.forEach(ap => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td style="padding:4px 8px;">${window.TabTextUtils.escapeHtml(ap.desde)}</td>
-                <td style="padding:4px 8px;text-align:right;"><strong>${_fmtCR(ap.cantidad)}</strong></td>
-                <td style="padding:4px 8px;text-align:center;">
-                    <button data-id="${ap.id}" class="btn-del-aportacion btn-eliminar" title="Eliminar" style="padding:2px 7px;">
-                        <i class="fas fa-trash"></i>
-                    </button>
-                </td>`;
-            tbody.appendChild(tr);
+        renderTablaCR('tbodyCRAportaciones', lista, {
+            columnas: 3, vacio: 'Sin cambios registrados', claseBorrar: 'btn-del-aportacion',
+            celdas: ap => [`<td>${window.TabTextUtils.escapeHtml(ap.desde)}</td>`, `<td class="num"><strong>${_fmtCR(ap.cantidad)}</strong></td>`]
         });
     }
 
-    // Renderiza la tabla de ajustes dentro del modal
     function renderCRAjustes(lista) {
-        const tbody = document.getElementById('tbodyCRAjustes');
-        if (!tbody) return;
-        tbody.innerHTML = '';
-        if (!lista.length) {
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#aaa;padding:10px;font-size:12px;">Sin ajustes registrados</td></tr>';
-            return;
-        }
-        lista.forEach(aj => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td style="padding:4px 8px;">${window.TabTextUtils.escapeHtml(aj.fecha)}</td>
-                <td style="padding:4px 8px;text-align:right;"><strong>${_fmtCR(aj.saldo)}</strong></td>
-                <td style="padding:4px 8px;color:#666;">${window.TabTextUtils.escapeHtml(aj.descripcion || '')}</td>
-                <td style="padding:4px 8px;text-align:center;">
-                    <button data-id="${aj.id}" class="btn-del-ajuste btn-eliminar" title="Eliminar" style="padding:2px 7px;">
-                        <i class="fas fa-trash"></i>
-                    </button>
-                </td>`;
-            tbody.appendChild(tr);
+        renderTablaCR('tbodyCRAjustes', lista, {
+            columnas: 4, vacio: 'Sin ajustes registrados', claseBorrar: 'btn-del-ajuste',
+            celdas: aj => [
+                `<td>${window.TabTextUtils.escapeHtml(aj.fecha)}</td>`,
+                `<td class="num"><strong>${_fmtCR(aj.saldo)}</strong></td>`,
+                `<td class="text-muted">${window.TabTextUtils.escapeHtml(aj.descripcion || '')}</td>`
+            ]
         });
     }
 
-    // Renderiza la tabla de tipos de interés dentro del modal
     function renderCRTipos(lista) {
-        const tbody = document.getElementById('tbodyCRTipos');
-        if (!tbody) return;
-        tbody.innerHTML = '';
-        if (!lista.length) {
-            tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#aaa;padding:10px;font-size:12px;">Sin cambios registrados</td></tr>';
-            return;
-        }
-        lista.forEach(t => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td style="padding:4px 8px;">${window.TabTextUtils.escapeHtml(t.desde)}</td>
-                <td style="padding:4px 8px;text-align:right;"><strong>${parseFloat(t.interes).toFixed(2)}%</strong></td>
-                <td style="padding:4px 8px;text-align:center;">
-                    <button data-id="${t.id}" class="btn-del-tipo btn-eliminar" title="Eliminar" style="padding:2px 7px;">
-                        <i class="fas fa-trash"></i>
-                    </button>
-                </td>`;
-            tbody.appendChild(tr);
+        renderTablaCR('tbodyCRTipos', lista, {
+            columnas: 3, vacio: 'Sin cambios registrados', claseBorrar: 'btn-del-tipo',
+            celdas: t => [`<td>${window.TabTextUtils.escapeHtml(t.desde)}</td>`, `<td class="num"><strong>${parseFloat(t.interes).toFixed(2)}%</strong></td>`]
         });
     }
 
@@ -336,7 +299,7 @@ function initIngresos() {
         if (modalCRConfig.parentElement !== document.body) {
             document.body.appendChild(modalCRConfig);
         }
-        modalCRConfig.style.display = 'flex';
+        window.UI.abrirModal(modalCRConfig);
     }
 
     // Añadir aportación variable

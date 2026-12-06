@@ -163,7 +163,7 @@
         for (const [key, id] of Object.entries(secciones)) {
             const el = document.getElementById(id);
             if (!el) continue;
-            const isVisible = el.style.display !== 'none' && getComputedStyle(el).display !== 'none';
+            const isVisible = !el.hidden && getComputedStyle(el).display !== 'none';
             if (isVisible) return key;
         }
 
@@ -205,15 +205,15 @@
         if (!fileProgress || !progressFill || !progressText) return;
 
         const clamped = Math.max(0, Math.min(100, Number(porcentaje) || 0));
-        fileProgress.style.display = 'block';
-        progressFill.style.width = `${clamped}%`;
+        fileProgress.hidden = false;
+        progressFill.dataset.ancho = clamped;
         progressText.textContent = texto ? `${texto} (${clamped.toFixed(0)}%)` : `${clamped.toFixed(0)}%`;
     }
 
     function alternarLoadingAnalisis(visible) {
         const loading = document.getElementById('analisisLoading');
         if (!loading) return;
-        loading.style.display = visible ? 'block' : 'none';
+        loading.hidden = !visible;
     }
 
     function actualizarKpisAnalisis(datos = []) {
@@ -262,7 +262,7 @@
             });
         }
 
-        panel.style.display = 'block';
+        panel.hidden = false;
     }
 
     function obtenerRangoFechasDesdeRaw() {
@@ -785,7 +785,7 @@
 
         if (!esExcel && !esCSV) {
             showAlert(traducir('importacion.errorArchivoFormato'), 'error');
-            document.getElementById('fileProgress').style.display = 'none';
+            document.getElementById('fileProgress').hidden = true;
             return;
         }
 
@@ -811,7 +811,7 @@
                 } catch (err) {
                     console.warn('[importacion]', err);
                     showAlert(traducir('importacion.errorXlsxNoEstaCargado'));
-                    document.getElementById('fileProgress').style.display = 'none';
+                    document.getElementById('fileProgress').hidden = true;
                     return;
                 }
                 const workbook = XLSX.read(data, { type: 'array' });
@@ -828,7 +828,7 @@
             } catch (error) {
                 console.error('Error al leer Excel:', error);
                 showAlert(traducir('importacion.errorExcelInvalido'));
-                document.getElementById('fileProgress').style.display = 'none';
+                document.getElementById('fileProgress').hidden = true;
             }
         };
         reader.readAsArrayBuffer(file);
@@ -844,7 +844,7 @@
             
                 if (lineas.length < 2) {
                     showAlert(traducir('importacion.errorCSVInvalido', 'El archivo CSV no tiene datos válidos.'));
-                    document.getElementById('fileProgress').style.display = 'none';
+                    document.getElementById('fileProgress').hidden = true;
                     return;
                 }
 
@@ -900,7 +900,7 @@
 
                 if (jsonData.length === 0) {
                     showAlert(traducir('importacion.errorCSVSinDatos', 'El archivo CSV no contiene datos válidos.'));
-                    document.getElementById('fileProgress').style.display = 'none';
+                    document.getElementById('fileProgress').hidden = true;
                     return;
                 }
 
@@ -914,7 +914,7 @@
             } catch (error) {
                 console.error('❌ Error al leer CSV:', error);
                 showAlert(traducir('importacion.errorCSVProcesar', 'Error al procesar el archivo CSV') + ': ' + error.message);
-                document.getElementById('fileProgress').style.display = 'none';
+                document.getElementById('fileProgress').hidden = true;
             }
         };
         reader.readAsText(file);
@@ -1753,36 +1753,36 @@
         const seleccionConceptosSection = document.getElementById('seleccionConceptosSection');
         const seleccionCategoriasSection = document.getElementById('seleccionCategoriasSection');
     
-        if (uploadSection) uploadSection.style.display = 'none';
-        if (mapeoSection) mapeoSection.style.display = 'none';
-        if (analisisSection) analisisSection.style.display = 'none';
-        if (archivosSection) archivosSection.style.display = 'none';
-        if (seleccionConceptosSection) seleccionConceptosSection.style.display = 'none';
-        if (seleccionCategoriasSection) seleccionCategoriasSection.style.display = 'none';
+        if (uploadSection) uploadSection.hidden = true;
+        if (mapeoSection) mapeoSection.hidden = true;
+        if (analisisSection) analisisSection.hidden = true;
+        if (archivosSection) archivosSection.hidden = true;
+        if (seleccionConceptosSection) seleccionConceptosSection.hidden = true;
+        if (seleccionCategoriasSection) seleccionCategoriasSection.hidden = true;
 
         // Mostrar la sección solicitada
         switch(seccion) {
             case 'upload':
-                if (uploadSection) uploadSection.style.display = 'block';
+                if (uploadSection) uploadSection.hidden = false;
                 break;
             case 'mapeo':
-                if (mapeoSection) mapeoSection.style.display = 'block';
+                if (mapeoSection) mapeoSection.hidden = false;
                 break;
             case 'seleccionConceptos':
-                if (seleccionConceptosSection) seleccionConceptosSection.style.display = 'block';
+                if (seleccionConceptosSection) seleccionConceptosSection.hidden = false;
                 break;
             case 'seleccionCategorias':
-                if (seleccionCategoriasSection) seleccionCategoriasSection.style.display = 'block';
+                if (seleccionCategoriasSection) seleccionCategoriasSection.hidden = false;
                 break;
             case 'analisis':
-                if (analisisSection) analisisSection.style.display = 'block';
+                if (analisisSection) analisisSection.hidden = false;
                 // Asegurar que los canvas están visibles
                 setTimeout(() => {
                     window.dispatchEvent(new Event('resize'));
                 }, 100);
                 break;
             case 'archivos':
-                if (archivosSection) archivosSection.style.display = 'block';
+                if (archivosSection) archivosSection.hidden = false;
                 break;
         }
     
@@ -1814,7 +1814,7 @@
     
         document.getElementById('fileInput').value = '';
         const validacion = document.getElementById('validacionMapeo');
-        if (validacion) validacion.style.display = 'none';
+        if (validacion) validacion.hidden = true;
         actualizarWizard('upload');
         console.debug('✅ Importación reseteada');
     }

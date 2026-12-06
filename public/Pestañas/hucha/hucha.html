@@ -1,4 +1,4 @@
-<section id="hucha" class="tab hucha-tab" style="display:block;">
+<section id="hucha" class="tab hucha-tab">
   <h2 data-i18n="nav.hucha">Hucha Real</h2>
 
   <!-- BOTONES SUBPESTAÑAS -->
@@ -25,9 +25,9 @@
           <tr class="insert-row">
             <td><input type="text" id="conceptoHucha" data-i18n-placeholder="hucha.placeholderConcepto"></td>
             <td>
-              <div class="input-euro flex-gap-8">
+              <div class="input-euro fila">
                 <span>€</span>
-                <input type="number" id="cantidadHucha" step="0.01" data-i18n-placeholder="formularios.placeholderMonto" style="width:100px;">
+                <input type="number" id="cantidadHucha" step="0.01" data-i18n-placeholder="formularios.placeholderMonto" class="w-100">
               </div>
             </td>
             <td><button id="btnAgregarHucha"><i class="fas fa-plus"></i></button></td>
@@ -39,7 +39,7 @@
   </div>
 
   <!-- ===== SUB-HUCHAS ===== -->
-  <div id="tabSubHuchas" class="subtab display-none">
+  <div id="tabSubHuchas" class="subtab" hidden>
     <h3 data-i18n="subHucha.titulo">Huchas Secundarias</h3>
     <div class="table-container">
       <table id="tablaSubHuchas">
@@ -57,21 +57,21 @@
           </tr>
           <tr class="insert-row">
             <td>
-              <div style="display:flex;align-items:center;gap:4px;">
-                <input type="text" id="subHuchaIcono" maxlength="4" placeholder="🏠" style="width:36px;text-align:center;padding:4px;" title="Icono (emoji)">
-                <input type="text" id="subHuchaNombre" data-i18n-placeholder="subHucha.placeholderNombre" style="flex:1;">
+              <div class="fila fila--estrecha">
+                <input type="text" id="subHuchaIcono" maxlength="4" placeholder="🏠" class="entrada-icono" title="Icono (emoji)">
+                <input type="text" id="subHuchaNombre" data-i18n-placeholder="subHucha.placeholderNombre" class="crece">
               </div>
             </td>
             <td>
-              <div class="input-euro flex-gap-8">
+              <div class="input-euro fila">
                 <span>€</span>
-                <input type="number" id="subHuchaInicial" step="0.01" value="0" style="width:90px;">
+                <input type="number" id="subHuchaInicial" step="0.01" value="0" class="w-90">
               </div>
             </td>
             <td>
-              <div class="input-euro flex-gap-8">
+              <div class="input-euro fila">
                 <span>€</span>
-                <input type="number" id="subHuchaMensual" step="0.01" value="0" style="width:90px;">
+                <input type="number" id="subHuchaMensual" step="0.01" value="0" class="w-90">
               </div>
             </td>
             <td>
@@ -84,9 +84,9 @@
             </td>
             <td>—</td>
             <td>
-              <input type="number" id="subHuchaObjetivo" step="0.01" min="0" placeholder="Objetivo €" style="width:90px;">
-              <input type="text" id="subHuchaFechaObj" maxlength="7" placeholder="YYYY-MM" style="width:80px;margin-top:2px;" title="Fecha objetivo YYYY-MM">
-              <input type="color" id="subHuchaColor" value="#4f8ef7" style="width:30px;height:28px;padding:2px;border:none;cursor:pointer;" title="Color">
+              <input type="number" id="subHuchaObjetivo" step="0.01" min="0" placeholder="Objetivo €" class="w-90">
+              <input type="text" id="subHuchaFechaObj" maxlength="7" placeholder="YYYY-MM" class="w-80" title="Fecha objetivo YYYY-MM">
+              <input type="color" id="subHuchaColor" value="#4f8ef7" class="selector-color" title="Color">
             </td>
             <td>—</td>
             <td><button id="btnAgregarSubHucha"><i class="fas fa-plus"></i></button></td>
@@ -98,7 +98,7 @@
   </div>
 
   <!-- ===== APORTACIONES PUNTUALES ===== -->
-  <div id="tabSubHuchaPuntuales" class="subtab display-none">
+  <div id="tabSubHuchaPuntuales" class="subtab" hidden>
     <h3 data-i18n="subHucha.aportacionesPuntuales">Aportaciones Puntuales</h3>
     <div class="table-container">
       <table id="tablaSubHuchaPuntuales">
@@ -115,9 +115,9 @@
             <td><input type="date" id="subHuchaPuntualFecha"></td>
             <td><input type="text" id="subHuchaPuntualDesc" data-i18n-placeholder="formularios.descripcion"></td>
             <td>
-              <div class="input-euro flex-gap-8">
+              <div class="input-euro fila">
                 <span>€</span>
-                <input type="number" id="subHuchaPuntualMonto" step="0.01" style="width:100px;">
+                <input type="number" id="subHuchaPuntualMonto" step="0.01" class="w-100">
               </div>
             </td>
             <td><button id="btnAgregarSubHuchaPuntual"><i class="fas fa-plus"></i></button></td>

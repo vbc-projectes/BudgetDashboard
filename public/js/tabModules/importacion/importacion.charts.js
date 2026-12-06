@@ -1,6 +1,12 @@
 (function initImportacionCharts(global) {
     if (global.ImportacionCharts) return;
 
+    // Serie de barras con el color de un token (Chart.js no lee var())
+    function serieBarras(label, data, token) {
+        const color = global.UI.token(token);
+        return { label, data, backgroundColor: global.UI.conAlfa(color, 0.7), borderColor: color, borderWidth: 1 };
+    }
+
     function actualizarKpisAnalisis(datos) {
         const kpiIngresos = document.getElementById('kpiImportacionIngresos');
         const kpiGastos = document.getElementById('kpiImportacionGastos');
@@ -52,8 +58,8 @@
                 data: {
                     labels,
                     datasets: [
-                        { label: 'Gastos', data: datosGasto, backgroundColor: 'rgba(255, 99, 132, 0.7)', borderColor: 'rgb(255, 99, 132)', borderWidth: 1 },
-                        { label: 'Ingresos', data: datosIngreso, backgroundColor: 'rgba(75, 192, 75, 0.7)', borderColor: 'rgb(75, 192, 75)', borderWidth: 1 }
+                        serieBarras('Gastos', datosGasto, '--danger'),
+                        serieBarras('Ingresos', datosIngreso, '--success')
                     ]
                 },
                 options: {
@@ -123,10 +129,10 @@
         try {
             const chartBox = document.querySelector('[data-i18n="importacion.evolucionSaldo"]')?.closest('.chart-box');
             if (!columnasSaldo) {
-                if (chartBox) chartBox.style.display = 'none';
+                if (chartBox) chartBox.hidden = true;
                 return;
             }
-            if (chartBox) chartBox.style.display = 'block';
+            if (chartBox) chartBox.hidden = false;
 
             const chartCtx = document.getElementById('chartEvolucionSaldo')?.getContext('2d');
             if (!chartCtx) return;
@@ -154,8 +160,8 @@
                     datasets: [{
                         label: 'Saldo',
                         data: saldos,
-                        borderColor: 'rgb(75, 150, 192)',
-                        backgroundColor: 'rgba(75, 150, 192, 0.1)',
+                        borderColor: window.UI.token('--info'),
+                        backgroundColor: window.UI.conAlfa(window.UI.token('--info'), 0.1),
                         borderWidth: 2,
                         fill: true,
                         tension: 0.1
@@ -202,8 +208,8 @@
                 data: {
                     labels: meses.map(m => new Date(m).toLocaleDateString('es-ES', { year: 'numeric', month: 'long' })),
                     datasets: [
-                        { label: 'Gastos', data: datosGastos, backgroundColor: 'rgba(255, 99, 132, 0.7)', borderColor: 'rgb(255, 99, 132)', borderWidth: 1 },
-                        { label: 'Ingresos', data: datosIngresos, backgroundColor: 'rgba(75, 192, 75, 0.7)', borderColor: 'rgb(75, 192, 75)', borderWidth: 1 }
+                        serieBarras('Gastos', datosGastos, '--danger'),
+                        serieBarras('Ingresos', datosIngresos, '--success')
                     ]
                 },
                 options: {

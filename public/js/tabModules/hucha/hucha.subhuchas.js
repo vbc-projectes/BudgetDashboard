@@ -15,6 +15,8 @@
         const fmt = (monto) => global.formatCurrency(monto, { convert: false });
         // SEG-05: nombre, icono, descripción y fechas vienen del usuario.
         const esc = (v) => global.TabTextUtils.escapeHtml(v);
+        // Color de una sub-hucha sin color propio: el inicial del selector de alta (hucha.html)
+        const colorSubHuchaDefecto = () => document.getElementById('subHuchaColor')?.defaultValue || '';
 
         const now = new Date();
         const mesActual = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -88,30 +90,26 @@
                     // Progress bar cell
                     let progresoHtml = '—';
                     if (pct !== null) {
-                        const barColor = pct >= 100 ? 'var(--success,#22c55e)'
-                                       : pct >= 75  ? 'var(--primary,#16a34a)'
-                                       : pct >= 50  ? 'var(--warning,#eab308)'
-                                       :              'var(--text-tertiary,#64748b)';
+                        // Completa, casi (≥75 %, color del tema), a medias, lejos
+                        const tono = pct >= 100 ? 'exito' : pct >= 75 ? '' : pct >= 50 ? 'aviso' : 'apagado';
                         const eta = calcularETA(sh, saldo, objetivo);
-                        progresoHtml = `<div style="min-width:80px;">
-                            <div style="background:var(--border-light,#e2e8f0);border-radius:4px;height:7px;overflow:hidden;margin-bottom:2px;">
-                                <div style="height:7px;border-radius:4px;background:${barColor};width:${pct.toFixed(1)}%;transition:width 0.3s;"></div>
-                            </div>
-                            <span style="font-size:0.78rem;color:${barColor};font-weight:600;">${pct.toFixed(1)}%</span>
-                            ${eta ? `<span style="font-size:0.72rem;color:var(--text-secondary,#475569);display:block;">Est: ${eta}</span>` : ''}
+                        progresoHtml = `<div class="subhucha-progreso${tono ? ' tono-' + tono : ''}">
+                            ${window.UI.progreso(pct, { tono })}
+                            <span class="subhucha-pct">${pct.toFixed(1)}%</span>
+                            ${eta ? `<span class="subdato">Est: ${eta}</span>` : ''}
                         </div>`;
                         checkMilestone(sh.id, pct);
                     }
 
                     const objetivoHtml = objetivo
-                        ? `<span style="font-size:0.85rem;">${fmt(objetivo)}</span>${sh.fecha_objetivo ? `<br><span style="font-size:0.72rem;color:var(--text-secondary,#475569);">${esc(sh.fecha_objetivo)}</span>` : ''}`
+                        ? `<span class="subhucha-objetivo">${fmt(objetivo)}</span>${sh.fecha_objetivo ? `<span class="subdato">${esc(sh.fecha_objetivo)}</span>` : ''}`
                         : '—';
 
                     const tr = document.createElement('tr');
-                    if (sh.color) tr.style.borderLeft = `3px solid ${sh.color}`;
+                    if (sh.color) { tr.classList.add('fila-con-color'); tr.dataset.color = sh.color; }
                     tr.dataset.id = sh.id;
                     tr.innerHTML = `
-                        <td class="editable" data-field="nombre">${icono ? `<span style="margin-right:4px;">${esc(icono)}</span>` : ''}${esc(sh.nombre)}</td>
+                        <td class="editable" data-field="nombre">${icono ? `<span class="subhucha-icono">${esc(icono)}</span>` : ''}${esc(sh.nombre)}</td>
                         <td class="editable" data-field="aportacion_inicial"><strong>${fmt(sh.aportacion_inicial)}</strong></td>
                         <td class="editable" data-field="aportacion_mensual"><strong>${fmt(sh.aportacion_mensual)}</strong></td>
                         <td class="editable" data-field="desde">${esc(sh.desde)}</td>
@@ -120,7 +118,7 @@
                         <td class="editable" data-field="objetivo">${objetivoHtml}</td>
                         <td>${progresoHtml}</td>
                         <td>
-                            <button class="editSubHuchaBtn btn-editar" title="${t('formularios.editar', 'Editar')}" style="margin-right:8px;">
+                            <button class="editSubHuchaBtn btn-editar mr-8" title="${t('formularios.editar', 'Editar')}">
                                 <i class="fas fa-edit"></i>
                             </button>
                             <button data-id="${sh.id}" class="delSubHuchaBtn btn-eliminar" title="${t('formularios.eliminar', 'Eliminar')}">
@@ -196,16 +194,16 @@
                     const sh = huchas.find(h => String(h.id) === String(id));
                     if (!sh) return;
 
-                    tr.querySelector('[data-field="nombre"]').innerHTML = `<input type="text" value="${esc(sh.nombre)}" style="width:120px;">`;
-                    tr.querySelector('[data-field="aportacion_inicial"]').innerHTML = `€ <input type="number" step="0.01" value="${esc(sh.aportacion_inicial)}" style="width:80px;">`;
-                    tr.querySelector('[data-field="aportacion_mensual"]').innerHTML = `€ <input type="number" step="0.01" value="${esc(sh.aportacion_mensual)}" style="width:80px;">`;
+                    tr.querySelector('[data-field="nombre"]').innerHTML = `<input type="text" value="${esc(sh.nombre)}" class="w-120">`;
+                    tr.querySelector('[data-field="aportacion_inicial"]').innerHTML = `€ <input type="number" step="0.01" value="${esc(sh.aportacion_inicial)}" class="w-80">`;
+                    tr.querySelector('[data-field="aportacion_mensual"]').innerHTML = `€ <input type="number" step="0.01" value="${esc(sh.aportacion_mensual)}" class="w-80">`;
                     tr.querySelector('[data-field="desde"]').innerHTML = `<input type="text" value="${esc(sh.desde)}" maxlength="7" pattern="\\d{4}-\\d{2}" title="Formato: YYYY-MM">`;
                     tr.querySelector('[data-field="hasta"]').innerHTML = `<input type="text" value="${esc(sh.hasta)}" maxlength="7" pattern="\\d{4}-\\d{2}" title="Formato: YYYY-MM">`;
-                    tr.querySelector('[data-field="objetivo"]').innerHTML = `<input type="number" step="0.01" min="0" value="${esc(sh.objetivo || '')}" placeholder="Objetivo €" style="width:80px;"><br><input type="text" value="${esc(sh.fecha_objetivo || '')}" maxlength="7" placeholder="YYYY-MM" style="width:76px;margin-top:2px;"><br><input type="color" value="${esc(sh.color || '#4f8ef7')}" style="width:30px;height:24px;margin-top:2px;"> <input type="text" value="${esc(sh.icono || '')}" maxlength="4" placeholder="🏠" style="width:36px;text-align:center;">`;
+                    tr.querySelector('[data-field="objetivo"]').innerHTML = `<input type="number" step="0.01" min="0" value="${esc(sh.objetivo || '')}" placeholder="Objetivo €" class="w-80"><br><input type="text" value="${esc(sh.fecha_objetivo || '')}" maxlength="7" placeholder="YYYY-MM" class="w-80 mt-2"><br><input type="color" value="${esc(sh.color || colorSubHuchaDefecto())}" class="selector-color mt-2"> <input type="text" value="${esc(sh.icono || '')}" maxlength="4" placeholder="🏠" class="entrada-icono">`;
 
                     const actions = tr.querySelector('td:last-child');
                     actions.innerHTML = `
-                        <button class="saveSubHuchaBtn btn-success" style="margin-right:8px;"><i class="fas fa-check"></i></button>
+                        <button class="saveSubHuchaBtn btn-success mr-8"><i class="fas fa-check"></i></button>
                         <button class="cancelSubHuchaBtn btn-secondary"><i class="fas fa-times"></i></button>
                     `;
                     actions.querySelector('.saveSubHuchaBtn').onclick = async () => {

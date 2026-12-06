@@ -1,4 +1,4 @@
-<section id="ingresos" class="tab" style="display:block;">
+<section id="ingresos" class="tab">
   <h2 data-i18n="nav.ingresos">Administrar Ingresos</h2>
 
   <!-- Subpestañas -->
@@ -12,7 +12,7 @@
   </div>
 
   <!-- INGRESOS PUNTUALES -->
-  <div id="ingresosPuntuales" class="subtab" style="display:block;">
+  <div id="ingresosPuntuales" class="subtab">
     <h3 data-i18n="ingresos.puntuales">Ingresos Puntuales</h3>
     <div class="mb-8">
       <label class="switch">
@@ -51,7 +51,7 @@
             </div>
           </td>
           <td><select id="categoriaIngresoPuntual"></select></td>
-          <td><input type="text" id="notasIngresoPuntual" placeholder="Notas (opc.)" style="width:120px;"></td>
+          <td><input type="text" id="notasIngresoPuntual" placeholder="Notas (opc.)" class="w-120"></td>
           <td><button id="btnAgregarIngresoPuntual"><i class="fas fa-plus"></i></button></td>
         </tr>
       </thead>
@@ -61,7 +61,7 @@
   </div>
 
   <!-- INGRESOS MENSUALES -->
-  <div id="ingresosMensuales" class="subtab display-none">
+  <div id="ingresosMensuales" class="subtab" hidden>
     <h3 data-i18n="ingresos.mensuales">Ingresos Mensuales</h3>
     <div class="mb-8">
       <label class="switch">
@@ -108,7 +108,7 @@
             </div>
           </td>
           <td><select id="categoriaIngresoMensual"></select></td>
-          <td><input type="text" id="notasIngresoMensual" placeholder="Notas (opc.)" style="width:120px;"></td>
+          <td><input type="text" id="notasIngresoMensual" placeholder="Notas (opc.)" class="w-120"></td>
           <td><button id="btnAgregarIngresoMensual"><i class="fas fa-plus"></i></button></td>
         </tr>
       </thead>
@@ -118,9 +118,9 @@
   </div>
 
   <!-- CUENTA REMUNERADA -->
-  <div id="cuentaRemunerada" class="subtab display-none">
+  <div id="cuentaRemunerada" class="subtab" hidden>
     <h3 data-i18n="ingresos.cuenta_remunerada">Cuenta Remunerada</h3>
-    <p style="font-size:12px;color:#888;margin-bottom:10px;">
+    <p class="nota">
       <i class="fas fa-info-circle"></i>
       Marca una cuenta como <strong>Vinculada a cartera</strong> para que sus fondos se descuenten al comprar acciones y se replenezcan al vender.
       El análisis detallado de saldo diario e interés dinámico está en <em>Inversiones → Cuenta Remunerada</em>.
@@ -187,8 +187,8 @@
             <td></td>
             <td></td>
             <td><select id="categoriaCuentaRemunerada"></select></td>
-            <td style="text-align:center;">
-              <label title="Vincular esta cuenta a la cartera de bolsa" style="cursor:pointer;">
+            <td class="text-center">
+              <label title="Vincular esta cuenta a la cartera de bolsa" class="cursor-mano">
                 <input type="checkbox" id="linkedBolsaCR">
               </label>
             </td>
@@ -202,7 +202,7 @@
 
 
   <!-- INGRESOS REALES -->
-  <div id="ingresosReales" class="subtab display-none">
+  <div id="ingresosReales" class="subtab" hidden>
     <h3 data-i18n="dashboard.ingresosReales">Ingresos Reales</h3>
     <div class="mb-8">
       <label class="switch">
@@ -243,15 +243,15 @@
 <!-- ═══════════════════════════════════════════════════════════════════
      MODAL: CONFIGURAR CUENTA REMUNERADA (aportaciones + ajustes)
 ════════════════════════════════════════════════════════════════════ -->
-<div id="modalCRConfig" class="modal-overlay" style="display:none;">
-  <div class="modal-content" style="max-width:640px;width:95%;padding:24px;max-height:calc(100vh - 80px);overflow-y:auto;box-sizing:border-box;">
+<div id="modalCRConfig" class="modal-overlay" hidden>
+  <div class="modal-content modal-content--medio">
 
     <!-- Header -->
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-      <h3 style="margin:0;font-size:16px;">
-        <i class="fas fa-cog" style="color:#6366f1;margin-right:8px;"></i>Configurar cuenta remunerada
+    <div class="cabecera-seccion">
+      <h3 class="modal-title titulo-con-icono">
+        <i class="fas fa-cog"></i>Configurar cuenta remunerada
       </h3>
-      <button id="modalCRConfigClose" style="padding:6px 12px;min-height:unset;font-size:13px;">
+      <button id="modalCRConfigClose" class="btn-secondary btn-cerrar" aria-label="Cerrar" data-cerrar-modal>
         <i class="fas fa-times"></i>
       </button>
     </div>
@@ -259,61 +259,61 @@
     <div>
 
     <!-- Sección 1: Cambios de aportación mensual -->
-    <section style="margin-bottom:28px;">
-      <h4 style="margin:0 0 10px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-tertiary,#64748b);border-bottom:1px solid var(--border,#e5e7eb);padding-bottom:6px;">
-        <i class="fas fa-calendar-alt" style="color:#6366f1;margin-right:6px;"></i>Cambios de aportación mensual
+    <section class="bloque">
+      <h4 class="rotulo-bloque">
+        <i class="fas fa-calendar-alt"></i>Cambios de aportación mensual
       </h4>
-      <p style="font-size:12px;color:#888;margin:0 0 10px;">
+      <p class="nota">
         Define a partir de qué fecha cambia la aportación mensual, sin modificar el registro base.
       </p>
-      <table style="width:100%;font-size:13px;border-collapse:collapse;margin-bottom:10px;">
+      <table class="tabla-compacta mb-10">
         <thead>
-          <tr style="color:var(--text-tertiary,#64748b);font-size:11px;text-transform:uppercase;">
-            <th style="text-align:left;padding:4px 8px;color:#ffffff;">Desde</th>
-            <th style="text-align:right;padding:4px 8px;color:#ffffff;">Importe mensual</th>
-            <th style="width:40px;"></th>
+          <tr>
+            <th>Desde</th>
+            <th class="num">Importe mensual</th>
+            <th class="w-40"></th>
           </tr>
         </thead>
         <tbody id="tbodyCRAportaciones">
-          <tr id="crAportacionesEmpty"><td colspan="3" style="text-align:center;color:#aaa;padding:10px;font-size:12px;">Sin cambios registrados</td></tr>
+          <tr id="crAportacionesEmpty"><td colspan="3" class="vacia">Sin cambios registrados</td></tr>
         </tbody>
       </table>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <input type="date" id="crAportDesde" style="flex:1;min-width:140px;font-size:13px;" title="Fecha desde la que aplica la nueva aportación">
-        <div class="input-euro" style="flex:1;min-width:110px;">
+      <div class="fila fila-alta">
+        <input type="date" id="crAportDesde" title="Fecha desde la que aplica la nueva aportación">
+        <div class="input-euro">
           <span>€</span>
-          <input type="number" id="crAportCantidad" step="0.01" min="0" placeholder="0.00" style="font-size:13px;">
+          <input type="number" id="crAportCantidad" step="0.01" min="0" placeholder="0.00">
         </div>
-        <button id="btnAddCRAportacion" style="white-space:nowrap;font-size:13px;">
+        <button id="btnAddCRAportacion">
           <i class="fas fa-plus"></i> Añadir
         </button>
       </div>
     </section>
 
     <!-- Sección 2: Historial tipos de interés -->
-    <section style="margin-bottom:28px;">
-      <h4 style="margin:0 0 10px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-tertiary,#64748b);border-bottom:1px solid var(--border,#e5e7eb);padding-bottom:6px;">
-        <i class="fas fa-percentage" style="color:#f59e0b;margin-right:6px;"></i>Historial tipos de interés
+    <section class="bloque">
+      <h4 class="rotulo-bloque">
+        <i class="fas fa-percentage"></i>Historial tipos de interés
       </h4>
-      <p style="font-size:12px;color:#888;margin:0 0 10px;">
+      <p class="nota">
         Registra cambios en el tipo de interés. El tipo vigente en cada fecha se usa para calcular los intereses.
       </p>
-      <table style="width:100%;font-size:13px;border-collapse:collapse;margin-bottom:10px;">
+      <table class="tabla-compacta mb-10">
         <thead>
-          <tr style="color:var(--text-tertiary,#64748b);font-size:11px;text-transform:uppercase;">
-            <th style="text-align:left;padding:4px 8px;color:#ffffff;">Desde</th>
-            <th style="text-align:right;padding:4px 8px;color:#ffffff;">Tipo (%)</th>
-            <th style="width:40px;"></th>
+          <tr>
+            <th>Desde</th>
+            <th class="num">Tipo (%)</th>
+            <th class="w-40"></th>
           </tr>
         </thead>
         <tbody id="tbodyCRTipos">
-          <tr id="crTiposEmpty"><td colspan="3" style="text-align:center;color:#aaa;padding:10px;font-size:12px;">Sin cambios registrados</td></tr>
+          <tr id="crTiposEmpty"><td colspan="3" class="vacia">Sin cambios registrados</td></tr>
         </tbody>
       </table>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <input type="text" id="crTipoDesde" maxlength="7" placeholder="YYYY-MM" style="flex:1;min-width:120px;font-size:13px;" title="Mes desde el que aplica este tipo">
-        <input type="number" id="crTipoInteres" step="0.01" min="0" max="100" placeholder="Tipo (%)" style="flex:1;min-width:100px;font-size:13px;">
-        <button id="btnAddCRTipo" style="white-space:nowrap;font-size:13px;">
+      <div class="fila fila-alta">
+        <input type="text" id="crTipoDesde" maxlength="7" placeholder="YYYY-MM" title="Mes desde el que aplica este tipo">
+        <input type="number" id="crTipoInteres" step="0.01" min="0" max="100" placeholder="Tipo (%)">
+        <button id="btnAddCRTipo">
           <i class="fas fa-plus"></i> Añadir
         </button>
       </div>
@@ -321,44 +321,44 @@
 
     <!-- Sección 3: Ajustes manuales de saldo -->
     <section>
-      <h4 style="margin:0 0 10px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-tertiary,#64748b);border-bottom:1px solid var(--border,#e5e7eb);padding-bottom:6px;">
-        <i class="fas fa-balance-scale" style="color:#10b981;margin-right:6px;"></i>Ajustes de saldo
+      <h4 class="rotulo-bloque">
+        <i class="fas fa-balance-scale"></i>Ajustes de saldo
       </h4>
-      <p style="font-size:12px;color:#888;margin:0 0 10px;">
+      <p class="nota">
         Fija el saldo real en una fecha concreta. El cálculo continúa desde ese valor corregido.
       </p>
-      <table style="width:100%;font-size:13px;border-collapse:collapse;margin-bottom:10px;">
+      <table class="tabla-compacta mb-10">
         <thead>
-          <tr style="color:var(--text-tertiary,#64748b);font-size:11px;text-transform:uppercase;">
-            <th style="text-align:left;padding:4px 8px;color:#ffffff;">Fecha</th>
-            <th style="text-align:right;padding:4px 8px;color:#ffffff;">Saldo</th>
-            <th style="text-align:left;padding:4px 8px;color:#ffffff;">Descripción</th>
-            <th style="width:40px;"></th>
+          <tr>
+            <th>Fecha</th>
+            <th class="num">Saldo</th>
+            <th>Descripción</th>
+            <th class="w-40"></th>
           </tr>
         </thead>
         <tbody id="tbodyCRAjustes">
-          <tr id="crAjustesEmpty"><td colspan="4" style="text-align:center;color:#aaa;padding:10px;font-size:12px;">Sin ajustes registrados</td></tr>
+          <tr id="crAjustesEmpty"><td colspan="4" class="vacia">Sin ajustes registrados</td></tr>
         </tbody>
       </table>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <input type="date" id="crAjusteFecha" style="flex:1;min-width:140px;font-size:13px;">
-        <div class="input-euro" style="flex:1;min-width:110px;">
+      <div class="fila fila-alta">
+        <input type="date" id="crAjusteFecha">
+        <div class="input-euro">
           <span>€</span>
-          <input type="number" id="crAjusteSaldo" step="0.01" placeholder="0.00" style="font-size:13px;">
+          <input type="number" id="crAjusteSaldo" step="0.01" placeholder="0.00">
         </div>
-        <input type="text" id="crAjusteDesc" placeholder="Descripción (opcional)" style="flex:2;min-width:160px;font-size:13px;">
-        <button id="btnAddCRAjuste" style="white-space:nowrap;font-size:13px;">
+        <input type="text" id="crAjusteDesc" placeholder="Descripción (opcional)" class="crece-2">
+        <button id="btnAddCRAjuste">
           <i class="fas fa-plus"></i> Añadir
         </button>
       </div>
     </section>
 
     <!-- Informe fiscal -->
-    <div style="border-top:1px solid var(--border,#e5e7eb);padding-top:16px;margin-top:4px;">
-      <button id="btnExportFiscalCR" class="btn-primary" style="font-size:0.82rem;min-height:unset;padding:7px 16px;">
+    <div class="fila pie-separado">
+      <button id="btnExportFiscalCR" class="btn-primary btn-con-icono">
         <i class="fas fa-file-csv"></i> Exportar informe fiscal
       </button>
-      <span style="font-size:0.75rem;color:var(--text-secondary,#475569);margin-left:10px;">Intereses brutos/netos agrupados por año fiscal</span>
+      <span class="nota nota--suelta">Intereses brutos/netos agrupados por año fiscal</span>
     </div>
 
     </div>
