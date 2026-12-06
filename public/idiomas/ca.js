@@ -556,3 +556,48 @@ TRADUCCIONES.ca = {
 
         // ===== BORSA =====
     };
+
+// ===== VERSIÓN MÓVIL (public/movil/) =====
+TRADUCCIONES.ca.movil = {
+    tituloPagina: 'Dashboard · Mòbil',
+    titulo: 'Versió mòbil',
+    explicacionAjustes: 'Una pantalla senzilla per apuntar despeses i ingressos des del mòbil.',
+    abrir: 'Obrir la versió mòbil',
+    sinRed: 'Sense connexió',
+    cambiarUsuario: 'Canviar d’usuari',
+    queVer: 'Què veure',
+    previsto: 'Previst',
+    real: 'Real',
+    ingresado: 'Ingressat',
+    gastado: 'Gastat',
+    ahorro: 'Estalvi',
+    gasto: 'Despesa',
+    ingreso: 'Ingrés',
+    ultimos: 'Últims moviments',
+    pistaDeslizar: 'Llisca cap a l’esquerra per esborrar',
+    sinMovimientos: 'Encara no hi ha moviments.',
+    versionCompleta: 'Versió completa →',
+    tipo: 'Tipus',
+    importe: 'Import',
+    categoria: 'Categoria',
+    fecha: 'Data',
+    hoy: 'Avui',
+    ayer: 'Ahir',
+    otraFecha: 'Una altra',
+    conceptoOpcional: 'Concepte (opcional)',
+    clase: 'Real o previst',
+    cancelar: 'Cancel·lar',
+    guardar: 'Desar',
+    pendiente: 'Pendent d’enviar',
+    borrado: 'Moviment esborrat',
+    deshacer: 'Desfer',
+    errorBorrar: 'No s’ha pogut esborrar. Comprova la connexió.',
+    sinCategorias: 'No hi ha categories d’aquest tipus. Crea-les a la versió completa.',
+    masCategorias: 'Més…',
+    guardadoSinRed: 'Sense connexió: s’enviarà quan torni la xarxa',
+    gastoGuardado: 'Despesa desada',
+    ingresoGuardado: 'Ingrés desat',
+    errorGuardar: 'No s’ha pogut desar',
+    colaEnviada: 'Enviats {n} apunts desats sense connexió',
+    errorUsuario: 'No s’ha pogut obrir el perfil'
+};

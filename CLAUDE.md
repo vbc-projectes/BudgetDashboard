@@ -65,6 +65,8 @@ public/                    ← Frontend (vanilla JS, no framework)
   styles/00-tokens.css     ← the only place with colours, sizes, shadows and z-index layers
   styles/05-componentes.css← reusable component classes
   libro/                   ← style book: every token and component, rendered live
+  movil/                   ← simplified mobile page (month summary, latest movements, add sheet, offline queue)
+  js/versionMovil.js       ← first script of index.html: on a phone (web only) jumps to movil/ unless the device chose the full version
   main.js                  ← Tab registry PESTANAS: { tabId: { init: () => init{Tab}() } }
   libs/                    ← Bundled third-party libs (no CDN; npm run vendor-libs)
   tabs/{tab}/              ← Everything of one tab: {tab}.html template, entry script and its modules
@@ -147,6 +149,10 @@ The CSP also has `style-src 'self'`, and `tests/estilos.test.js` enforces the UI
 - Every `var(--x)` must be declared.
 
 Before writing UI markup, look for the component in `public/styles/05-componentes.css` (layout `.fila` / `.pila` / `.cabecera-seccion` / `.pie-acciones` / `.kpis`, text `.rotulo` / `.nota` / `.subdato`, forms `.campo` / `.fila-alta` / `.w-*`, `.tabla-compacta`, `.grafico`, modal sizes) and in `window.UI` (`pildora`, `insignia`, `progreso`, `listaCategorias`, `leyenda`, `filaVacia`, `marcarSigno`, `abrirPanel`, `abrirModal` / `cerrarModal` with `[data-cerrar-modal]`, `estadoGrafico`). New components go there and get an example in the style book `public/libro/index.html` (`/libro/` in web mode), which loads the same stylesheets as `index.html` (tested).
+
+## Mobile version
+
+`public/movil/` is a separate page for phones, not a tab: header with the month, a Previsto/Real summary (`/ahorros-mes` or `/ahorros-mes-real`), two big buttons to add an expense or income, and the latest movements (`GET /movimientos/recientes`) with swipe-to-delete and undo. The add sheet chooses real (`/add/{tipo}_real`) or planned (`/add/{tipo}_puntual`) per entry. Without network, `ColaMovil` (`movil.cola.js`) keeps the POSTs in `UserStorage` and sends them in order when the connection returns. It reuses `apiConfig`, `users-window.js` (`initUserSelection({ alElegir, mostrarAlArrancar })`), `customModal.js` (`showToast(..., { accion })`) and the touch components (`.boton-grande`, `.segmentos`, `.chips`, `.importe-grande`, `.hoja`, `.movimientos`, `UI.deslizable`). `movil.css` holds only its layout. The page loads the same stylesheets, CSP and modal markup as `index.html` (`tests/estilos.test.js`), and `sw.js` precaches every script and stylesheet it loads in `MOVIL_SHELL` (`tests/serviceWorker.test.js`); a new `<script>` there must be added to that list. Texts live in the `movil` namespace of the six language files.
 
 ## Multi-user pattern
 

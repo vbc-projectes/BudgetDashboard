@@ -32,11 +32,41 @@ const APP_SHELL = [
     '/icons/apple-touch-icon.png',
 ];
 
+// La versión móvil se abre sin red con todo lo que carga (tests/serviceWorker.test.js
+// comprueba que esta lista sigue a public/movil/index.html).
+const MOVIL_SHELL = [
+    '/movil/index.html',
+    '/movil/movil.css',
+    '/movil/movil.cola.js',
+    '/movil/movil.js',
+    '/libs/fontawesome/css/all.min.css',
+    '/libs/fontawesome/webfonts/fa-solid-900.woff2',
+    '/idiomas/es.js',
+    '/idiomas/en.js',
+    '/idiomas/pt.js',
+    '/idiomas/fr.js',
+    '/idiomas/eu.js',
+    '/idiomas/ca.js',
+    '/idiomas/idiomas.js',
+    '/Temas/temas.js',
+    '/js/apiConfig.js',
+    '/js/customModal.js',
+    '/js/ui/componentes.js',
+    '/js/userStorage.js',
+    '/js/versionMovil.js',
+    '/js/shared/fechas.js',
+    '/js/shared/importes.js',
+    '/tabs/comun/textUtils.js',
+    '/js/main/moneda.js',
+    '/js/main/users-window.js',
+    '/js/pwaRegister.js',
+];
+
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) =>
             Promise.all(
-                APP_SHELL.map((url) =>
+                [...APP_SHELL, ...MOVIL_SHELL].map((url) =>
                     cache.add(url).catch(() => {
                         // Missing/optional shell resource: skip it, don't fail install.
                     })
@@ -56,9 +86,17 @@ self.addEventListener('activate', (event) => {
     );
 });
 
+// Navegación → copia en caché de su página
+const SHELLS = {
+    '/': '/index.html',
+    '/index.html': '/index.html',
+    '/movil/': '/movil/index.html',
+    '/movil/index.html': '/movil/index.html',
+};
+
 function isAppShellRequest(url) {
     if (url.origin !== self.location.origin) return false;
-    if (APP_SHELL.includes(url.pathname)) return true;
+    if (APP_SHELL.includes(url.pathname) || MOVIL_SHELL.includes(url.pathname)) return true;
     // woff2: los iconos de Font Awesome ya se sirven desde public/libs (SEG-06)
     return /\.(?:css|js|png|svg|ico|json|woff2)$/.test(url.pathname);
 }
@@ -85,13 +123,15 @@ self.addEventListener('fetch', (event) => {
     // Full page navigations: network-first so users always get the latest
     // shell when online, with the cached shell as an offline fallback.
     if (request.mode === 'navigate') {
-        // Solo la aplicación es el shell. Otra página (el libro de estilo en
-        // /libro/) se guardaría como /index.html y sustituiría a la app sin red.
-        if (url.pathname !== '/' && url.pathname !== '/index.html') return;
+        // Hay dos shells: la app y la versión móvil, cada uno con su copia.
+        // Otra página (el libro de estilo en /libro/) no se guarda: sustituiría
+        // a la app sin red.
+        const shell = SHELLS[url.pathname];
+        if (!shell) return;
         event.respondWith(
             fetch(request)
-                .then((response) => guardarSiOk('/index.html', response)) // un 500 no sustituye al shell bueno
-                .catch(() => caches.match('/index.html'))
+                .then((response) => guardarSiOk(shell, response)) // un 500 no sustituye al shell bueno
+                .catch(() => caches.match(shell))
         );
         return;
     }

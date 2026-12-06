@@ -549,3 +549,48 @@ TRADUCCIONES.eu = {
     };
 
 console.debug(' Traducciones en euskera cargadas');
+
+// ===== VERSIÓN MÓVIL (public/movil/) =====
+TRADUCCIONES.eu.movil = {
+    tituloPagina: 'Dashboard · Mugikorra',
+    titulo: 'Mugikorreko bertsioa',
+    explicacionAjustes: 'Pantaila sinple bat gastuak eta sarrerak mugikorretik idazteko.',
+    abrir: 'Ireki mugikorreko bertsioa',
+    sinRed: 'Konexiorik gabe',
+    cambiarUsuario: 'Aldatu erabiltzailea',
+    queVer: 'Zer ikusi',
+    previsto: 'Aurreikusia',
+    real: 'Erreala',
+    ingresado: 'Sartutakoa',
+    gastado: 'Gastatutakoa',
+    ahorro: 'Aurrezkia',
+    gasto: 'Gastua',
+    ingreso: 'Sarrera',
+    ultimos: 'Azken mugimenduak',
+    pistaDeslizar: 'Irristatu ezkerrera ezabatzeko',
+    sinMovimientos: 'Oraindik ez dago mugimendurik.',
+    versionCompleta: 'Bertsio osoa →',
+    tipo: 'Mota',
+    importe: 'Zenbatekoa',
+    categoria: 'Kategoria',
+    fecha: 'Data',
+    hoy: 'Gaur',
+    ayer: 'Atzo',
+    otraFecha: 'Beste bat',
+    conceptoOpcional: 'Kontzeptua (aukerakoa)',
+    clase: 'Erreala ala aurreikusia',
+    cancelar: 'Utzi',
+    guardar: 'Gorde',
+    pendiente: 'Bidaltzeko zain',
+    borrado: 'Mugimendua ezabatu da',
+    deshacer: 'Desegin',
+    errorBorrar: 'Ezin izan da ezabatu. Egiaztatu konexioa.',
+    sinCategorias: 'Ez dago mota honetako kategoriarik. Sortu bertsio osoan.',
+    masCategorias: 'Gehiago…',
+    guardadoSinRed: 'Konexiorik gabe: sarea itzultzean bidaliko da',
+    gastoGuardado: 'Gastua gorde da',
+    ingresoGuardado: 'Sarrera gorde da',
+    errorGuardar: 'Ezin izan da gorde',
+    colaEnviada: 'Konexiorik gabe gordetako {n} idazpen bidali dira',
+    errorUsuario: 'Ezin izan da profila ireki'
+};

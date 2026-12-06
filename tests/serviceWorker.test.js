@@ -13,9 +13,10 @@ const { version } = require('../package.json');
 function cargarSw({ red }) {
     const handlers = {};
     const cache = new Map();
+    const precacheadas = [];
     const abrir = async () => ({
         put: async (req, res) => { cache.set(typeof req === 'string' ? req : req.url, res); },
-        add: async () => {}
+        add: async (url) => { precacheadas.push(url); }
     });
     const self = {
         location: { origin: 'https://app.test' },
@@ -29,7 +30,7 @@ function cargarSw({ red }) {
         keys: async () => []
     };
     vm.runInNewContext(leer('public/sw.js'), { self, caches, fetch: red, URL, Promise, console });
-    return { handlers, cache, self };
+    return { handlers, cache, self, precacheadas };
 }
 
 /** Lanza un evento fetch y devuelve la respuesta que da el SW (o undefined si no responde). */
@@ -88,6 +89,45 @@ describe('service worker', () => {
         });
         await espera;
         expect(ventana.navigate).toHaveBeenCalledWith('https://app.test/#gastos');
+    });
+});
+
+describe('versión móvil (public/movil/)', () => {
+    /** Instala el SW y devuelve las URL que guarda en caché. */
+    async function instalar() {
+        const { handlers, precacheadas, self } = cargarSw({ red: async () => resp(true, '') });
+        self.skipWaiting = async () => {};
+        let espera;
+        handlers.install({ waitUntil: p => { espera = p; } });
+        await espera;
+        return precacheadas;
+    }
+
+    test('precachea cada script y hoja de movil/index.html, para abrirla sin red', async () => {
+        const html = leer('public/movil/index.html');
+        const recursos = [...html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)]
+            .map(m => new URL(m[1], 'https://app.test/movil/index.html').pathname);
+        expect(recursos.length).toBeGreaterThan(20);
+        const precacheadas = await instalar();
+        expect(precacheadas).toContain('/movil/index.html');
+        expect(recursos.filter(r => !precacheadas.includes(r))).toEqual([]);
+    });
+
+    test('sin red, /movil/ abre su propia copia y no la de la app', async () => {
+        const { handlers, cache } = cargarSw({ red: async () => { throw new Error('offline'); } });
+        cache.set('/index.html', resp(true, 'app'));
+        cache.set('/movil/index.html', resp(true, 'movil'));
+        expect((await pedir(handlers, 'https://app.test/movil/', 'navigate')).cuerpo).toBe('movil');
+        expect((await pedir(handlers, 'https://app.test/', 'navigate')).cuerpo).toBe('app');
+    });
+
+    test('con red, la página móvil se guarda en su copia', async () => {
+        const { handlers, cache } = cargarSw({ red: async () => resp(true, 'movil nueva') });
+        cache.set('/index.html', resp(true, 'app'));
+        await pedir(handlers, 'https://app.test/movil/', 'navigate');
+        await tick();
+        expect(cache.get('/movil/index.html').cuerpo).toBe('movil nueva');
+        expect(cache.get('/index.html').cuerpo).toBe('app');
     });
 });
 

@@ -57,3 +57,22 @@ test('MUE-11: un solo namespace impuestos, con todas sus claves en los 6 idiomas
     }
     window.close();
 });
+
+test('versión móvil: cada clave movil.* que usan sus páginas y Ajustes está en los 6 idiomas', () => {
+    const { window } = new JSDOM('', { runScripts: 'outside-only' });
+    for (const l of ['es', 'en', 'ca', 'pt', 'fr', 'eu']) {
+        window.eval(fs.readFileSync(path.join(IDIOMAS, `${l}.js`), 'utf8'));
+    }
+    const leerPublic = rel => fs.readFileSync(path.join(__dirname, '../public', rel), 'utf8');
+    const html = ['movil/index.html', 'tabs/ajustes/ajustes.html'].map(leerPublic).join('\n');
+    const js = leerPublic('movil/movil.js'); // t('clave') = traducir('movil.clave')
+    const usadas = [...new Set([
+        ...[...html.matchAll(/data-i18n[\w-]*="movil\.(\w+)"/g)].map(m => m[1]),
+        ...[...js.matchAll(/\bt\('(\w+)'/g)].map(m => m[1])
+    ])];
+    expect(usadas.length).toBeGreaterThan(30);
+    for (const [idioma, textos] of Object.entries(window.TRADUCCIONES)) {
+        expect([idioma, usadas.filter(c => !textos.movil?.[c])]).toEqual([idioma, []]);
+    }
+    window.close();
+});

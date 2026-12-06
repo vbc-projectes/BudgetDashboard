@@ -589,3 +589,48 @@ TRADUCCIONES.es = {
 
         // ===== BOLSA =====
     }
+
+// ===== VERSIÓN MÓVIL (public/movil/) =====
+TRADUCCIONES.es.movil = {
+    tituloPagina: 'Dashboard · Móvil',
+    titulo: 'Versión móvil',
+    explicacionAjustes: 'Una pantalla sencilla para apuntar gastos e ingresos desde el móvil.',
+    abrir: 'Abrir la versión móvil',
+    sinRed: 'Sin conexión',
+    cambiarUsuario: 'Cambiar de usuario',
+    queVer: 'Qué ver',
+    previsto: 'Previsto',
+    real: 'Real',
+    ingresado: 'Ingresado',
+    gastado: 'Gastado',
+    ahorro: 'Ahorro',
+    gasto: 'Gasto',
+    ingreso: 'Ingreso',
+    ultimos: 'Últimos movimientos',
+    pistaDeslizar: 'Desliza a la izquierda para borrar',
+    sinMovimientos: 'Todavía no hay movimientos.',
+    versionCompleta: 'Versión completa →',
+    tipo: 'Tipo',
+    importe: 'Importe',
+    categoria: 'Categoría',
+    fecha: 'Fecha',
+    hoy: 'Hoy',
+    ayer: 'Ayer',
+    otraFecha: 'Otra',
+    conceptoOpcional: 'Concepto (opcional)',
+    clase: 'Real o previsto',
+    cancelar: 'Cancelar',
+    guardar: 'Guardar',
+    pendiente: 'Pendiente de enviar',
+    borrado: 'Movimiento borrado',
+    deshacer: 'Deshacer',
+    errorBorrar: 'No se pudo borrar. Comprueba la conexión.',
+    sinCategorias: 'No hay categorías de este tipo. Créalas en la versión completa.',
+    masCategorias: 'Más…',
+    guardadoSinRed: 'Sin conexión: se enviará al volver la red',
+    gastoGuardado: 'Gasto guardado',
+    ingresoGuardado: 'Ingreso guardado',
+    errorGuardar: 'No se pudo guardar',
+    colaEnviada: 'Enviados {n} apuntes guardados sin conexión',
+    errorUsuario: 'No se pudo abrir el perfil'
+};

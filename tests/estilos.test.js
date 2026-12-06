@@ -178,24 +178,28 @@ test('el detector de colores reconoce lo que debe y respeta las entidades HTML',
     expect(COLOR_RE.test('href="#inicio"')).toBe(false);
 });
 
-describe('libro de estilo (public/libro/)', () => {
+// El libro de estilo y la versión móvil se ven con las mismas hojas que la app
+describe.each([
+    ['libro de estilo', 'libro/index.html'],
+    ['versión móvil', 'movil/index.html']
+])('%s (public/%s)', (_nombre, fichero) => {
     const app = leer(path.join(PUBLIC, 'index.html'));
-    const libro = leer(path.join(PUBLIC, 'libro/index.html'));
+    const pagina = leer(path.join(PUBLIC, fichero));
     const hojas = (html) => [...html.matchAll(/<link rel="stylesheet" href="(?:\.\.\/)?(styles\/[^"]+)"/g)].map(m => m[1]);
     const dialogo = (html) => (html.match(/<div id="customModal"[\s\S]*?\n<\/div>/) || [''])[0].replace(/\r\n/g, '\n');
 
     test('carga las mismas hojas que la aplicación, en el mismo orden', () => {
-        expect(hojas(libro)).toEqual(hojas(app));
-        expect(hojas(libro).length).toBeGreaterThan(0);
+        expect(hojas(pagina)).toEqual(hojas(app));
+        expect(hojas(pagina).length).toBeGreaterThan(0);
     });
 
     test('el diálogo de customModal.js tiene el mismo marcado que en index.html', () => {
-        expect(dialogo(libro)).not.toBe('');
-        expect(dialogo(libro)).toBe(dialogo(app));
+        expect(dialogo(pagina)).not.toBe('');
+        expect(dialogo(pagina)).toBe(dialogo(app));
     });
 
     test('lleva la misma CSP que la aplicación', () => {
         const { CSP } = require('../src/config/csp');
-        expect(libro).toContain(`<meta http-equiv="Content-Security-Policy" content="${CSP}">`);
+        expect(pagina).toContain(`<meta http-equiv="Content-Security-Policy" content="${CSP}">`);
     });
 });

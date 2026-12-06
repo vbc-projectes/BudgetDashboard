@@ -27,6 +27,16 @@ async function hydrateRetencionDividendos(inputEl = null) {
 function initAjustes() {
     setUserLabel(activeUser);
 
+    // En un móvil con la versión completa elegida: volver a la móvil
+    const versionMovil = document.getElementById('ajustesVersionMovil');
+    if (versionMovil && VersionMovil.esMovil() && typeof window.electronAPI === 'undefined') {
+        versionMovil.hidden = false;
+        document.getElementById('btnIrAMovil').addEventListener('click', () => {
+            VersionMovil.preferir('movil');
+            location.href = 'movil/';
+        });
+    }
+
     const languageSelect = document.getElementById('languageSelect');
     if (languageSelect && !languageSelect.dataset.listenerAdded) {
         languageSelect.value = gestorIdiomas?.getIdioma() || 'es';

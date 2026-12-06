@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <!-- Misma CSP que index.html (src/config/csp.js); la web la envía también como cabecera. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <title data-i18n="movil.tituloPagina">Dashboard · Móvil</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#16a34a">
+    <link rel="manifest" href="../manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Dashboard">
+
+    <!-- Las mismas hojas que la app (tests/estilos.test.js) y la disposición propia -->
+    <link rel="stylesheet" href="../libs/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="../styles/00-tokens.css">
+    <link rel="stylesheet" href="../styles/01-base.css">
+    <link rel="stylesheet" href="../styles/02-dashboard.css">
+    <link rel="stylesheet" href="../styles/03-modals-import.css">
+    <link rel="stylesheet" href="../styles/04-layout-refinements.css">
+    <link rel="stylesheet" href="../styles/05-componentes.css">
+    <link rel="stylesheet" href="movil.css">
+</head>
+<body class="movil">
+
+<!-- Selector de perfiles y PIN: el marcado de index.html, sin la gestión de perfiles -->
+<div id="userOverlay" class="user-overlay" hidden>
+    <div id="nfPickerScreen" class="nf-screen">
+        <h1 class="nf-title" data-i18n="usuarios.quienEres">¿Quién eres?</h1>
+        <div id="nfProfilesGrid" class="nf-profiles-grid"></div>
+    </div>
+
+    <div id="nfPinScreen" class="nf-screen" hidden>
+        <div class="nf-pin-avatar" id="nfPinAvatar"><i class="fas fa-user"></i></div>
+        <p class="nf-pin-name" id="nfPinName"></p>
+        <p class="nf-pin-label" data-i18n="usuarios.introducePIN">Introduce tu PIN</p>
+        <div class="nf-pin-dots" id="nfPinDots">
+            <span class="nf-pin-dot"></span>
+            <span class="nf-pin-dot"></span>
+            <span class="nf-pin-dot"></span>
+            <span class="nf-pin-dot"></span>
+        </div>
+        <p class="nf-pin-error" hidden id="nfPinError" data-i18n="usuarios.pinIncorrecto">PIN incorrecto. Inténtalo de nuevo.</p>
+        <div class="nf-numpad">
+            <button class="nf-numkey" data-num="1" type="button">1</button>
+            <button class="nf-numkey" data-num="2" type="button">2</button>
+            <button class="nf-numkey" data-num="3" type="button">3</button>
+            <button class="nf-numkey" data-num="4" type="button">4</button>
+            <button class="nf-numkey" data-num="5" type="button">5</button>
+            <button class="nf-numkey" data-num="6" type="button">6</button>
+            <button class="nf-numkey" data-num="7" type="button">7</button>
+            <button class="nf-numkey" data-num="8" type="button">8</button>
+            <button class="nf-numkey" data-num="9" type="button">9</button>
+            <button class="nf-numkey nf-numkey-empty" type="button" tabindex="-1"></button>
+            <button class="nf-numkey" data-num="0" type="button">0</button>
+            <button class="nf-numkey nf-numkey-del" id="nfPinDel" type="button">⌫</button>
+        </div>
+        <button class="nf-back-btn" id="nfPinBackBtn" type="button" data-i18n="usuarios.volver">← Volver</button>
+    </div>
+</div>
+
+<header class="movil-cabecera">
+    <h1 id="movilMes" class="movil-cabecera__mes">—</h1>
+    <span id="movilSinRed" class="insignia insignia--aviso" hidden>
+        <i class="fas fa-wifi"></i> <span data-i18n="movil.sinRed">Sin conexión</span>
+    </span>
+    <button id="changeUserBtn" class="movil-cabecera__usuario" type="button" data-i18n-aria-label="movil.cambiarUsuario" aria-label="Cambiar de usuario"></button>
+</header>
+
+<main class="movil-contenido pila">
+    <div id="movilVista" class="segmentos" role="group" data-i18n-aria-label="movil.queVer" aria-label="Qué ver">
+        <button type="button" class="segmentos__opcion" data-valor="previsto" aria-pressed="true" data-i18n="movil.previsto">Previsto</button>
+        <button type="button" class="segmentos__opcion" data-valor="real" aria-pressed="false" data-i18n="movil.real">Real</button>
+    </div>
+
+    <section class="movil-resumen" aria-live="polite">
+        <div class="movil-resumen__cifra">
+            <span class="rotulo" data-i18n="movil.ingresado">Ingresado</span>
+            <strong id="movilIngresado">—</strong>
+        </div>
+        <div class="movil-resumen__cifra">
+            <span class="rotulo" data-i18n="movil.gastado">Gastado</span>
+            <strong id="movilGastado">—</strong>
+        </div>
+        <div class="movil-resumen__cifra movil-resumen__cifra--total">
+            <span class="rotulo" data-i18n="movil.ahorro">Ahorro</span>
+            <strong id="movilAhorro">—</strong>
+        </div>
+    </section>
+
+    <div class="fila fila--ancha">
+        <button type="button" class="boton-grande tono-peligro" data-alta="gasto">
+            <i class="fas fa-minus"></i> <span data-i18n="movil.gasto">Gasto</span>
+        </button>
+        <button type="button" class="boton-grande tono-exito" data-alta="ingreso">
+            <i class="fas fa-plus"></i> <span data-i18n="movil.ingreso">Ingreso</span>
+        </button>
+    </div>
+
+    <section class="pila">
+        <div class="fila fila--entre">
+            <h2 class="rotulo" data-i18n="movil.ultimos">Últimos movimientos</h2>
+            <span class="nota nota--suelta" data-i18n="movil.pistaDeslizar">Desliza a la izquierda para borrar</span>
+        </div>
+        <ul id="movilLista" class="movimientos"></ul>
+        <p id="movilListaVacia" class="nota text-center" hidden data-i18n="movil.sinMovimientos">Todavía no hay movimientos.</p>
+    </section>
+
+    <a href="../" id="movilCompleta" class="movil-enlace" data-i18n="movil.versionCompleta">Versión completa →</a>
+</main>
+
+<!-- Alta de un gasto o un ingreso -->
+<div id="movilHoja" class="modal-overlay modal-overlay--hoja" hidden>
+    <form id="movilFormulario" class="hoja pila" novalidate>
+        <div id="movilTipo" class="segmentos" role="group" data-i18n-aria-label="movil.tipo" aria-label="Tipo">
+            <button type="button" class="segmentos__opcion" data-valor="gasto" data-i18n="movil.gasto">Gasto</button>
+            <button type="button" class="segmentos__opcion" data-valor="ingreso" data-i18n="movil.ingreso">Ingreso</button>
+        </div>
+
+        <label class="importe-grande">
+            <input id="movilImporte" class="importe-grande__entrada" type="text" inputmode="decimal" autocomplete="off"
+                   placeholder="0,00" data-i18n-aria-label="movil.importe" aria-label="Importe">
+            <span class="importe-grande__moneda">€</span>
+        </label>
+
+        <div id="movilCategorias" class="chips" role="group" data-i18n-aria-label="movil.categoria" aria-label="Categoría"></div>
+
+        <div class="pila">
+            <div id="movilFecha" class="segmentos" role="group" data-i18n-aria-label="movil.fecha" aria-label="Fecha">
+                <button type="button" class="segmentos__opcion" data-valor="hoy" data-i18n="movil.hoy">Hoy</button>
+                <button type="button" class="segmentos__opcion" data-valor="ayer" data-i18n="movil.ayer">Ayer</button>
+                <button type="button" class="segmentos__opcion" data-valor="otra" data-i18n="movil.otraFecha">Otra</button>
+            </div>
+            <input id="movilFechaOtra" type="date" hidden data-i18n-aria-label="movil.fecha" aria-label="Fecha">
+        </div>
+
+        <input id="movilConcepto" type="text" maxlength="120" autocomplete="off"
+               data-i18n-placeholder="movil.conceptoOpcional" placeholder="Concepto (opcional)">
+
+        <div id="movilClaseAlta" class="segmentos" role="group" data-i18n-aria-label="movil.clase" aria-label="Real o previsto">
+            <button type="button" class="segmentos__opcion" data-valor="real" data-i18n="movil.real">Real</button>
+            <button type="button" class="segmentos__opcion" data-valor="previsto" data-i18n="movil.previsto">Previsto</button>
+        </div>
+
+        <div class="pie-acciones">
+            <button type="button" class="btn-secondary" data-cerrar-modal data-i18n="movil.cancelar">Cancelar</button>
+            <button type="submit" id="movilGuardar" class="movil-guardar" disabled data-i18n="movil.guardar">Guardar</button>
+        </div>
+    </form>
+</div>
+
+<!-- Sistema de modales personalizados -->
+<div id="customModal" class="custom-modal">
+    <div class="custom-modal-content">
+        <div class="custom-modal-header">
+            <h3 id="customModalTitle"></h3>
+        </div>
+        <div class="custom-modal-body">
+            <p id="customModalMessage"></p>
+            <input id="customModalInput" type="text" class="custom-modal-input" hidden>
+        </div>
+        <div class="custom-modal-footer">
+            <button id="customModalConfirm" class="modal-btn modal-btn-confirm">Aceptar</button>
+            <button id="customModalCancel" class="modal-btn modal-btn-cancel" hidden>Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<script src="../idiomas/es.js"></script>
+<script src="../idiomas/en.js"></script>
+<script src="../idiomas/pt.js"></script>
+<script src="../idiomas/fr.js"></script>
+<script src="../idiomas/eu.js"></script>
+<script src="../idiomas/ca.js"></script>
+<script src="../idiomas/idiomas.js"></script>
+<script src="../Temas/temas.js"></script>
+<script src="../js/apiConfig.js"></script>
+<script src="../js/customModal.js"></script>
+<script src="../js/ui/componentes.js"></script>
+<script src="../js/userStorage.js"></script>
+<script src="../js/versionMovil.js"></script>
+<script src="../js/shared/fechas.js"></script>
+<script src="../js/shared/importes.js"></script>
+<script src="../tabs/comun/textUtils.js"></script>
+<script src="../js/main/moneda.js"></script>
+<script src="../js/main/users-window.js"></script>
+<script src="../js/pwaRegister.js"></script>
+<script src="movil.cola.js"></script>
+<script src="movil.js"></script>
+</body>
+</html>

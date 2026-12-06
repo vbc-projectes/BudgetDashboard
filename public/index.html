@@ -7,6 +7,8 @@
          carga el fichero con loadFile, sin cabeceras, y usa esta. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <title data-i18n="app.tituloPagina">Dashboard Económico</title>
+    <!-- Lo primero: en un móvil salta a la versión móvil (movil/) antes de pintar nada -->
+    <script src="js/versionMovil.js" data-saltar></script>
 
     <!-- Favicon — pestaña del navegador y Electron -->
     <link rel="icon"             type="image/svg+xml" href="favicon.svg">

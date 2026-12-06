@@ -12,12 +12,18 @@ DashBoardEconomic/
 ├── public/                      # Frontend (Cliente)
 │   ├── index.html               # Página principal
 │   ├── main.js                  # Carga de tabs y configuración
+│   ├── movil/                   # Versión móvil: resumen del mes, últimos movimientos y altas
+│   │   ├── index.html           # Página propia, mismas hojas de styles/ + movil.css
+│   │   ├── movil.js             # Resumen, lista (deslizar para borrar) y hoja de alta
+│   │   └── movil.cola.js        # ColaMovil: altas sin red, se envían al volver
+│   ├── libro/                   # Libro de estilo: cada token y componente, en vivo
 │   ├── styles/                  # Estilos globales (01-base … 04-layout), un <link> cada uno
 │   │
 │   ├── js/                      # Código común de la app
 │   │   ├── apiConfig.js         # Adaptador IPC ↔ fetch (tabla RUTAS)
 │   │   ├── TransactionManager.js# Base CRUD de gastos/ingresos/impuestos
 │   │   ├── datosCompartidos.js  # Cachés compartidas entre pestañas
+│   │   ├── versionMovil.js      # Salto automático a movil/ en un móvil (y la preferencia del dispositivo)
 │   │   ├── shared/              # Módulos UMD que usan también los tests y el backend
 │   │   ├── ui/componentes.js    # window.UI
 │   │   └── main/                # Inicio, Ajustes, usuarios, PWA…
