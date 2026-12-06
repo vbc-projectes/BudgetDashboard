@@ -23,5 +23,5 @@ test('formatCurrency siempre formatea en euros', () => {
 });
 
 test('Ajustes ya no ofrece el selector de moneda', () => {
-    expect(leer('public/Pestañas/ajustes/ajustes.html')).not.toContain('currencySelect');
+    expect(leer('public/tabs/ajustes/ajustes.html')).not.toContain('currencySelect');
 });

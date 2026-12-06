@@ -10,7 +10,7 @@ const leer = rel => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 
 function ventana() {
     const { window } = new JSDOM('<!doctype html><head></head><body></body>', { runScripts: 'outside-only' });
-    window.eval(leer('public/js/tabModules/utils/uiCommonUtils.js'));
+    window.eval(leer('public/tabs/comun/uiCommonUtils.js'));
     return window;
 }
 

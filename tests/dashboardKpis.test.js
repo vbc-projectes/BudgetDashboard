@@ -15,8 +15,8 @@ beforeEach(() => {
         <div id="dashboard"></div><div id="dashboardLoader" hidden></div></body>`, { runScripts: 'outside-only' }));
     window.traducir = (k, f) => f;
     window.eval(leer('public/js/main/moneda.js'));
-    ['utils/dashboardCoreUtils', 'dashboard/dashboard.data', 'dashboard/dashboard.kpis']
-        .forEach(f => window.eval(leer(`public/js/tabModules/${f}.js`)));
+    ['comun/dashboardCoreUtils', 'dashboard/dashboard.data', 'dashboard/dashboard.kpis']
+        .forEach(f => window.eval(leer(`public/tabs/${f}.js`)));
 });
 afterEach(() => window.close());
 

@@ -46,7 +46,7 @@ test('MUE-11: un solo namespace impuestos, con todas sus claves en los 6 idiomas
     for (const l of ['es', 'en', 'ca', 'pt', 'fr', 'eu']) {
         window.eval(fs.readFileSync(path.join(IDIOMAS, `${l}.js`), 'utf8'));
     }
-    const pestana = path.join(__dirname, '../public/Pestañas/impuestos');
+    const pestana = path.join(__dirname, '../public/tabs/impuestos');
     const codigo = ['impuestos.html', 'impuestos.js'].map(f => fs.readFileSync(path.join(pestana, f), 'utf8')).join('\n');
     const usadas = [...new Set([...codigo.matchAll(/['"]impuestos\.(\w+)['"]/g)].map(m => m[1]))];
     expect(usadas.length).toBeGreaterThan(5);

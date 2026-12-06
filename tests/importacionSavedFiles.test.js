@@ -17,7 +17,7 @@ function cargar({ electronAPI } = {}) {
         window.console.debug = () => {};
         window.eval(fs.readFileSync(path.join(__dirname, '../public/js/apiConfig.js'), 'utf8'));
     }
-    window.eval(fs.readFileSync(path.join(__dirname, '../public/js/tabModules/importacion/importacion.savedFiles.js'), 'utf8'));
+    window.eval(fs.readFileSync(path.join(__dirname, '../public/tabs/importacionBancaria/importacion.savedFiles.js'), 'utf8'));
     return window;
 }
 

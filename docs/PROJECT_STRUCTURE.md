@@ -14,27 +14,25 @@ DashBoardEconomic/
 │   ├── main.js                  # Carga de tabs y configuración
 │   ├── styles/                  # Estilos globales (01-base … 04-layout), un <link> cada uno
 │   │
-│   ├── js/                      # Utilidades compartidas
-│   │   ├── currencyFormatter.js # Formateo de moneda
-│   │   └── dataTableManager.js  # Gestor genérico de tablas
+│   ├── js/                      # Código común de la app
+│   │   ├── apiConfig.js         # Adaptador IPC ↔ fetch (tabla RUTAS)
+│   │   ├── TransactionManager.js# Base CRUD de gastos/ingresos/impuestos
+│   │   ├── datosCompartidos.js  # Cachés compartidas entre pestañas
+│   │   ├── shared/              # Módulos UMD que usan también los tests y el backend
+│   │   ├── ui/componentes.js    # window.UI
+│   │   └── main/                # Inicio, Ajustes, usuarios, PWA…
 │   │
 │   ├── idiomas/                 # Sistema de internacionalización
 │   │   ├── idiomas.js           # Gestor de idiomas
 │   │   └── traducciones.js      # Textos traducidos
 │   │
-│   ├── Pestañas/                # Módulos de cada sección
-│   │   ├── dashboard.html       # Vista dashboard
-│   │   ├── dashboard.js         # Lógica dashboard
-│   │   ├── gastos.html          # Vista gastos
-│   │   ├── gastos.js            # Lógica gastos
-│   │   ├── ingresos.html        # Vista ingresos
-│   │   ├── ingresos.js          # Lógica ingresos
-│   │   ├── impuestos.html       # Vista impuestos
-│   │   ├── impuestos.js         # Lógica impuestos
-│   │   ├── hucha.html           # Vista hucha/ahorros
-│   │   ├── hucha.js             # Lógica hucha
-│   │   ├── categorias.html      # Vista categorías
-│   │   └── categorias.js        # Lógica categorías
+│   ├── tabs/                    # Una carpeta por pestaña (ARQ-13)
+│   │   ├── comun/               # Utilidades de varias pestañas
+│   │   ├── dashboard/           # dashboard.html + dashboard.core.js, .data.js, .kpis.js…
+│   │   ├── gastos/  ingresos/  impuestos/  hucha/  categorias/
+│   │   ├── importacionBancaria/ # importacionBancaria.html + importacion.core.js, .wizard.js, .categorias.js…
+│   │   ├── inversiones/
+│   │   └── inicio/  ajustes/    # Solo plantilla: su código está en js/main/
 │   │
 │   └── Temas/                   # Sistema de temas
 │       └── temas.js             # Gestor de temas (oscuro/claro)
@@ -236,7 +234,7 @@ BaseService (abstracto: getAll, add, update, delete)
 
 ### Pestañas (frontend)
 `public/main.js` tiene el registro `PESTANAS`: cada pestaña carga su plantilla
-`Pestañas/{id}/{id}.html` y llama a su arranque `init{Pestaña}()`.
+`tabs/{id}/{id}.html` y llama a su arranque `init{Pestaña}()`.
 Para añadir una pestaña: botón `data-tab` en `index.html`, plantilla, función
 `init{Pestaña}` y una línea en el registro (`tests/pestanas.test.js` lo comprueba).
 

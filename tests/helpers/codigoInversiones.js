@@ -13,6 +13,6 @@ const PARTES = ['inversiones.js', 'inversiones.charts.js', 'inversiones.import.j
 module.exports = function codigoInversiones() {
     return [
         path.join(PUBLIC, 'js/ui/componentes.js'),
-        ...PARTES.map(f => path.join(PUBLIC, 'Pestañas/inversiones', f))
+        ...PARTES.map(f => path.join(PUBLIC, 'tabs/inversiones', f))
     ].map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 };

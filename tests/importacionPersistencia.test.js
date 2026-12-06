@@ -12,7 +12,7 @@ function ventana(usuario = 'Ana') {
     window.eval([
         `var activeUser = ${JSON.stringify(usuario)};`,
         leer('public/js/userStorage.js'),
-        leer('public/js/tabModules/importacion/importacion.persistencia.js')
+        leer('public/tabs/importacionBancaria/importacion.persistencia.js')
     ].join('\n;\n'));
     return window;
 }

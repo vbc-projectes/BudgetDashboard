@@ -19,7 +19,7 @@ describe('importacion bancaria full flow', () => {
     beforeEach(() => {
         jest.resetModules();
 
-        const htmlPath = path.join(__dirname, '../public/Pestañas/importacionBancaria/importacionBancaria.html');
+        const htmlPath = path.join(__dirname, '../public/tabs/importacionBancaria/importacionBancaria.html');
         const html = fs.readFileSync(htmlPath, 'utf8');
 
         dom = new JSDOM(`<!doctype html><html><body>${html}</body></html>`, {
@@ -111,17 +111,17 @@ describe('importacion bancaria full flow', () => {
         window.ImportacionSavedFiles = {};
 
         window.eval(fs.readFileSync(path.join(__dirname, '../public/js/shared/fechas.js'), 'utf8'));
-        window.eval(fs.readFileSync(path.join(__dirname, '../public/js/tabModules/utils/dashboardCoreUtils.js'), 'utf8'));
+        window.eval(fs.readFileSync(path.join(__dirname, '../public/tabs/comun/dashboardCoreUtils.js'), 'utf8'));
 
         window.eval(fs.readFileSync(path.join(__dirname, '../public/js/datosCompartidos.js'), 'utf8'));
-        const corePath = path.join(__dirname, '../public/js/tabModules/importacion/importacion.core.js');
+        const corePath = path.join(__dirname, '../public/tabs/importacionBancaria/importacion.core.js');
         const coreCode = fs.readFileSync(corePath, 'utf8');
         // Mismo eval: los const de nivel superior no se comparten entre evals.
         window.eval([
             fs.readFileSync(path.join(__dirname, '../public/js/userStorage.js'), 'utf8'),
-            fs.readFileSync(path.join(__dirname, '../public/js/tabModules/importacion/importacion.persistencia.js'), 'utf8'),
-            fs.readFileSync(path.join(__dirname, '../public/js/tabModules/importacion/importacion.categorias.js'), 'utf8'),
-            fs.readFileSync(path.join(__dirname, '../public/js/tabModules/importacion/importacion.wizard.js'), 'utf8'),
+            fs.readFileSync(path.join(__dirname, '../public/tabs/importacionBancaria/importacion.persistencia.js'), 'utf8'),
+            fs.readFileSync(path.join(__dirname, '../public/tabs/importacionBancaria/importacion.categorias.js'), 'utf8'),
+            fs.readFileSync(path.join(__dirname, '../public/tabs/importacionBancaria/importacion.wizard.js'), 'utf8'),
             coreCode
         ].join('\n;\n'));
     });

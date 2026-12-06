@@ -8,7 +8,7 @@ const { JSDOM } = require('jsdom');
 function cargar(html) {
     const dom = new JSDOM(`<!DOCTYPE html><body>${html}</body>`, { runScripts: 'outside-only', url: 'http://localhost/' });
     const w = dom.window;
-    w.eval(fs.readFileSync(path.join(__dirname, '../public/js/tabModules/utils/uiCommonUtils.js'), 'utf8'));
+    w.eval(fs.readFileSync(path.join(__dirname, '../public/tabs/comun/uiCommonUtils.js'), 'utf8'));
     return w;
 }
 

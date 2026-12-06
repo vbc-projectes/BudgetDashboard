@@ -11,7 +11,7 @@ const leer = rel => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
 
 test('el selector de tema muestra el tema realmente aplicado', async () => {
     const { window } = new JSDOM(`<!doctype html><body><div id="tab-content"></div>
-        ${leer('public/Pestañas/ajustes/ajustes.html')}</body>`, {
+        ${leer('public/tabs/ajustes/ajustes.html')}</body>`, {
         runScripts: 'outside-only', url: 'http://localhost/',
         // El arranque de main.js necesita módulos que aquí no se cargan.
         virtualConsole: new VirtualConsole()

@@ -6,7 +6,7 @@ const tabContent = document.getElementById('tab-content');
 const scrollPositions = {};
 
 /**
- * Registro de pestañas (ARQ-12): plantilla en Pestañas/{id}/{id}.html y su
+ * Registro de pestañas (ARQ-12): plantilla en tabs/{id}/{id}.html y su
  * arranque init{Pestaña}() (CAL-10). Con `esperar`, la pestaña no se muestra
  * hasta que termina el arranque; el resto carga sus datos ya visible.
  * Las funciones se buscan al llamar: las definen scripts cargados antes.
@@ -159,7 +159,7 @@ async function loadTab(tabId) {
 
         const pestana = PESTANAS[tabId];
         if (!pestana) throw new Error(`Pestaña desconocida: ${tabId}`);
-        const res = await fetch(`Pestañas/${tabId}/${tabId}.html`);
+        const res = await fetch(`tabs/${tabId}/${tabId}.html`);
         if (!res.ok) throw new Error(`No se pudo cargar la pestaña ${tabId}`);
         const html = await res.text();
         if (!vigente()) return;

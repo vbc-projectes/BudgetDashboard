@@ -15,12 +15,12 @@ test('al entrar se quita el modal de la visita anterior y al salir el actual', (
     // TransactionManager y el resto de dependencias no importan aquí.
     window.TransactionManager = class { constructor() { return new Proxy({}, { get: () => () => Promise.resolve() }); } };
     window.TabUiCommonUtils = new Proxy({}, { get: () => () => {} });
-    window.eval(leer('public/js/tabModules/ingresos/ingresos.core.js'));
+    window.eval(leer('public/tabs/ingresos/ingresos.core.js'));
 
     const doc = window.document;
     const modales = () => doc.querySelectorAll('#modalCRConfig');
     const visitar = () => {
-        doc.getElementById('tab-content').innerHTML = leer('public/Pestañas/ingresos/ingresos.html');
+        doc.getElementById('tab-content').innerHTML = leer('public/tabs/ingresos/ingresos.html');
         window.initIngresos();
     };
 

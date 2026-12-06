@@ -15,7 +15,7 @@ function cargar(respuestas) {
         return { ok: true, json: async () => r };
     });
     window.eval(fs.readFileSync(path.join(__dirname, '../public/js/datosCompartidos.js'), 'utf8'));
-    window.eval(fs.readFileSync(path.join(__dirname, '../public/js/tabModules/utils/categoryService.js'), 'utf8'));
+    window.eval(fs.readFileSync(path.join(__dirname, '../public/tabs/comun/categoryService.js'), 'utf8'));
     return window;
 }
 

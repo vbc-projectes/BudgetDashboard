@@ -33,7 +33,7 @@ test('el registro cubre exactamente las pestañas de index.html', () => {
 });
 
 test.each(pestanas)('%s: plantilla y función de arranque definida', (tab) => {
-    expect(fs.existsSync(path.join(raiz, 'Pestañas', tab, `${tab}.html`))).toBe(true);
+    expect(fs.existsSync(path.join(raiz, 'tabs', tab, `${tab}.html`))).toBe(true);
     expect(registro[tab]).toMatch(/^init[A-Z]/);
     expect(defineFuncion(registro[tab])).toBe(true);
 });
@@ -53,7 +53,7 @@ test.each(pestanas)('loadTab(%s) pide su plantilla y llama a su init', async (ta
         window.initTableSearchers = jest.fn();
 
         await window.loadTab(tab);
-        expect(window.fetch).toHaveBeenCalledWith(`Pestañas/${tab}/${tab}.html`);
+        expect(window.fetch).toHaveBeenCalledWith(`tabs/${tab}/${tab}.html`);
         expect(window[registro[tab]]).toHaveBeenCalledTimes(1);
     } finally {
         window.close();

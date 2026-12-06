@@ -14,16 +14,16 @@ function cargar() {
     window.console.debug = () => {};
     window.showAlert = jest.fn(); // el de customModal.js
     window.eval(leer('public/js/shared/fechas.js'));
-    window.eval(leer('public/js/tabModules/utils/dashboardCoreUtils.js'));
+    window.eval(leer('public/tabs/comun/dashboardCoreUtils.js'));
     window.eval(leer('public/js/datosCompartidos.js'));
     // En un solo eval, como scripts clásicos de la misma página: así se ven
     // sus declaraciones de nivel superior.
     window.eval([
         leer('public/js/userStorage.js'),
-        leer('public/js/tabModules/importacion/importacion.persistencia.js'),
-        leer('public/js/tabModules/importacion/importacion.categorias.js'),
-        leer('public/js/tabModules/importacion/importacion.wizard.js'),
-        leer('public/js/tabModules/importacion/importacion.core.js'),
+        leer('public/tabs/importacionBancaria/importacion.persistencia.js'),
+        leer('public/tabs/importacionBancaria/importacion.categorias.js'),
+        leer('public/tabs/importacionBancaria/importacion.wizard.js'),
+        leer('public/tabs/importacionBancaria/importacion.core.js'),
         "window.otroScript = () => showAlert('Guardado', 'Título');",
         "window.globalesFiltradas = ['parseDate', 'mostrarSeccion', 'showInfoToast', 'estadoImportacion']" +
         ".filter(n => { try { return typeof eval(n) !== 'undefined'; } catch (_) { return false; } });"

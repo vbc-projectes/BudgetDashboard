@@ -8,7 +8,7 @@ const { JSDOM } = require('jsdom');
 let window;
 beforeAll(() => {
     ({ window } = new JSDOM('<!doctype html>', { runScripts: 'outside-only' }));
-    window.eval(fs.readFileSync(path.join(__dirname, '../public/js/tabModules/dashboard/dashboard.data.js'), 'utf8'));
+    window.eval(fs.readFileSync(path.join(__dirname, '../public/tabs/dashboard/dashboard.data.js'), 'utf8'));
 });
 afterAll(() => window.close());
 

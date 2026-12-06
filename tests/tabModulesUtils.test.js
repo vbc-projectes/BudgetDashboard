@@ -22,12 +22,12 @@ describe('tabModules shared utils', () => {
         delete global.ImportacionCoreUtils;
         delete global.TabUiCommonUtils;
 
-        require('../public/js/tabModules/utils/textUtils.js');
+        require('../public/tabs/comun/textUtils.js');
         global.Fechas = require('../public/js/shared/fechas.js');
-        require('../public/js/tabModules/utils/dashboardCoreUtils.js');
+        require('../public/tabs/comun/dashboardCoreUtils.js');
         global.Importes = require('../public/js/shared/importes.js');
-        require('../public/js/tabModules/utils/importacionCoreUtils.js');
-        require('../public/js/tabModules/utils/uiCommonUtils.js');
+        require('../public/tabs/importacionBancaria/importacionCoreUtils.js');
+        require('../public/tabs/comun/uiCommonUtils.js');
     });
 
     beforeEach(() => {
@@ -92,7 +92,7 @@ describe('TabTextUtils.escapeHtml (DUP-06)', () => {
         global.window = global;
         delete global.TabTextUtils;
         jest.resetModules();
-        require('../public/js/tabModules/utils/textUtils.js');
+        require('../public/tabs/comun/textUtils.js');
     });
     afterAll(() => {
         delete global.window;

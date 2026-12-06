@@ -67,8 +67,8 @@ public/                    ← Frontend (vanilla JS, no framework)
   libro/                   ← style book: every token and component, rendered live
   main.js                  ← Tab registry PESTANAS: { tabId: { init: () => init{Tab}() } }
   libs/                    ← Bundled third-party libs (no CDN; npm run vendor-libs)
-  Pestañas/{tab}/          ← Per-tab HTML + JS entry point
-  js/tabModules/{tab}/     ← Modular logic split from the tab entry point
+  tabs/{tab}/              ← Everything of one tab: {tab}.html template, entry script and its modules
+  tabs/comun/              ← Helpers shared by several tabs (TabTextUtils, DashboardCoreUtils, TabCategoryService…)
 
 src/
   config/
@@ -129,7 +129,7 @@ The order of `<script>` tags in `public/index.html` is load-order–sensitive:
 2. Theme system (`Temas/temas.js`)
 3. **`js/apiConfig.js`** — must load before any code that calls `fetch`
 4. `js/customModal.js`, `js/ui/componentes.js`, `js/TransactionManager.js`
-5. Tab modules (`Pestañas/*/`, `js/tabModules/*/`)
+5. Tab scripts (`tabs/comun/`, then `tabs/{tab}/`)
 6. Main modules (`js/main/`)
 7. `main.js` last
 

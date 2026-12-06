@@ -45,7 +45,7 @@ describe('cliente: _renderAvatarInner', () => {
     function cargar() {
         const dom = new JSDOM('<!DOCTYPE html><body></body>', { runScripts: 'outside-only', url: 'http://localhost/' });
         const w = dom.window;
-        w.eval(fs.readFileSync(path.join(__dirname, '../public/js/tabModules/utils/textUtils.js'), 'utf8'));
+        w.eval(fs.readFileSync(path.join(__dirname, '../public/tabs/comun/textUtils.js'), 'utf8'));
         w.eval(fs.readFileSync(path.join(__dirname, '../public/js/main/users-window.js'), 'utf8'));
         return w;
     }

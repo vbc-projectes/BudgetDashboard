@@ -7,9 +7,9 @@ describe('tabModules feature modules', () => {
         delete global.ImportacionSavedFiles;
         delete global.HuchaSubhuchasModule;
 
-        require('../public/js/tabModules/importacion/importacion.mapping.js');
-        require('../public/js/tabModules/importacion/importacion.savedFiles.js');
-        require('../public/js/tabModules/hucha/hucha.subhuchas.js');
+        require('../public/tabs/importacionBancaria/importacion.mapping.js');
+        require('../public/tabs/importacionBancaria/importacion.savedFiles.js');
+        require('../public/tabs/hucha/hucha.subhuchas.js');
     });
 
     afterAll(() => {

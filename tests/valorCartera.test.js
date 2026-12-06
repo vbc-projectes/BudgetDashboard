@@ -21,7 +21,7 @@ function ventana(precios, { retraso = 0 } = {}) {
         const ticker = decodeURIComponent(url.split('/').pop());
         return { ok: true, json: async () => ({ currentPrice: precios[ticker] ?? null }) };
     });
-    window.eval(leer('public/js/tabModules/utils/uiCommonUtils.js'));
+    window.eval(leer('public/tabs/comun/uiCommonUtils.js'));
     window.eval(leer('public/js/datosCompartidos.js'));
     window.eval(['var activeUser = "Ana";', ...['moneda', 'inicio', 'ajustes', 'pwa-ui'].map(n => leer(`public/js/main/${n}.js`))].join('\n;\n'));
     return window;
