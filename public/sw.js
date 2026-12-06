@@ -57,7 +57,8 @@ self.addEventListener('activate', (event) => {
 function isAppShellRequest(url) {
     if (url.origin !== self.location.origin) return false;
     if (APP_SHELL.includes(url.pathname)) return true;
-    return /\.(?:css|js|png|svg|ico|json)$/.test(url.pathname);
+    // woff2: los iconos de Font Awesome ya se sirven desde public/libs (SEG-06)
+    return /\.(?:css|js|png|svg|ico|json|woff2)$/.test(url.pathname);
 }
 
 // JS y CSS propios: siempre de la red si hay conexión. Con stale-while-revalidate

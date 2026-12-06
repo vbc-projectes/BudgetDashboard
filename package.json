@@ -16,7 +16,8 @@
     "test": "jest",
     "lint": "eslint .",
     "scriptVersion": "node scriptVersion.js",
-    "sample-db": "node scripts/generate_sample_db.js"
+    "sample-db": "node scripts/generate_sample_db.js",
+    "vendor-libs": "node scripts/vendor-libs.js"
   },
   "dependencies": {
     "express": "^4.22.3",
@@ -27,6 +28,10 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@fortawesome/fontawesome-free": "6.4.0",
+    "chart.js": "4.6.2",
+    "chartjs-plugin-annotation": "3.0.1",
+    "chartjs-plugin-datalabels": "2.2.0",
     "electron": "^40.1.0",
     "electron-builder": "^24.13.3",
     "eslint": "^9.39.5",
