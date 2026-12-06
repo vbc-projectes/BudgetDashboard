@@ -58,6 +58,10 @@ public/                    ← Frontend (vanilla JS, no framework)
   js/apiConfig.js          ← IPC↔fetch adapter (load order critical); emits dbe:data-changed on writes
   js/datosCompartidos.js   ← Shared frontend caches (CacheJson, DashboardStore, PosicionesStore, PreciosStore)
   js/TransactionManager.js ← CRUD base class for gastos/ingresos/impuestos tabs
+  js/ui/componentes.js     ← window.UI: components drawn from JS (data-ancho/data-color hydration)
+  styles/00-tokens.css     ← the only place with colours, sizes, shadows and z-index layers
+  styles/05-componentes.css← reusable component classes
+  libro/                   ← style book: every token and component, rendered live
   main.js                  ← Tab registry PESTANAS: { tabId: { init: () => init{Tab}() } }
   libs/                    ← Bundled third-party libs (no CDN; npm run vendor-libs)
   Pestañas/{tab}/          ← Per-tab HTML + JS entry point
@@ -121,12 +125,24 @@ The order of `<script>` tags in `public/index.html` is load-order–sensitive:
 1. Translation files (`idiomas/*.js`) → `idiomas/idiomas.js`
 2. Theme system (`Temas/temas.js`)
 3. **`js/apiConfig.js`** — must load before any code that calls `fetch`
-4. `js/customModal.js`, `js/TransactionManager.js`
+4. `js/customModal.js`, `js/ui/componentes.js`, `js/TransactionManager.js`
 5. Tab modules (`Pestañas/*/`, `js/tabModules/*/`)
 6. Main modules (`js/main/`)
 7. `main.js` last
 
 No inline `<script>` blocks and no `on*=""` attributes: the CSP has `script-src 'self'` (`tests/csp.test.js`). Use `addEventListener` or delegation with `data-*` attributes.
+
+## Styles and components
+
+The CSP also has `style-src 'self'`, and `tests/estilos.test.js` enforces the UI rules:
+- No `style` attributes (in HTML or in HTML strings built by JS), no `cssText`, no `setAttribute('style')`. Only `js/ui/componentes.js` and `Temas/temas.js` set styles from JS.
+- A variant is a class (`.progreso--aviso`). A value known only at render time goes in `data-ancho` / `data-alto` (percent) or `data-color` (any colour or `var(--token)`); a MutationObserver in `componentes.js` applies it as `width` / `height` / `--color`.
+- Colours only in `public/styles/00-tokens.css` (themes in `temas.js`). Chart.js draws on canvas and cannot read `var()`: use `UI.token('--x')`, `UI.rgba('--x-rgb', a)`, `UI.conAlfa(color, a)` and `UI.paleta()` (`--serie-1…10`).
+- z-index ≥ 10 only through the `--z-*` layers. Show/hide with the `hidden` attribute (`[hidden]` wins over any `display`).
+- No `!important`: win with specificity. Only `[hidden]` and `<canvas>` sizes use it (Chart.js writes the canvas size inline).
+- Every `var(--x)` must be declared.
+
+Before writing UI markup, look for the component in `public/styles/05-componentes.css` (layout `.fila` / `.pila` / `.cabecera-seccion` / `.pie-acciones` / `.kpis`, text `.rotulo` / `.nota` / `.subdato`, forms `.campo` / `.fila-alta` / `.w-*`, `.tabla-compacta`, `.grafico`, modal sizes) and in `window.UI` (`pildora`, `insignia`, `progreso`, `listaCategorias`, `leyenda`, `filaVacia`, `marcarSigno`, `abrirPanel`, `abrirModal` / `cerrarModal` with `[data-cerrar-modal]`, `estadoGrafico`). New components go there and get an example in the style book `public/libro/index.html` (`/libro/` in web mode), which loads the same stylesheets as `index.html` (tested).
 
 ## Multi-user pattern
 

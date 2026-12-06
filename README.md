@@ -63,7 +63,7 @@ See `.env.example`.
 
 - Every browser has its own session and user. The PIN is checked on the server (scrypt with salt, limited attempts); the profile never exposes its hash.
 - All data routes require a session, except `/users/*` (to log in), `/api/version`, `/api/health` (status only) and the widget (its own token).
-- One Content-Security-Policy for both runtimes, in `src/config/csp.js`: sent as a header by the web server and repeated in a `<meta>` of `public/index.html` for Electron, which loads the file without headers. `script-src 'self'`; `style-src` still allows inline styles until the UI is moved to classes.
+- One Content-Security-Policy for both runtimes, in `src/config/csp.js`: sent as a header by the web server and repeated in a `<meta>` of `public/index.html` for Electron, which loads the file without headers. Neither scripts nor styles may be inline: `script-src 'self'` and `style-src 'self'`.
 
 ## Data storage
 
@@ -86,6 +86,13 @@ The third-party browser libraries are pinned in `devDependencies` and the copies
 
 CI (`.github/workflows/ci.yml`) runs lint and tests on every push and pull request. See `docs/` for architecture, migration and IPC guides, and `AUDIT.md` for the audit, what was changed and what is still pending.
 
+### Interface: tokens, components and style book
+
+- **Tokens** (colours, type sizes, spacing, radii, shadows, z-index layers) live only in `public/styles/00-tokens.css`. Themes (`public/Temas/temas.js`) override the brand colours; everything derived from them follows.
+- **Components** have their classes in `public/styles/05-componentes.css`. The ones drawn from JavaScript (pills, badges, progress bars, category bars, legends, side panel, modals, chart states) are functions of `window.UI` in `public/js/ui/componentes.js`, so their HTML is written once.
+- **Style book**: `public/libro/index.html` (`/libro/` in web mode) shows every token and component with the app's real stylesheets and code, under the current theme or any other.
+- `tests/estilos.test.js` enforces the rules: no `style` attributes, colours only from tokens, layers through `--z-*`, `hidden` to show and hide, no `!important` outside `[hidden]` and chart canvases, and every `var(--x)` defined.
+
 The frontend calls the API only through `fetch`. In Electron, `public/js/apiConfig.js` maps each route to a `preload.js` function from a single table; `tests/apiParidad.test.js` fails if a route exists in one runtime and not the other.
 
 ### Project layout
@@ -99,6 +106,9 @@ src/routes/             HTTP adapters (web)
 src/ipc/canales/        IPC adapters (Electron), one file per domain
 src/migrations/         numbered schema migrations
 public/                 frontend (vanilla JS; js/apiConfig.js routes fetch → IPC in Electron)
+public/styles/          design tokens (00), base and tab styles (01–04), components (05)
+public/js/ui/           window.UI: components drawn from JavaScript
+public/libro/           style book (tokens and components)
 public/libs/            bundled third-party libraries (npm run vendor-libs)
 tests/                  Jest tests
 docs/                   developer documentation

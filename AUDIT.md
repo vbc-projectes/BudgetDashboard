@@ -3,7 +3,7 @@
 > Fecha: 2026-12-05 · Rama: `develop` (commit `7cf2611` + cambios locales sin commitear) · Alcance: todo el repo salvo `node_modules/`, `dist/`, `build/`, `coverage/`, `usuarios/`, `.git/`.
 > Fases 1 y 2 en **solo lectura**: el único archivo creado es este.
 >
-> **Estado (2026-12-06):** plan ejecutado en la rama `audit/refactor` (pistas A–E y pista B). Registro, pendientes y lo que no se ha tocado, en la sección 6.
+> **Estado (2026-12-06):** plan ejecutado en la rama `audit/refactor` (pistas A–E, pista B y fase de UI). Registro, pendientes y lo que no se ha tocado, en la sección 6.
 
 ---
 
@@ -704,7 +704,7 @@ Ya resueltos antes de llegar a ellos: BUG-08 (con la API de assets, `6031700`), 
 - DOC-03: JSDoc en las funciones públicas de `BolsaService` y `dashboardService`, y un `docs/API.md` generado desde la tabla de `apiConfig.js`.
 - REP-06: quitar el `postinstall` o limitarlo al CI de release. Afecta al empaquetado, así que no se toca sin tu visto bueno.
 - Por revisar: en los KPIs del dashboard, el periodo actual sale de `DashboardData.calcularPeriodo` y el de comparación de `crearResumenPeriodo`; no he comprobado si dan la misma definición de ingresos.
-- **Fase de UI** (siguiente): tokens de diseño, componentes y libro de componentes. Cubre lo que queda de CSS: `04-layout-refinements.css` (los overrides con selectores distintos, más específicos, de 01 y 02), `style-src 'unsafe-inline'` (212 `style=""` en HTML y muchos más en JS), BUG-31 (colores fijos), BUG-32 (escala de z-index), CSS-03 y CSS-04.
+- ~~Fase de UI~~: hecha, ver «Fase de UI» al final de esta sección.
 
 **No tocado y por qué:**
 - SEG-13 (`finanzas.db` en el commit `c4b3af4`): reescribir el historial no está autorizado.
@@ -715,3 +715,82 @@ Ya resueltos antes de llegar a ellos: BUG-08 (con la API de assets, `6031700`), 
 - ARQ-02 en su versión completa (un `src/shared/apiContract.js` del que se generen preload e IPC): `preload.js` corre aislado y no puede cargar módulos del renderer. La tabla declarativa más el test de paridad dan la misma garantía con menos piezas.
 
 **Incidencia durante la Fase E:** al borrar el worktree temporal de comparación (`git worktree remove --force`), su `node_modules`, que era una unión al del proyecto, se vació. Se restauró con `npm ci` (que falló en el `postinstall` por REP-06) y `npm rebuild sqlite3`. Verificado después con los 449 tests y arrancando Electron. `usuarios/` no se vio afectado.
+
+### Fase de UI — Tokens, componentes y libro de estilo ✅
+
+Objetivo: que la interfaz se construya con piezas comunes y no con estilos sueltos, y que un test impida volver atrás. La directiva está en `CLAUDE.md` («Styles and components») y en la cabecera de `public/styles/05-componentes.css`. El catálogo de piezas está en el libro de estilo (`/libro/`).
+
+| Commit | Cambio |
+|---|---|
+| `7caf64e` | `:root` en su propio `styles/00-tokens.css`, que se carga primero. Escala de capas `--z-*`. `temas.js` deja de pintar el fondo del `body` en línea y de recalcular degradados. Fuera 8 tokens sin uso (CSS-04, 🐞 BUG-32) |
+| `579c8eb` | 360 colores literales de 01–04 pasan a tokens. Lo que ignoraba el tema lo sigue (sombras, focos, cabecera del dashboard, toasts). Una sola escala de neutros y un solo fondo de modal (🐞 BUG-31, CSS-03) |
+| `b37bc1d` | `js/ui/componentes.js` (`window.UI`) y `styles/05-componentes.css`. Mostrar y ocultar pasa a ser el atributo `hidden` en toda la app |
+| `5e44a8c` | Dashboard e Inicio con `UI.listaCategorias`, `UI.progreso`, `UI.insignia` y los colores de serie y de chispa desde los tokens |
+| `f1f578b` | Inversiones, Ingresos, Hucha, Gastos, Impuestos e Importación sin estilos en línea. Los modales se abren con `UI.abrirModal` y se cierran con `data-cerrar-modal`. Las tres tablas de la CR comparten `renderTablaCR` |
+| `e998d7b` | Libro de estilo en `public/libro/`. 🐞 El service worker guardaba cualquier navegación como `/index.html` |
+| `8f2ab0e` | CSP con `style-src 'self'`, sin `'unsafe-inline'`. `tests/estilos.test.js` vigila la directiva |
+| `0d69cd9` | 🐞 Tema Neón: `--light` casi negro pintaba las filas pares de las tablas con texto oscuro sobre fondo oscuro. El aviso de cambio de tema se traduce (CSS-04) |
+| `eafcb8d` | 🐞 El avatar de la barra lateral salía con el tamaño del selector de perfiles (3,2rem). Lo detectó la huella |
+| `4e75491` | De 69 `!important` a 10: los 9 que fijan el tamaño de los `<canvas>` (Chart.js lo pone en línea) y `[hidden]`. El resto se quitó sin cambio en la huella; `#partesGasto` gana por especificidad. Test guardián (CSS-03) |
+
+**Cómo funciona ahora:**
+- **Tokens:** colores, tamaños, sombras y capas solo en `00-tokens.css`. Los temas cambian esos tokens desde `temas.js`. Chart.js dibuja en canvas y no lee `var()`, así que pide los colores con `UI.token`, `UI.rgba`, `UI.conAlfa` y `UI.paleta()` (`--serie-1…10`).
+- **Componentes:**
+  - Clases reutilizables en `05-componentes.css`:
+    - disposición: `.fila`, `.pila`, `.cabecera-seccion`, `.pie-acciones`, `.kpis`;
+    - texto: `.rotulo`, `.nota`, `.subdato`;
+    - formularios: `.campo`, `.fila-alta`, `.w-*`;
+    - tablas: `.tabla-compacta`, `.marco-tabla`;
+    - gráficos: `.grafico` con `.grafico__estado`;
+    - modales: `--estrecho`, `--medio`, `--ancho`.
+  - Piezas que se pintan desde JavaScript, en `window.UI`: `pildora`, `insignia`, `progreso`, `listaCategorias`, `leyenda`, `filaVacia`, `marcarSigno`, `abrirPanel`, `abrirModal` / `cerrarModal`, `estadoGrafico`.
+- **Valores que solo se conocen al pintar** (un porcentaje, el color que eligió el usuario): van en `data-ancho`, `data-alto` o `data-color`. Un `MutationObserver` de `componentes.js` los aplica por CSSOM, que la CSP sí permite.
+- **Libro de estilo:**
+  - Carga las mismas hojas, temas y componentes que la app.
+  - Lee los tokens de la hoja en ejecución.
+  - Bajo cada ejemplo muestra su propio HTML, así que no puede quedarse desfasado.
+  - Permite probar cualquier tema sin cambiar el de la app.
+  - Tres tests comprueban que sus hojas, el diálogo de `customModal` y la CSP coinciden con `index.html`.
+- **`tests/estilos.test.js`** prohíbe:
+  - atributos `style`, `cssText` y `setAttribute('style')`;
+  - estilos desde JS fuera de `componentes.js` y `temas.js`;
+  - colores literales fuera de los tokens y los temas;
+  - `z-index` ≥ 10 sin variable;
+  - `!important`, salvo en `[hidden]` y en el tamaño de los `<canvas>`;
+  - `style.display`;
+  - cualquier `var(--x)` sin declarar.
+
+**Resultado:**
+- Estilos en línea:
+  - antes: 212 `style=""` en HTML y muchos más en el HTML que montaba JavaScript;
+  - ahora: 0. Solo quedan dos excepciones, que son datos y no estilo: `<meta name="theme-color">` y el valor inicial de un `<input type="color">`.
+- CSP: `style-src 'self'` en web y en Electron.
+- Tests: 462/462 ✅ en 75 suites.
+- Cobertura sin cambios: 73,84 / 56,32 / 70,10 / 76,94. Mide el backend.
+- Lint: 0 problemas.
+- Verificación:
+  - Huella de estilos calculados en 108 vistas (todas las pestañas, sub-pestañas y capas, a 1400, 820 y 390 px). Se tomó antes y después de cada paso:
+    - Los tokens y la retirada de `!important` no cambian nada.
+    - Los colores cambian donde ahora siguen el tema.
+    - Las piezas convertidas a componentes toman las medidas del componente (por ejemplo, la cabecera de las tablas compactas en `--text-xs` y el botón del informe fiscal con el tamaño normal).
+    - Así salió la regresión del avatar (`eafcb8d`).
+  - Recorrido en Chrome (web) y en Electron: todas las pestañas y el libro sin errores JS ni violaciones de CSP.
+- Líneas de la fase, sin contar espacios, tests ni documentación (`c632de6..HEAD`): +2.536 / −1.646 en la app (+890 netas).
+  - El aumento son las piezas nuevas: `componentes.js` (261 l.), `05-componentes.css` (591 l.) y `00-tokens.css` (208 l.), que salió de `01-base.css`.
+  - En las pestañas y módulos, el saldo es −279 (+772 / −1.051).
+  - El libro de estilo suma 759 líneas aparte.
+- Código de la app desde el inicio de la auditoría (`56c16ff`): +9.128 / −13.468 (−4.340 netas). Se excluyen `coverage/`, `public/libs`, `package-lock.json`, el libro, los tests y la documentación.
+
+**Hallazgos nuevos durante la fase:**
+
+| ID | Sev | Problema | Estado |
+|---|---|---|---|
+| BUG-46 | M | El service worker guardaba cualquier navegación como `/index.html`. Abrir otra página del mismo origen (`/libro/`) la convertía en la app sin conexión | Corregido en `e998d7b` |
+| BUG-47 | B | Tema Neón: `--light` era `#0a0e27`. Filas pares, foco de campos de tabla y degradado de tarjetas quedaban con texto oscuro sobre fondo casi negro | Corregido en `0d69cd9` |
+| BUG-48 | B | El botón «Probar notificación» de Ajustes tenía `hidden`, pero `.ajustes-backup-btn { display: flex }` le ganaba y se veía sin suscripción. Igual cualquier elemento con `hidden` y una clase con `display` | Corregido en `b37bc1d` (`[hidden]` manda) |
+| — | B | Cuatro variables (`--color-gasto`, `--color-muted`, `--border`, `--success-bg`) no existían y siempre caían en su respaldo | Corregido en `579c8eb` |
+| — | B | El texto apagado (`#888`, `#aaa`) tenía un contraste de 3,5:1 y 2,3:1. Ahora usa `--text-muted` (4,8:1) | Corregido en `579c8eb` |
+
+**Pendiente de la fase:**
+- `04-layout-refinements.css` sigue reuniendo ajustes de reglas de 01 y 02 con selectores distintos. Llevarlos a la regla que ajustan exige comprobarlos uno a uno con la huella. Ya no hay `!important` que lo complique.
+- Los nombres de los temas (`TEMAS[x].nombre`) siguen solo en español. El namespace `temas` de los idiomas tiene 15 de los nombres, pero `temas.js` no lo usa.
