@@ -106,6 +106,18 @@
     --lift-sm: translate3d(0, -1px, 0);
     --lift-md: translate3d(0, -2px, 0);
     --shift-right: translate3d(4px, 0, 0);
+    --primary: #0f766e;
+    --primary-dark: #0a4f57;
+    --success: #0e9f6e;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --info: #0284c7;
+    --text-secondary: #334155;
+    --text-tertiary: #475569;
+    --control-height-md: 38px;
+    --control-height-sm: 32px;
+    --bg-primary-rgb: 15, 118, 110;
+    --bg-primary-dark-rgb: 10, 79, 87;
 }
 
 html {
@@ -484,6 +496,8 @@ button, a, .tablink, .btn-archivo, [role="button"] {
     position: absolute;
     border-radius: 50%;
     transition: transform 0.2s ease;
+    left: 2px;
+    top: 2px;
 }
 
 /* ==================== HEADER ==================== */
@@ -635,6 +649,8 @@ main {
     overflow-x: hidden;
     box-sizing: border-box;
     transition: min-height 0.3s ease-in-out;
+    max-width: none;
+    margin: 0;
 }
 
 #tab-content {
@@ -931,6 +947,8 @@ table {
     margin-top: var(--spacing-xl);
     background: var(--bg-white);
     overflow-x: auto;
+    font-variant-numeric: tabular-nums;
+    box-shadow: none;
 }
 
 /* Contenedor con scroll para tablas grandes */
@@ -1123,6 +1141,8 @@ table tr.table-filter-row .table-column-filter-control {
 #tablaCuentaRemunerada td:first-child {
     background: inherit;
     box-shadow: 2px 0 4px rgba(0, 0, 0, 0.1);
+    left: 0;
+    z-index: 2;
 }
 
 #tablaCuentaRemunerada thead th:first-child {
@@ -1139,6 +1159,7 @@ table th {
     font-size: var(--text-sm);
     text-transform: uppercase;
     box-shadow: inset 0 -2px 0 rgba(255, 255, 255, 0.2);
+    letter-spacing: 0.6px;
 }
 
 table th:first-child {
@@ -1309,9 +1330,6 @@ table td strong {
    Alineación a la derecha y cifras de ancho fijo: es lo que permite comparar
    una columna de importes de un vistazo, porque las comas decimales caen en
    la misma vertical y los dígitos no bailan de ancho entre filas. */
-table {
-    font-variant-numeric: tabular-nums;
-}
 
 table th.num,
 table td.num {

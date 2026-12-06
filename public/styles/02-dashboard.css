@@ -159,6 +159,7 @@
     width: 100% !important;
     height: 24px !important;
     display: block;
+    filter: drop-shadow(0 1px 1px rgba(15, 23, 42, 0.2));
 }
 
 .dashboard-kpi-meta {
@@ -390,6 +391,7 @@
 
 .chart-card.chart-internal-header {
     min-height: 390px;
+    padding-top: 0.48rem;
 }
 
 .chart-card {
@@ -455,10 +457,6 @@
     gap: var(--spacing-sm);
 }
 
-.chart-card.chart-internal-header {
-    padding-top: 0.48rem;
-}
-
 .chart-header {
     display: flex;
     justify-content: space-between;
@@ -499,6 +497,8 @@
 
 #chartPorcentajes {
     min-height: 340px;
+    border: 1px solid rgba(var(--bg-primary-rgb), 0.12);
+    padding: 0.4rem;
 }
 
 .porcentajes-3d {
@@ -982,6 +982,8 @@
 
     .quick-periods {
         gap: var(--spacing-xs);
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
     }
 
     .date-input {
@@ -1086,11 +1088,6 @@
     .periodo-selector {
         gap: var(--spacing-xs);
         margin-top: var(--spacing-lg);
-    }
-
-    .quick-periods {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
     }
 
     .quick-period-btn {
