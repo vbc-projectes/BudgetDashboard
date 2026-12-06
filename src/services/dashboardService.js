@@ -387,15 +387,18 @@ async function getAhorrosMes(desde, hasta, categoria_id = null) {
     `);
     agregarMensualesPorMes(impuestosM, meses, hastaDate, 'impuestos_otros');
 
-    // Métricas contables — total_ingreso incluye todo el ingreso bruto:
-    //   salary + cr_interest_bruto + dividendos_bruto + bolsa_ventas_neto
+    // Métricas contables — total_ingreso es todo el ingreso bruto, cada parte una vez:
+    //   sueldo bruto (neto + bruto−monto) + interés bruto de CR + dividendos brutos + ventas de bolsa
+    // impuesto_renta (impuestos_ingresos) junta las tres retenciones: sueldo, CR y dividendos.
     // ahorros = total_ingreso - gastos_total - impuestos
     meses.forEach(m => {
         const impuestoRenta = (m.impuestos_ingresos || 0);
         const impuestoOtros = (m.impuestos_otros || 0);
-        // dividendos_bruto = neto + retención (la retención ya está en impuestos_ingresos)
+        // BUG-50: cuentas_remuneradas ya es bruto y dividendos + dividendos_ret
+        // también; sumar además impuestoRenta contaba esas dos retenciones dos veces.
+        const retencionSueldo = impuestoRenta - (m.retencion_cr || 0) - (m.dividendos_ret || 0);
         const dividendosBruto = (m.dividendos || 0) + (m.dividendos_ret || 0);
-        const totalIngreso = (m.ingresos || 0) + impuestoRenta + (m.cuentas_remuneradas || 0)
+        const totalIngreso = (m.ingresos || 0) + retencionSueldo + (m.cuentas_remuneradas || 0)
             + dividendosBruto + (m.ingresos_bolsa || 0);
         const totalGastos  = (m.gastos || 0) + (m.gastos_bolsa || 0);
         const ahorro = totalIngreso - totalGastos - impuestoRenta - impuestoOtros;
